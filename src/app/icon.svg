@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <!-- A capybara, for market "caps", with a coin balanced on top of its head (they
-       are known for sitting still with things on their heads). A bust: the tall blunt muzzle,
-       the flat crown and a neck as thick as the head are what make it a capybara and not a
-       hippo, and it fills the square top to bottom. The head is the site's own colours: mint
+       are known for sitting still with things on their heads). The tall blunt muzzle, the
+       flat crown and a neck as thick as the head are what make it a capybara and not a hippo,
+       and it fills the square top to bottom. Under the jaw the neck tucks in, then swings down
+       and back in one round lobe: no flat base, which made it a bust on a shelf. The head is the site's own colours: mint
        where the light lands (top right), through aqua and blue, to indigo at the base. The gold
        coin is the only warm colour.
        The header draws this same picture inline and animates it (capy.tsx): change one, change
@@ -27,9 +28,9 @@
       <stop offset="0" stop-color="#1c2a8a"/>
       <stop offset="1" stop-color="#060a2a"/>
     </radialGradient>
-    <path id="head" d="M58 194C34 194 20 178 20 152C20 116 30 88 56 70C82 52 130 40 164 46C188 50 198 72 198 100C198 132 184 152 158 158C142 162 134 166 130 176C126 188 114 194 98 194Z"/>
+    <path id="head" d="M22 158C18 120 30 88 56 70C82 52 130 40 164 46C188 50 198 72 198 100C198 132 184 152 158 158C146 161 138 166 130 172C114 184 100 197 72 197C44 197 24 182 22 158Z"/>
     <clipPath id="in"><use href="#head"/></clipPath>
-    <clipPath id="lidclip"><ellipse cx="108" cy="82" rx="8.2" ry="10.2" transform="rotate(-8 108 82)"/></clipPath>
+    <clipPath id="lidclip"><ellipse cx="108" cy="82" rx="10.7" ry="13.3" transform="rotate(-8 108 82)"/></clipPath>
   </defs>
   <!-- ear, behind the head: small, as on the animal -->
   <path d="M46 80C37 61 44 43 58 41C72 39 81 52 78 69Z" fill="url(#g)"/>
@@ -48,13 +49,13 @@
   <!-- eye and nostril, both high on the head. The upper lid is down over the top third of the
        eye (half asleep): the head's own paint, cut to the eye's outline, with a dark line along
        its edge. The line tips up towards the nose: tipped down, it is a frown. -->
-  <ellipse cx="108" cy="82" rx="7.5" ry="9.5" transform="rotate(-8 108 82)" fill="url(#eye)"/>
-  <ellipse cx="105.2" cy="84" rx="2.2" ry="2.6" fill="#fff" opacity="0.4"/>
+  <ellipse cx="108" cy="82" rx="9.75" ry="12.35" transform="rotate(-8 108 82)" fill="url(#eye)"/>
+  <ellipse cx="104.4" cy="84.6" rx="2.9" ry="3.4" fill="#fff" opacity="0.4"/>
   <g clip-path="url(#lidclip)">
     <g transform="rotate(-8 108 82)">
-      <rect x="92" y="54" width="32" height="25.5" fill="url(#g)"/>
-      <rect x="92" y="54" width="32" height="25.5" fill="url(#shine)"/>
-      <path d="M92 79.5h32" stroke="#0a1048" stroke-opacity="0.6" stroke-width="2.2"/>
+      <rect x="87" y="45" width="42" height="33.75" fill="url(#g)"/>
+      <rect x="87" y="45" width="42" height="33.75" fill="url(#shine)"/>
+      <path d="M87 78.75h42" stroke="#0a1048" stroke-opacity="0.6" stroke-width="2.8"/>
     </g>
   </g>
   <ellipse cx="180" cy="72" rx="3.2" ry="5" transform="rotate(18 180 72)" fill="#0a1048" opacity="0.6"/>

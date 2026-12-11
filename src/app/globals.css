@@ -171,7 +171,7 @@ html[data-flipping] {
     transform: rotate(0deg);
   }
 }
-/* 9 units: short of the bottom of the eye, so a dark sliver stays under the lid's line. */
+/* 12 units: short of the bottom of the eye, so a dark sliver stays under the lid's line. */
 @keyframes capy-blink {
   0%,
   97.2% {
@@ -179,10 +179,10 @@ html[data-flipping] {
     animation-timing-function: ease-in;
   }
   98% {
-    transform: translateY(9px);
+    transform: translateY(12px);
   }
   98.6% {
-    transform: translateY(9px);
+    transform: translateY(12px);
     animation-timing-function: ease-out;
   }
   100% {
@@ -247,10 +247,10 @@ html[data-flipping] {
     animation-timing-function: ease-in;
   }
   48% {
-    transform: translateY(9px);
+    transform: translateY(12px);
   }
   64% {
-    transform: translateY(9px);
+    transform: translateY(12px);
     animation-timing-function: ease-out;
   }
   100% {
