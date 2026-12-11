@@ -6,6 +6,7 @@ import { GlassCard } from '@/components/liquid-glass'
 import { getAllCoins, getGlobal, getTopCaps } from '@/lib/coins'
 import { amount, cap, displayName, price } from '@/lib/format'
 
+import { CapyCoin } from './capy-motion'
 import { FlipList } from './flip-list'
 
 // The window the change under each price covers. The list itself is always the top 100.
@@ -203,7 +204,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                   In the gap before the list, in the footer's quiet serif. */}
               {c === extra && (
                 <p className="absolute inset-x-1 top-full mt-3.5 flex justify-between font-serif text-[12px] leading-none font-medium text-white/40">
-                  <span>Found by search, from outside the top 100</span>
+                  <span>Outside the top 100, smoove off</span>
                   <Link href={home(p, null)} scroll={false} className="text-white/60 transition-colors hover:text-white/90">
                     Clear
                   </Link>
@@ -345,6 +346,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
           )
         })}
       </FlipList>
+      <CapyCoin id={extra?.id ?? null} />
       {/* Below the list, in Plex Serif like the ranks and chips: what the drag does, then the
           source a notch dimmer. Two lines, so the hint is not read as part of the attribution. */}
       <div className="pt-2 text-center font-serif text-[12px] leading-relaxed font-medium tabular-nums">

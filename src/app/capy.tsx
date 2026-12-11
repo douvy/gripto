@@ -39,6 +39,9 @@ export function Capy({ className }: { className?: string }) {
         </radialGradient>
         {/* Tall blunt muzzle, flat crown, and a thick neck that swings down and back in one lobe. */}
         <path id="capy-head" d="M22 158C18 120 30 88 56 70C82 52 130 40 164 46C188 50 198 72 198 100C198 132 184 152 158 158C146 161 138 166 130 172C114 184 100 197 72 197C44 197 24 182 22 158Z" />
+        <clipPath id="capy-coin-in">
+          <circle cx="120" cy="24.5" r="23" />
+        </clipPath>
         <clipPath id="capy-in">
           <use href="#capy-head" />
         </clipPath>
@@ -66,7 +69,7 @@ export function Capy({ className }: { className?: string }) {
           <path d="M206 118c-18 15-46 18-72 9-10 9-13 22-11 50h83z" fill="#fff" opacity="0.18" />
           <path d="M200 120c-14 12-40 15-64 7" fill="none" stroke="#0a1048" strokeOpacity="0.65" strokeWidth="7.5" strokeLinecap="round" />
           {/* The coin's shadow on the skull: what makes it sit there, not hover. */}
-          <ellipse className="capy-shadow" cx="120" cy="49.5" rx="11" ry="3" fill="#0a1048" opacity="0.3" />
+          <ellipse className="capy-shadow" cx="120" cy="49.5" rx="16" ry="3.6" fill="#0a1048" opacity="0.3" />
         </g>
         {/* The eye: big enough to be seen at the size the header shows it (40px, a fifth of
             these units). A blink squashes this group down onto the eye's bottom edge, so the
@@ -80,9 +83,14 @@ export function Capy({ className }: { className?: string }) {
         </g>
         <ellipse cx="180" cy="73" rx="4.6" ry="6.8" transform="rotate(18 180 73)" fill="#0a1048" opacity="0.65" />
         <g className="capy-coin">
-          <circle cx="120" cy="32.5" r="15" fill="#f1d894" />
-          <circle cx="120" cy="32.5" r="13.7" fill="none" stroke="#d2a24c" strokeOpacity="0.85" strokeWidth="2.6" />
-          <circle cx="120" cy="32.5" r="7.5" fill="none" stroke="#d2a24c" strokeOpacity="0.5" strokeWidth="2" />
+          <circle cx="120" cy="24.5" r="23" fill="#f1d894" />
+          <circle cx="120" cy="24.5" r="21.2" fill="none" stroke="#d2a24c" strokeOpacity="0.85" strokeWidth="3.6" />
+          <circle cx="120" cy="24.5" r="11.5" fill="none" stroke="#d2a24c" strokeOpacity="0.5" strokeWidth="2.8" />
+          {/* The coin becomes the coin found by search, while one is shown above the list:
+              its logo, laid over the gold one (CapyCoin in capy-motion.tsx gives it its
+              picture and shows it). At the header's size it is 9px across: its colour and
+              a hint of its mark. */}
+          <image data-capy-logo="" clipPath="url(#capy-coin-in)" x="97" y="1.5" width="46" height="46" preserveAspectRatio="xMidYMid slice" style={{ display: 'none' }} />
         </g>
       </g>
     </svg>
