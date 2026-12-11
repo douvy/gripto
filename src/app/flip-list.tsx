@@ -99,7 +99,7 @@ function sparkPoints(file: string, id: string): Promise<[number, number][]> {
  * the logo carries one. Green if the period ended higher than it began, red if lower, fading
  * out towards the past. `still`: no motion, the finished chart at once.
  */
-function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean) {
+function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up: boolean) {
   const w = box.clientWidth
   if (!w) return
   const xs = pts.map((p) => p[0])
@@ -108,8 +108,9 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean) {
   const px = (x: number) => SPARK_PAD + ((x - x0) / (x1 - x0 || 1)) * (w - 2 * SPARK_PAD)
   const py = (y: number) => SPARK_PAD + ((y - y0) / (y1 - y0 || 1)) * (SPARK_H - 2 * SPARK_PAD)
   const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join('')
-  // The file's y runs downward, like the screen's: a smaller y at the end is a higher price.
-  const colour = pts[pts.length - 1][1] <= pts[0][1] ? '#62d67e' : '#f07b7a'
+  // The row's own change decides the colour, so the chart never disagrees with the figure
+  // beside it (the file's first and last points can differ from it by a hair).
+  const colour = up ? '#62d67e' : '#f07b7a'
   const id = `spark-${box.dataset.id}`
   box.innerHTML = `<svg viewBox="0 0 ${w} ${SPARK_H}" width="${w}" height="${SPARK_H}" aria-hidden="true">
     <defs>
@@ -271,8 +272,10 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       sparkPoints(file, id).then(
         (pts) => {
           if (!li.hasAttribute('data-open') || box.dataset.want !== file) return
-          if (pct === undefined) show((pts[pts.length - 1][1] / pts[0][1] - 1) * 100)
-          drawSpark(box, pts, still)
+          // (y is minus the price, so the ratio of the two is the ratio of the prices.)
+          const change = pct ?? (pts[pts.length - 1][1] / pts[0][1] - 1) * 100
+          if (pct === undefined) show(change)
+          drawSpark(box, pts, still, change >= 0)
         },
         () => box.dataset.want === file && box.replaceChildren(),
       )

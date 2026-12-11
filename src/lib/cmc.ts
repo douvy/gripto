@@ -67,17 +67,16 @@ export async function fetchGlobal(init?: RequestInit): Promise<Global> {
 }
 
 /**
- * A coin's price at the end of each of the past 52 weeks, oldest first: `[ms, dollars]`.
- * 1 credit (one per 100 points). A year is as far back as the plan goes.
+ * A coin's price weekly over the past 52 weeks, oldest first: `[ms, dollars]`, 53 points from
+ * 364 days ago to today 00:00 UTC. 1 credit (one per 100 points). A year is as far back as the
+ * plan goes.
  */
 export async function fetchYear(id: number, init?: RequestInit): Promise<[number, number][]> {
-  const day = 86_400_000
-  // Whole days, so the address is the same all day. One day short of a year: the plan refuses
-  // a start even a moment older than 12 months.
-  const end = Math.floor(Date.now() / day) * day
-  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+  // An end and a count, no start: the points are then counted back from today, so the first
+  // is a full 52 weeks ago. With a start date the first point came a week after it.
+  const end = new Date().toISOString().slice(0, 10)
   const d = await get<{ quotes: { timestamp: string; quote: { USD: { price: number } } }[] }>(
-    `/v2/cryptocurrency/quotes/historical?id=${id}&time_start=${iso(end - 364 * day)}&time_end=${iso(end)}&interval=7d&count=60&convert=USD`,
+    `/v2/cryptocurrency/quotes/historical?id=${id}&time_end=${end}&interval=7d&count=53&convert=USD`,
     init,
   )
   return d.quotes.map((q) => [Date.parse(q.timestamp), q.quote.USD.price])
