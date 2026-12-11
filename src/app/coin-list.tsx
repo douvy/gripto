@@ -249,14 +249,18 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       is the header's bottom border colour (.topbar), so every logo has the same
                       dark edge whatever its own colour. An outline, because an inset shadow on an image is
                       painted under the picture. 128px source: 64 was soft at 40px on a 2x screen. */}
-                  <Image
-                    src={`https://s2.coinmarketcap.com/static/img/coins/128x128/${c.id}.png`}
-                    alt=""
-                    width={40}
-                    height={40}
-                    unoptimized
-                    className="size-10 shrink-0 rounded-full brightness-90 saturate-[0.8] outline-1 -outline-offset-1 outline-[#15171c] transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100 group-data-open:brightness-100 group-data-open:saturate-100"
-                  />
+                  {/* A little light on the coin, as on a glass bead: a soft highlight from the upper
+                      left and a shade at the foot (.coin, drawn over the picture). */}
+                  <span className="coin relative size-10 shrink-0 rounded-full">
+                    <Image
+                      src={`https://s2.coinmarketcap.com/static/img/coins/128x128/${c.id}.png`}
+                      alt=""
+                      width={40}
+                      height={40}
+                      unoptimized
+                      className="size-10 rounded-full brightness-90 saturate-[0.8] outline-1 -outline-offset-1 outline-[#15171c] transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100 group-data-open:brightness-100 group-data-open:saturate-100"
+                    />
+                  </span>
                   <span className="min-w-0 flex-1">
                     {/* First line: the name, and after it the ticker as a tag: mono capitals on a
                         flat patch of the card's own blue, with no edge, the way an editor marks a
