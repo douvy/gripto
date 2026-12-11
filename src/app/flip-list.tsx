@@ -536,6 +536,9 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       document.documentElement.removeAttribute('data-flipping')
       dragged = true
       setTimeout(() => (dragged = false), 0)
+      // The glass is measured only while the pointer is down: on the way home it is followed,
+      // or the card's text would fly back without its glass and lie over the row it left.
+      followGlass(ol)
       // The coin on the logo's head hops: it felt the drop.
       playCapy('land')
       if (still) {
