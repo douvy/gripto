@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 
 import { Capy } from './capy'
 import { CapyToss } from './capy-motion'
-import { CoinList, DEFAULT, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
+import { CoinList, CoinListLoading, DEFAULT, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
 
 /** `?change=` as a period, falling back to 24h on anything unexpected. */
 function parsePeriod(value: string | string[] | undefined): Period {
@@ -37,7 +37,7 @@ export default function Page({ searchParams }: PageProps<'/'>) {
         </header>
       </div>
       <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-5 pb-8 sm:pt-6 sm:pb-12">
-        <Suspense fallback={<p className="text-sm text-white/50">Loading coins…</p>}>
+        <Suspense fallback={<CoinListLoading />}>
           <CoinList period={period} />
         </Suspense>
       </main>

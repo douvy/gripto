@@ -462,3 +462,26 @@ html[data-flipping] {
 [data-reading] > :not([data-readout]) {
   display: none;
 }
+
+/* The rows shown while the list loads (CoinListLoading in coin-list.tsx). They fade out down
+   the page, as a list with no end yet. Each row's ring and bars dim and come back, every row
+   110ms after the one above (the delay is on the row), so a soft light runs down the list. */
+.ghosts {
+  -webkit-mask: linear-gradient(to bottom, #000 30%, transparent 96%);
+  mask: linear-gradient(to bottom, #000 30%, transparent 96%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ghost {
+    animation: ghost 1500ms ease-in-out infinite backwards;
+  }
+}
+@keyframes ghost {
+  0%,
+  60%,
+  100% {
+    opacity: 0.55;
+  }
+  25% {
+    opacity: 1;
+  }
+}

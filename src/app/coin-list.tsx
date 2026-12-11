@@ -97,6 +97,52 @@ export async function MarketTotal() {
   )
 }
 
+// The widths (px) of the name and cap bars in the rows shown while the list loads: uneven,
+// like names.
+const GHOSTS = [
+  [72, 132],
+  [96, 136],
+  [44, 96],
+  [40, 96],
+  [70, 130],
+  [58, 128],
+  [104, 140],
+  [64, 96],
+]
+
+/**
+ * What stands in for the list while it loads: the cards themselves, empty. Same size, fill,
+ * lip and lit edge as a real row (so nothing moves when the list arrives), with a ring where
+ * the logo will be and bars where the words and figures will be. A soft light runs down them,
+ * one row after the next (.ghost in globals.css), and the rows fade out towards the bottom.
+ */
+export function CoinListLoading() {
+  return (
+    <ol role="status" aria-label="Loading coins" className="ghosts flex flex-col gap-4">
+      {GHOSTS.map(([name, cap], i) => (
+        <li key={i} aria-hidden className="relative h-[77px]">
+          <div className="lip absolute inset-x-0 top-0 -bottom-1 rounded-[20px]" />
+          <div className="glow absolute inset-0 rounded-[20px]" />
+          <div className="ghost absolute inset-0 flex items-center gap-3 px-4 sm:gap-4 sm:px-5" style={{ animationDelay: `${i * 110}ms` }}>
+            <span className="size-10 shrink-0 rounded-full border border-white/8 bg-white/4" />
+            <span className="flex flex-1 flex-col gap-2.5">
+              <span className="h-3 rounded-full bg-white/12" style={{ width: name }} />
+              <span className="h-2.5 rounded-full bg-white/6" style={{ width: cap }} />
+            </span>
+            <span className="flex flex-col items-end gap-2.5">
+              <span className="h-3 w-20 rounded-full bg-white/12" />
+              <span className="h-2.5 w-14 rounded-full bg-white/6" />
+            </span>
+          </div>
+          <span className="rim-sides pointer-events-none absolute inset-0">
+            <span className="rim absolute inset-0 rounded-[20px]" />
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 export async function CoinList({ period }: { period: Promise<Period> }) {
   const [{ coins: shown, fetchedAt }, p] = await Promise.all([getTopCaps(), period])
   const time = new Date(fetchedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
