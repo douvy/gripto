@@ -7,7 +7,7 @@ import { price } from '@/lib/format'
 
 export type FlipCoin = { symbol: string; price: number; cap: number }
 
-const THRESHOLD = 6 // px of vertical travel before a press becomes a drag (a click still opens the link)
+const THRESHOLD = 6 // px of vertical travel before a press becomes a drag
 
 // The card is moved by a spring, stepped every frame, not by a CSS curve: stiffness and damping
 // per second squared / per second, for a mass of 1.
@@ -71,7 +71,6 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
 
     let press: { li: HTMLLIElement; i: number; x: number; y: number } | null = null
     let drag: Drag | null = null
-    let swallowClick = false
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 
     const rows = () => Array.from(ol.querySelectorAll<HTMLLIElement>('li[data-i]'))
@@ -197,9 +196,6 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         d.s = 1
         d.shown = d.goal
       }
-      // The release lands on the row's link: do not follow it.
-      swallowClick = true
-      setTimeout(() => (swallowClick = false), 0)
     }
 
     const onDown = (e: PointerEvent) => {
@@ -241,17 +237,10 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       release()
     }
 
-    const onClick = (e: MouseEvent) => {
-      if (!swallowClick) return
-      e.preventDefault()
-      e.stopPropagation()
-    }
-
-    // A link or image starts a native drag of its URL on mouse move: not here.
+    // The coin's image starts a native drag of its URL on mouse move: not here.
     const onDragStart = (e: DragEvent) => e.preventDefault()
 
     ol.addEventListener('pointerdown', onDown)
-    ol.addEventListener('click', onClick, true)
     ol.addEventListener('dragstart', onDragStart)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
@@ -262,7 +251,6 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         finish(drag)
       }
       ol.removeEventListener('pointerdown', onDown)
-      ol.removeEventListener('click', onClick, true)
       ol.removeEventListener('dragstart', onDragStart)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)

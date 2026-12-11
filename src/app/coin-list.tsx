@@ -82,14 +82,10 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                   with a white border, which flashed on every load. Both are switched off here:
                   .glow and .rim already give the card its fill and edge. */}
               <GlassCard tint={TINT} blur={0} optics={OPTICS} className="rounded-[20px] border-transparent! bg-transparent!">
-                {/* The whole row is the link. Name over market cap on the left; price over the
-                    24h change on the right. */}
-                <a
-                  href={`https://coinmarketcap.com/currencies/${c.slug}/`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-3 px-4 py-3.5 tabular-nums sm:gap-4 sm:px-5"
-                >
+                {/* Name over market cap on the left; price over the change on the right. The row
+                    is not a link: it is there to be dragged (flip-list.tsx), and a link's cursor
+                    hid that. The source is linked once, under the list. */}
+                <div className="flex items-center gap-3 px-4 py-3.5 tabular-nums sm:gap-4 sm:px-5">
                   <Image
                     src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${c.id}.png`}
                     alt=""
@@ -132,7 +128,7 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                       {Math.abs(change).toFixed(2)}%
                     </span>
                   </span>
-                </a>
+                </div>
               </GlassCard>
               {/* The lit edge, over the glass (see .rim): the kit's own line is the same weight all
                   round. `data-glass-skip` keeps it out of what the glass draws behind itself: the kit
@@ -149,7 +145,12 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
       <div className="pt-2 text-center font-serif text-[12px] leading-relaxed font-medium tabular-nums">
         {/* Only where there is a mouse: on touch the drag is the page scroll. */}
         <p className="hidden text-white/45 [@media(pointer:fine)]:block">Drag a coin up or down to see its price at another coin&apos;s market cap.</p>
-        <p className="text-white/30">CoinMarketCap · {time} UTC</p>
+        <p className="text-white/30">
+          <a href="https://coinmarketcap.com/" target="_blank" rel="noreferrer" className="transition-colors hover:text-white/60">
+            CoinMarketCap
+          </a>{' '}
+          · {time} UTC
+        </p>
       </div>
     </>
   )

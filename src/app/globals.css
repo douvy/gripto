@@ -62,6 +62,16 @@ body {
 li[data-i] {
   transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* With a mouse the cards can be picked up, and the cursor says so. No text selection: a press
+   on a name would start one in the 6px before the drag begins. Not on touch, where there is
+   no drag. Must stay above the `grabbing` rule below: same specificity, the later one wins. */
+@media (pointer: fine) {
+  li[data-i] {
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
 li[data-i] .lip,
 li[data-i] .glow {
   transition: box-shadow 260ms ease;
