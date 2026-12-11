@@ -42,7 +42,7 @@
       <ellipse cx="108" cy="85" rx="16" ry="19.5" transform="rotate(-8 108 85)" fill="#0a0f3a"/>
     </g>
     <path d="M92 76h33" transform="rotate(-8 108 85)" fill="none" stroke="#0a1048" stroke-width="6.5" stroke-linecap="round"/>
-    <circle cx="120" cy="31" r="17" fill="#f1d894"/>
-    <circle cx="120" cy="31" r="14.5" fill="none" stroke="#d2a24c" stroke-width="4"/>
+    <circle cx="120" cy="24.5" r="23" fill="#f1d894"/>
+    <circle cx="120" cy="24.5" r="20" fill="none" stroke="#d2a24c" stroke-width="5"/>
   </g>
 </svg>
