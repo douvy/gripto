@@ -26,6 +26,12 @@ test('caps are compact', () => {
   assert.equal(cap(905_820_000), '$905.82M')
 })
 
+test('caps keep two decimals when they end in zero', () => {
+  assert.equal(cap(34_200_000_000), '$34.20B')
+  assert.equal(cap(160_000_000), '$160.00M')
+  assert.equal(cap(1_000_000_000_000), '$1.00T')
+})
+
 test('display names shorten the long official ones', () => {
   assert.equal(displayName('UNUS SED LEO'), 'LEO')
   assert.equal(displayName('Bitcoin'), 'Bitcoin')
