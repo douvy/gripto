@@ -15,6 +15,15 @@ export function price(v: number): string {
   return v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: v < 1 ? 4 : undefined })
 }
 
+/**
+ * Which way a price went between two readings, as the page writes it: a change too small to
+ * alter the written figure is no change to a reader (null).
+ */
+export function moved(before: number, after: number): 'up' | 'down' | null {
+  if (!Number.isFinite(before) || !Number.isFinite(after) || price(before) === price(after)) return null
+  return after > before ? 'up' : 'down'
+}
+
 /** A market cap, compact: $939.83B. */
 export function cap(v: number): string {
   return v.toLocaleString('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { amount, cap, displayName, listedName, price } from './format.ts'
+import { amount, cap, displayName, listedName, moved, price } from './format.ts'
 
 test('prices of a dollar and up keep cents', () => {
   assert.equal(price(46711.17), '$46,711.17')
@@ -53,4 +53,15 @@ test('display names shorten the long official ones', () => {
   // unless nothing a reader of English could say would be left
   assert.equal(displayName('牛来 (Niu Lai)'), '牛来 (Niu Lai)')
   assert.equal(displayName('(Wrapped)'), '(Wrapped)')
+})
+
+test('moved says which way a price went, as the page writes it', () => {
+  assert.equal(moved(46611.49, 46700), 'up')
+  assert.equal(moved(0.7697, 0.7683), 'down')
+  // a change below what is written is no change to a reader
+  assert.equal(moved(46611.491, 46611.494), null)
+  assert.equal(moved(0.76971, 0.76972), null)
+  assert.equal(moved(1, 1), null)
+  // nothing to compare with
+  assert.equal(moved(NaN, 5), null)
 })
