@@ -199,7 +199,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
           const n = extra ? i - 1 : i
           const arrive = n < 10 ? { animationDelay: `${Math.max(n, 0) * 30}ms` } : { animation: 'none' }
           return (
-            <li key={c.id} data-i={i} data-id={c.id} className={`group relative ${c === extra ? 'mb-7' : ''}`}>
+            <li key={c.id} data-i={i} data-id={c.id} data-name={displayName(c.name)} data-symbol={c.symbol} className={`group relative ${c === extra ? 'mb-7' : ''}`}>
               {/* Under a found coin: what it is doing here, and the way back to the plain list.
                   In the gap before the list, in the footer's quiet serif. */}
               {c === extra && (
@@ -228,6 +228,21 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
               >
                 {c.rank}
               </span>
+              {/* Hide this coin without opening it (flip-list.tsx, `[data-hide]`): a small x that
+                  mirrors the rank. In the gutter on the other side where there is one, shown
+                  while the row is hovered (.hide-x); on a phone, always there, faint, in the
+                  card's top right corner. The button is 32px for a finger; the x is 9px, a thin line, and dim until pointed at. */}
+              <button
+                type="button"
+                data-hide
+                data-glass-skip=""
+                aria-label={`Hide ${displayName(c.name)}`}
+                className="hide-x absolute top-0 right-1 z-10 flex size-8 cursor-pointer items-start justify-end pt-2 pr-3 sm:top-10 sm:right-auto sm:left-full sm:z-auto sm:-translate-y-1/2 sm:items-center sm:justify-start sm:p-0 sm:pl-3"
+              >
+                <svg viewBox="0 0 8 8" aria-hidden className="size-[9px]" fill="none" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round">
+                  <path d="M1.25 1.25l5.5 5.5M6.75 1.25l-5.5 5.5" />
+                </svg>
+              </button>
               {/* The lip: the same shape 4px taller, behind the card, so a thicker edge shows along
                   the bottom like the side of a key cap. */}
               <div aria-hidden className="lip absolute inset-x-0 top-0 -bottom-1 rounded-[20px]" />
@@ -274,8 +289,11 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       )}
                     </span>
                     {/* Second line: the cap alone, so it starts at the same place on every row.
-                        Fixed height, so every row is as tall as when this line held a boxed label. */}
-                    <span className="mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
+                        Fixed height, so every row is as tall as when this line held a boxed label.
+                        `data-flip-cap`: flip-list.tsx writes here what letting go will do, when
+                        the card is held off the list to the right and its other end is out of
+                        the window. One child, so that it can be put aside for those words. */}
+                    <span data-flip-cap className="mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
                       {/* The figure and the word "cap" sit on a shared baseline, like one phrase. */}
                       <span className="flex items-baseline gap-1.5">
                         <span className="font-sans text-[13px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
@@ -338,6 +356,28 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           </div>
                         ))}
                       </dl>
+                      {/* Take this coin off the list (flip-list.tsx; it is put back from the row
+                          above the list: HiddenShelf). Said in words, where anyone who opens a card
+                          will see it; throwing the card off the side does the same. In the
+                          hairline box of the keys in the search box. */}
+                      <div className="mt-4 flex justify-end">
+                        <button
+                          type="button"
+                          data-hide
+                          className="flex cursor-pointer items-center gap-2.5 rounded-md border border-b-2 border-white/10 bg-white/3 py-1 pr-1 pl-3 font-mono text-[12px] leading-none text-white/85 transition-colors hover:border-white/15 hover:bg-white/8"
+                        >
+                          Hide
+                          {/* Where a key would be named on such a button: the crossed-out eye, in a box
+                              of line only. The button's bottom line is heavier, like a key's lip. */}
+                          <span className="grid size-[22px] place-items-center rounded-[4px] border border-white/10">
+                            <svg viewBox="0 0 16 16" aria-hidden className="size-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" />
+                              <circle cx="8" cy="8" r="1.8" />
+                              <path d="M3 13L13 3" />
+                            </svg>
+                          </span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -360,6 +400,8 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
             a drag is the page scroll. */}
         <p className="hidden text-white/45 [@media(pointer:fine)]:block">Drag a coin up or down to see its price at another coin&apos;s market cap</p>
         <p className="hidden text-balance text-white/45 [@media(pointer:coarse)]:block">Hold a coin, then drag it up or down to see its price at another coin&apos;s market cap</p>
+        {/* And how one is got rid of (the way back is above the list: HiddenShelf). */}
+        <p className="text-white/45">Drag one off the side to hide it</p>
         <p className="text-white/30">
           Data from{' '}
           <a href="https://coinmarketcap.com/" target="_blank" rel="noreferrer" className="transition-colors hover:text-white/60">

@@ -8,6 +8,8 @@ import { createPortal } from 'react-dom'
 import { price } from '@/lib/format'
 import { search, type Hit } from '@/lib/search'
 
+import { unhide } from './hidden'
+
 /** A key, as a small hairline box. */
 function Key({ children }: { children: string }) {
   return <kbd className="rounded-[4px] border border-white/10 bg-white/4 px-1.5 py-0.5 font-mono text-[11px] leading-none text-white/60">{children}</kbd>
@@ -22,6 +24,8 @@ const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform)
 function reveal(id: number, top = false): boolean {
   const li = document.querySelector<HTMLElement>(`li[data-id="${id}"]`)
   if (!li) return false
+  // A coin thrown off the list is asked for by name: it is back.
+  unhide(id)
   if (top) window.scrollTo({ top: 0, behavior: 'smooth' })
   else li.scrollIntoView({ block: 'center', behavior: 'smooth' })
   // The list opens a row on a click of it (flip-list.tsx).

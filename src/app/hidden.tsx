@@ -1,0 +1,131 @@
+'use client'
+
+import Image from 'next/image'
+import { useSyncExternalStore } from 'react'
+
+import { HIDDEN_KEY, HIDDEN_SHELF, HIDDEN_STYLE, hiddenCss, parseHidden } from '@/lib/hidden'
+
+import { capyCatches, playCapy } from './capy-motion'
+
+/** Fired on `window` when the set of hidden coins changes: the list's glass is told (flip-list.tsx). */
+export const HIDDEN_EVENT = 'gripto:hidden'
+
+// What is hidden now. Read from localStorage once; kept here as well, so that hiding still
+// works for the visit in a browser that refuses to store anything (private windows, some).
+let ids: number[] | null = null
+const NONE: number[] = []
+
+function getHidden(): number[] {
+  if (ids) return ids
+  try {
+    ids = parseHidden(localStorage.getItem(HIDDEN_KEY))
+  } catch {
+    ids = []
+  }
+  return ids
+}
+
+// Write the rule that takes the cards out (the boot script in layout.tsx made the element if
+// any coin was hidden when the page loaded).
+function apply(list: number[]) {
+  let style = document.getElementById(HIDDEN_STYLE)
+  if (!style) {
+    style = document.createElement('style')
+    style.id = HIDDEN_STYLE
+    document.head.appendChild(style)
+  }
+  style.textContent = hiddenCss(list)
+}
+
+function setHidden(list: number[]) {
+  ids = list
+  try {
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify(list))
+  } catch {
+    // Not stored: hidden until the page is left.
+  }
+  apply(list)
+  window.dispatchEvent(new Event(HIDDEN_EVENT))
+}
+
+/** Take a coin's card off the list (`id`: CoinMarketCap's). */
+export function hide(id: number) {
+  const now = getHidden()
+  if (!now.includes(id)) setHidden([...now, id])
+}
+
+/** Put one back, if it was hidden. */
+export function unhide(id: number) {
+  const now = getHidden()
+  if (now.includes(id)) setHidden(now.filter((n) => n !== id))
+}
+
+function subscribe(changed: () => void) {
+  // Another tab of the site hid or showed something: follow it.
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== HIDDEN_KEY && e.key !== null) return
+    ids = null
+    apply(getHidden())
+    window.dispatchEvent(new Event(HIDDEN_EVENT))
+  }
+  window.addEventListener(HIDDEN_EVENT, changed)
+  window.addEventListener('storage', onStorage)
+  return () => {
+    window.removeEventListener(HIDDEN_EVENT, changed)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
+/**
+ * Above the list, once a coin has been hidden: the hidden coins, as a row of their logos. A
+ * press on one puts it back in the list (the capy shows it on its head on the way: it is the
+ * capy that catches a coin thrown off), and "Show all" puts back the lot. Not shown until
+ * a coin is hidden, and empty from the server, which does not know.
+ */
+export function HiddenShelf() {
+  const hidden = useSyncExternalStore(subscribe, getHidden, () => NONE)
+  const putBack = (id: number) => {
+    capyCatches(id)
+    unhide(id)
+  }
+  const putAll = () => {
+    playCapy('toss')
+    setHidden([])
+  }
+  return (
+    // Always in the page, and shown by the rule that hides the cards (hiddenCss): the room
+    // for it is there before paint, and before this has the coins to draw.
+    <div className={`${HIDDEN_SHELF} -mb-1 hidden min-h-[30px] items-center gap-3 px-1`}>
+      <span className="shrink-0 font-mono text-[10px] tracking-[0.08em] text-white/40 uppercase">Hidden</span>
+      {/* A stack: each coin half over the one before, ringed in the page's own colour so their
+          edges stay apart. One line however many there are: it scrolls sideways when full.
+          The padding is room for the ring and for a hovered coin to rise into. */}
+      <ul className="flex min-w-0 flex-1 items-center overflow-x-auto py-1.5 pl-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {hidden.map((id) => {
+          // The coin's card is still in the page, only not shown, and carries its name (coin-list.tsx).
+          const name = document.querySelector<HTMLElement>(`li[data-id="${id}"]`)?.dataset.name
+          return (
+            <li key={id} className="kept relative -ml-1.5 shrink-0 first:ml-0 hover:z-10">
+              <button
+                type="button"
+                onClick={() => putBack(id)}
+                title={name ? `Show ${name}` : 'Show'}
+                aria-label={name ? `Show ${name}` : 'Show hidden coin'}
+                className="block cursor-pointer rounded-full bg-[#07080c] ring-2 ring-[#07080c] transition-transform duration-150 hover:-translate-y-0.5 [&>img]:opacity-70 [&>img]:saturate-[0.7] [&>img]:transition-[opacity,filter] [&>img]:duration-150 hover:[&>img]:opacity-100 hover:[&>img]:saturate-100"
+              >
+                <Image src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${id}.png`} alt="" width={22} height={22} unoptimized className="size-[22px] rounded-full" />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <button
+        type="button"
+        onClick={putAll}
+        className="shrink-0 cursor-pointer font-serif text-[12px] font-medium text-white/45 underline decoration-white/25 decoration-1 underline-offset-[5px] transition-colors hover:text-white/80 hover:decoration-white/50"
+      >
+        Show all
+      </button>
+    </div>
+  )
+}

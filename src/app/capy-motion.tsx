@@ -41,17 +41,20 @@ export function CapyToss() {
   return null
 }
 
-// The coin on the capy's head. Gold, unless a coin has a claim on it: the row that is open
+// The coin on the capy's head. Gold, unless a coin has a claim on it: one it has just caught
+// (a coin hidden from the list, or handed back to it: hidden.tsx), the row that is open
 // (flip-list.tsx), or else the coin search found, shown above the list (CapyCoin). Then it is
 // that coin's logo, laid over the gold one. When it changes the capy tosses the coin it has
 // and catches the new one.
 let found: number | null = null
 let opened: number | null = null
+let caught: number | null = null
+let pocket: ReturnType<typeof setTimeout> | undefined
 let held: number | null | undefined // what the coin is now; undefined before the first
 let swap: ReturnType<typeof setTimeout> | undefined
 
 function hold() {
-  const id = opened ?? found
+  const id = caught ?? opened ?? found
   if (id === held) return
   const first = held === undefined
   held = id
@@ -67,6 +70,21 @@ function hold() {
   playCapy('toss')
   // Swapped 302ms into the toss, when the turning coin is edge-on (42% of capy-toss).
   swap = setTimeout(set, 302)
+}
+
+/**
+ * A coin went to the capy, or came back from it: it is the coin on its head for a moment
+ * (CATCH ms), then put away.
+ */
+const CATCH = 1500
+export function capyCatches(id: number) {
+  caught = id
+  hold()
+  clearTimeout(pocket)
+  pocket = setTimeout(() => {
+    caught = null
+    hold()
+  }, CATCH)
 }
 
 /** A row was opened (its coin's CoinMarketCap id), or the open one was shut (null). */

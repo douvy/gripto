@@ -16,6 +16,9 @@ html {
 
 body {
   color: #f5f5f7;
+  /* A card carried or thrown off the side of the list (flip-list.tsx) goes out of the window,
+     and must not make the page scroll sideways after it. */
+  overflow-x: clip;
 }
 
 /* Each row's fill: dark grey with a little navy in it, and a glow of royal blue rising from
@@ -509,5 +512,40 @@ html[data-flipping] {
 @keyframes arrive-rank {
   from {
     opacity: 0;
+  }
+}
+
+/* Hidden coins (hidden.tsx): each one pops into the row above the list as it arrives. */
+@media (prefers-reduced-motion: no-preference) {
+  .kept {
+    animation: kept 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+}
+@keyframes kept {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* The x that hides a coin (coin-list.tsx). Where there is a pointer to hover with, it shows
+   only while its row is hovered, or when it has the keyboard's focus. */
+.hide-x {
+  color: rgb(255 255 255 / 0.2);
+  transition:
+    opacity 200ms,
+    color 200ms;
+}
+@media (hover: hover) {
+  .hide-x {
+    opacity: 0;
+    color: rgb(255 255 255 / 0.28);
+  }
+  li:hover > .hide-x,
+  .hide-x:focus-visible {
+    opacity: 1;
+  }
+  .hide-x:hover {
+    color: rgb(255 255 255 / 0.75);
   }
 }

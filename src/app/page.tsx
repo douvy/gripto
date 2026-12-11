@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import { Capy } from './capy'
 import { CapyToss } from './capy-motion'
 import { CoinList, CoinListLoading, DEFAULT, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
+import { HiddenShelf } from './hidden'
 import { Refresh } from './refresh'
 import { Search } from './search'
 
@@ -46,6 +47,8 @@ export default function Page({ searchParams }: PageProps<'/'>) {
         </header>
       </div>
       <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-5 pb-8 sm:pt-6 sm:pb-12">
+        {/* The coins this visitor has hidden, to be put back: nothing unless there are any. */}
+        <HiddenShelf />
         <Suspense fallback={<CoinListLoading />}>
           <CoinList period={period} found={found} />
         </Suspense>

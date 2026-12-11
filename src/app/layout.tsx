@@ -1,6 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Geist_Mono, IBM_Plex_Serif, Inter } from "next/font/google";
+import { HIDDEN_BOOT } from "@/lib/hidden";
 import "./globals.css";
 
 // Inter for names and prices; Geist Mono for the small data; IBM Plex Serif for the ticker
@@ -45,6 +46,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${plexSerif.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <body className="relative min-h-full font-sans">
+        {/* Before anything else in the page: the coins this visitor has hidden are taken out
+            before their cards arrive, so none is painted and then removed (lib/hidden.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: HIDDEN_BOOT }} />
         {children}
         <Analytics />
       </body>
