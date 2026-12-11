@@ -89,8 +89,8 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                   {/* The logos are the only full-colour things on the page and were louder than the
                       names and prices, so at rest they are turned down a notch; the row under the
                       pointer, and the card being dragged, get theirs at full colour. The hairline
-                      gives dark logos (XRP, Solana) an edge against the card and light ones
-                      (Ethereum) the same rim. An outline, because an inset shadow on an image is
+                      is the header's bottom border colour (.topbar), so every logo has the same
+                      dark edge whatever its own colour. An outline, because an inset shadow on an image is
                       painted under the picture. 128px source: 64 was soft at 40px on a 2x screen. */}
                   <Image
                     src={`https://s2.coinmarketcap.com/static/img/coins/128x128/${c.id}.png`}
@@ -98,7 +98,7 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                     width={40}
                     height={40}
                     unoptimized
-                    className="size-10 shrink-0 rounded-full brightness-90 saturate-[0.8] outline-1 -outline-offset-1 outline-white/10 transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100"
+                    className="size-10 shrink-0 rounded-full brightness-90 saturate-[0.8] outline-1 -outline-offset-1 outline-[#15171c] transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100"
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[17px] leading-snug font-bold tracking-[-0.01em]">{displayName(c.name)}</span>
