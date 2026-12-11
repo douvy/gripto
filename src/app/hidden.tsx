@@ -99,7 +99,8 @@ export function HiddenShelf() {
     // for it is there before paint, and before this has the coins to draw.
     <div className={`${HIDDEN_SHELF} -mt-2 -mb-3 hidden min-h-[30px] items-center gap-3 px-1`}>
       <span className="shrink-0 font-mono text-[10px] tracking-[0.08em] text-white/40 uppercase">Hidden</span>
-      {/* A stack: each coin half over the one before, ringed in the page's own colour so their
+      {/* A stack: each coin a little over the one before (4px of 18: more, and the grey ones ran
+          together), ringed in the page's own colour so their
           edges stay apart. Small, grey and faint: hidden coins are not for looking at, and
           in colour the row was louder than the list. The one under the pointer gets its
           colour back. One line however many there are: it scrolls sideways when full.
@@ -109,7 +110,7 @@ export function HiddenShelf() {
           // The coin's card is still in the page, only not shown, and carries its name (coin-list.tsx).
           const name = document.querySelector<HTMLElement>(`li[data-id="${id}"]`)?.dataset.name
           return (
-            <li key={id} className="kept relative -ml-1.5 shrink-0 first:ml-0 hover:z-10">
+            <li key={id} className="kept relative -ml-1 shrink-0 first:ml-0 hover:z-10">
               <button
                 type="button"
                 onClick={() => putBack(id)}
