@@ -59,23 +59,12 @@ const TILT = 0.0011
 const MAX_TILT = 1.3
 // Past the first or last row the card follows at a quarter of the pointer's travel.
 const RUBBER = 0.25
-// Sideways the card is on a loose rail: the first RAIL px of the pointer's travel to either
-// side are a hand's drift on the way up or down, and do not move it. Carried further than
-// THROW of its width from where it was picked up (no less than THROW_MIN px, no more than
-// THROW_MAX) it is off the list: it dims and says so, and letting go there hides the coin.
-const RAIL = 22
-const THROW = 0.4
-const THROW_MIN = 110
-const THROW_MAX = 180
-const DIM = 0.55 // the card's opacity while it is out there
-// Let go out there: it leaves the way it was heading, faster and faster (px/s²), fading.
-const AWAY = 5200
-// Then the list closes over its place (ms, and the curve the panels use).
+// A hidden card fades, then the list closes over its place (ms, and the curve the panels use).
 const CLOSE = 260
 const CLOSE_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)'
 // What is set on a card while the list closes over it, and cleared after.
 const CLOSED = ['height', 'minHeight', 'marginBottom', 'overflow', 'pointerEvents'] as const
-// Hidden by its button, a card fades where it is first (ms).
+// The fade (ms).
 const FADE = 180
 
 // The small chart in an open row. CoinMarketCap publishes each coin's sparkline as an SVG file
@@ -201,33 +190,22 @@ function readout(note: HTMLElement, text: string | null) {
 type Drag = {
   li: HTMLLIElement
   i: number
-  startX: number
   startY: number
   startScroll: number // the page's scroll when the card was picked up
-  clientX: number // where the pointer is now, in the window
-  clientY: number
+  clientY: number // where the pointer is now, in the window
   tops: number[] // each row's top, relative to the list
   seen: number[] // the rows that are on the page (not hidden), by index, top to bottom
   height: number
-  reach: number // how far sideways is off the list, px
-  out: boolean // held out there now
-  gone: number // let go out there: -1 or 1, the side it leaves by; 0 otherwise
   target: number
   priceEl: HTMLElement | null
   noteEl: HTMLElement | null
-  capEl: HTMLElement | null
-  said: HTMLElement | null // where "let go to hide" is written now
   priceHtml: string
   noteColor: string
   shown: number // the price on screen, easing toward `goal`
   goal: number
   to: number // where the pointer wants the card, px from its slot
-  toX: number
   y: number // where the card is, and how fast it is going
   vy: number
-  x: number
-  vx: number
-  o: number // its opacity
   s: number
   vs: number
   rot: number
@@ -241,10 +219,10 @@ type Drag = {
  * it is held over another row, its price shows what it would be at that row's market cap.
  * Let go and it springs back. Nothing is reordered.
  *
- * And drag-to-hide: carried off either side of the list and let go there, the card leaves and
- * the list closes over it; the x beside a card and the Hide button in an open row's panel (both
- * `[data-hide]`) do the same. The coin is hidden in this browser (hidden.tsx) until it is asked back: from the
- * row of hidden coins above the list, or by searching for it.
+ * And hiding: the x beside a card and the Hide button in an open row's panel (both
+ * `[data-hide]`) take the card out, and the list closes over it. The coin is hidden in this
+ * browser (hidden.tsx) until it is asked back: from the row of hidden coins above the list, or
+ * by searching for it.
  *
  * The rows are server-rendered children. This only adds listeners and writes to the dragged
  * row's DOM directly (transform, price text), so a drag never re-renders React and the glass.
@@ -270,7 +248,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     let hold = 0 // the timer of a touch that may become a pick-up
     let drag: Drag | null = null
     let closing = 0 // the timer of a list closing over a card that is leaving it
-    let leaving: HTMLLIElement | null = null // a card on its way out by the Hide button
+    let leaving: HTMLLIElement | null = null // a card on its way out, hidden
     // The click that ends a drag lands on the row: it must not open it.
     let dragged = false
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -368,33 +346,17 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       if (top !== null) window.scrollTo({ top, behavior: still ? 'instant' : 'smooth' })
     }
 
-    // What letting go will do, written on the held card while it is off the list (`el`), and
-    // taken off again (null). On the end of the card that is still in the window: under the
-    // name when it is carried right, under the price when left.
-    const say = (d: Drag, el: HTMLElement | null) => {
-      if (d.said) {
-        readout(d.said, null)
-        d.said.style.color = d.said === d.noteEl ? d.noteColor : ''
-      }
-      d.said = el
-      if (!el) return
-      readout(el, 'let go to hide')
-      el.style.color = 'rgb(255 255 255 / 0.92)'
-    }
-
     const finish = (d: Drag) => {
       drag = null
-      say(d, null)
       d.li.style.transform = ''
       d.li.style.transformOrigin = ''
       d.li.style.transition = ''
-      d.li.style.opacity = ''
       d.li.removeAttribute('data-flip-drag')
       if (d.priceEl) d.priceEl.innerHTML = d.priceHtml
       retake()
     }
 
-    // A card let go off the side has left: the list closes over its place, and then the
+    // A card that has faded out: the list closes over its place, and then the
     // coin is hidden (a style rule, hidden.tsx) and the card is as it was, for when it is
     // shown again. The cards below slide up by CSS, which the glass is told nothing of:
     // `followGlass` measures them until they are at rest.
@@ -420,8 +382,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       closing = window.setTimeout(put, CLOSE + 20)
     }
 
-    // The same by the x beside a card or the panel's Hide button (`[data-hide]`): the card fades where it is, its
-    // panel shutting, and the list closes over it.
+    // By the x beside a card or the panel's Hide button (`[data-hide]`): the card fades where
+    // it is, its panel shutting, and the list closes over it.
     const dismiss = (li: HTMLLIElement) => {
       if (drag || leaving) return
       leaving = li
@@ -457,41 +419,27 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         }
       }
       const toY = d.released ? 0 : d.to
-      const toX = d.released ? 0 : d.toX
       const toS = d.released ? 1 : LIFT
       const { k, c } = d.released ? HOME : FOLLOW
       // Four small steps a frame keep the stiff spring stable.
       const h = dt / 4
       for (let n = 0; n < 4; n++) {
-        if (d.gone) {
-          // Thrown: no spring, it keeps going the way it left, and where it was up the list.
-          d.vx += d.gone * AWAY * h
-        } else {
-          d.vy += (-k * (d.y - toY) - c * d.vy) * h
-          d.vx += (-k * (d.x - toX) - c * d.vx) * h
-        }
+        d.vy += (-k * (d.y - toY) - c * d.vy) * h
         d.y += d.vy * h
-        d.x += d.vx * h
         d.vs += (-SCALE.k * (d.s - toS) - SCALE.c * d.vs) * h
         d.s += d.vs * h
       }
-      // It leans into its motion up and down; sideways it is carried flat, and tips only as it is thrown.
-      const lean = still ? 0 : Math.max(-MAX_TILT, Math.min(MAX_TILT, d.vy * TILT)) + (d.gone ? Math.max(-4, Math.min(4, d.vx * 0.0016)) : 0)
+      // It leans into its motion.
+      const lean = still ? 0 : Math.max(-MAX_TILT, Math.min(MAX_TILT, d.vy * TILT))
       d.rot += (lean - d.rot) * Math.min(1, dt * 14)
-      d.li.style.transform = `translate3d(${d.x.toFixed(2)}px, ${d.y.toFixed(2)}px, 0) rotate(${d.rot.toFixed(3)}deg) scale(${d.s.toFixed(4)})`
-      // Dim while it is held off the list; fading out once it is thrown.
-      const toO = d.gone ? 0 : d.out ? DIM : 1
-      d.o += (toO - d.o) * Math.min(1, dt * (d.gone ? 9 : 14))
-      d.li.style.opacity = d.o > 0.995 ? '' : d.o.toFixed(3)
-      // Out of the frame loop, but still the drag: nothing else is picked up until it is over.
-      if (d.gone && d.o < 0.02) return closeOver(d.li, () => finish(d))
+      d.li.style.transform = `translate3d(0, ${d.y.toFixed(2)}px, 0) rotate(${d.rot.toFixed(3)}deg) scale(${d.s.toFixed(4)})`
 
       // The number eases toward its goal: it ticks, not jumps.
       d.shown += (d.goal - d.shown) * Math.min(1, dt * 14)
       if (Math.abs(d.goal - d.shown) < d.goal * 0.0005) d.shown = d.goal
       if (d.priceEl) d.priceEl.textContent = price(d.shown)
 
-      const home = Math.abs(d.y) < 0.25 && Math.abs(d.vy) < 4 && Math.abs(d.x) < 0.25 && Math.abs(d.vx) < 4 && Math.abs(d.s - 1) < 0.002 && d.o > 0.995 && d.shown === d.goal
+      const home = Math.abs(d.y) < 0.25 && Math.abs(d.vy) < 4 && Math.abs(d.s - 1) < 0.002 && d.shown === d.goal
       if (d.released && home) return finish(d)
       d.raf = requestAnimationFrame(frame)
     }
@@ -529,38 +477,26 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       const priceEl = p.li.querySelector<HTMLElement>('[data-flip-price]')
       const noteEl = p.li.querySelector<HTMLElement>('[data-flip-note]')
       const own = coins[p.i]?.price ?? 0
-      const width = p.li.offsetWidth
       drag = {
         li: p.li,
         i: p.i,
-        startX: p.x,
         startY: p.y,
         startScroll: window.scrollY,
-        clientX: p.x,
         clientY: p.y,
         tops: all.map((li) => li.offsetTop),
         // A hidden row has no place on the page: the card is never over it.
         seen: all.flatMap((li, i) => (li.offsetParent ? [i] : [])),
         height: p.li.offsetHeight,
-        reach: Math.max(THROW_MIN, Math.min(THROW_MAX, width * THROW)),
-        out: false,
-        gone: 0,
         target: p.i,
         priceEl,
         noteEl,
-        capEl: p.li.querySelector<HTMLElement>('[data-flip-cap]'),
-        said: null,
         priceHtml: priceEl?.innerHTML ?? '',
         noteColor: noteEl?.style.color ?? '',
         shown: own,
         goal: own,
         to: 0,
-        toX: 0,
         y: 0,
         vy: 0,
-        x: 0,
-        vx: 0,
-        o: 1,
         s: 1,
         vs: 0,
         rot: 0,
@@ -583,7 +519,6 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       d.released = true
       rows()[d.target]?.removeAttribute('data-flip-target')
       d.goal = coins[d.i]?.price ?? d.goal
-      say(d, null)
       if (d.noteEl) {
         readout(d.noteEl, null)
         d.noteEl.style.color = d.noteColor
@@ -591,22 +526,11 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       document.documentElement.removeAttribute('data-flipping')
       dragged = true
       setTimeout(() => (dragged = false), 0)
-      // Let go off the list: the card is thrown the way it was carried, and the logo catches
-      // its coin.
-      if (d.out) {
-        d.gone = d.toX < 0 ? -1 : 1
-        capyCatches(Number(d.li.dataset.id))
-        if (still) {
-          cancelAnimationFrame(d.raf)
-          closeOver(d.li, () => finish(d))
-        }
-        return
-      }
       // The coin on the logo's head hops: it felt the drop.
       playCapy('land')
       if (still) {
-        d.y = d.vy = d.x = d.vx = d.vs = 0
-        d.s = d.o = 1
+        d.y = d.vy = d.vs = 0
+        d.s = 1
         d.shown = d.goal
       }
     }
@@ -637,17 +561,6 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       if (dy < min) dy = min + (dy - min) * RUBBER
       if (dy > max) dy = max + (dy - max) * RUBBER
       d.to = dy
-      // Sideways, past the rail's slack.
-      const dx = d.clientX - d.startX
-      d.toX = Math.sign(dx) * Math.max(0, Math.abs(dx) - RAIL)
-      const out = Math.abs(dx) > d.reach
-      if (out !== d.out) {
-        d.out = out
-        // Off the list it is over no row: its own price, and what letting go will do.
-        if (out) setTarget(d.i)
-        say(d, out ? (dx > 0 ? d.capEl : d.noteEl) : null)
-      }
-      if (out) return
       // The row under the dragged card's centre.
       const centre = d.tops[d.i] + dy + d.height / 2
       let t = d.seen[d.seen.length - 1]
@@ -676,7 +589,6 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         }
       }
       if (!drag || drag.released) return
-      drag.clientX = e.clientX
       drag.clientY = e.clientY
       aim(drag)
     }
@@ -749,11 +661,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     window.addEventListener('pointercancel', onUp)
     return () => {
       if (drag) {
-        // One thrown off and still on its way out is hidden now, without the rest of the show.
         cancelAnimationFrame(drag.raf)
-        clearTimeout(closing)
-        for (const p of CLOSED) drag.li.style[p] = ''
-        if (drag.gone) hide(Number(drag.li.dataset.id))
         finish(drag)
       }
       if (leaving) {

@@ -279,11 +279,8 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       )}
                     </span>
                     {/* Second line: the cap alone, so it starts at the same place on every row.
-                        Fixed height, so every row is as tall as when this line held a boxed label.
-                        `data-flip-cap`: flip-list.tsx writes here what letting go will do, when
-                        the card is held off the list to the right and its other end is out of
-                        the window. One child, so that it can be put aside for those words. */}
-                    <span data-flip-cap className="mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
+                        Fixed height, so every row is as tall as when this line held a boxed label. */}
+                    <span className="mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
                       {/* The figure and the word "cap" sit on a shared baseline, like one phrase. */}
                       <span className="flex items-baseline gap-1.5">
                         <span className="font-sans text-[13px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
@@ -351,7 +348,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       </dl>
                       {/* Take this coin off the list (flip-list.tsx; it is put back from the row
                           above the list: HiddenShelf). Said in words, where anyone who opens a card
-                          will see it; throwing the card off the side does the same. In the
+                          will see it. In the
                           hairline box of the keys in the search box. */}
                       <div className="mt-4 flex justify-end">
                         <button
@@ -412,8 +409,6 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
             a drag is the page scroll. */}
         <p className="hidden text-white/45 [@media(pointer:fine)]:block">Drag a coin up or down to see its price at another coin&apos;s market cap</p>
         <p className="hidden text-balance text-white/45 [@media(pointer:coarse)]:block">Hold a coin, then drag it up or down to see its price at another coin&apos;s market cap</p>
-        {/* And how one is got rid of (the way back is above the list: HiddenShelf). */}
-        <p className="text-white/45">Drag one off the side to hide it</p>
         <p className="text-white/30">
           Data from{' '}
           <a href="https://coinmarketcap.com/" target="_blank" rel="noreferrer" className="transition-colors hover:text-white/60">

@@ -79,7 +79,7 @@ function subscribe(changed: () => void) {
 /**
  * Above the list, once a coin has been hidden: the hidden coins, as a row of their logos. A
  * press on one puts it back in the list (the capy shows it on its head on the way: it is the
- * capy that catches a coin thrown off), and "Show all" puts back the lot. Not shown until
+ * capy that catches a coin that is hidden), and "Show all" puts back the lot. Not shown until
  * a coin is hidden, and empty from the server, which does not know.
  */
 export function HiddenShelf() {

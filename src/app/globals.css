@@ -16,8 +16,8 @@ html {
 
 body {
   color: #f5f5f7;
-  /* A card carried or thrown off the side of the list (flip-list.tsx) goes out of the window,
-     and must not make the page scroll sideways after it. */
+  /* A card that is lifted or leaning (flip-list.tsx) is a little wider than the list, and must
+     not make the page scroll sideways. */
   overflow-x: clip;
 }
 
