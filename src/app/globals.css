@@ -5,6 +5,7 @@
 
 @theme inline {
   --font-sans: var(--font-inter);
+  --font-serif: var(--font-plex-serif);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -46,4 +47,11 @@ body {
 .rim-sides {
   -webkit-mask: linear-gradient(to right, transparent 0, #000 26px, #000 calc(100% - 26px), transparent 100%);
   mask: linear-gradient(to right, transparent 0, #000 26px, #000 calc(100% - 26px), transparent 100%);
+}
+
+/* The strip under each card (see the lip in coin-list.tsx): a slate a step lighter than the
+   card, with a hairline edge. */
+.lip {
+  background: #1f2231;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 }

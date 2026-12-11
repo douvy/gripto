@@ -27,17 +27,18 @@ function Arrow({ up }: { up: boolean }) {
   )
 }
 
-/** The 10 / 25 / 50 chips. Small and quiet: plain mono, only the current one has a fill and an edge. */
+/** The 10 / 25 / 50 chips. Small and quiet: only the current one has a fill and an edge, with a
+ *  thicker bottom edge (a lip, like a key cap). The ticker labels have the same lip. */
 export async function SizeChips({ count }: { count: Promise<number> }) {
   const n = await count
   return (
-    <nav aria-label="How many coins" className="flex gap-1 font-mono text-[11px] tabular-nums">
+    <nav aria-label="How many coins" className="flex gap-1 font-serif text-[12px] font-medium tabular-nums">
       {SIZES.map((size) => (
         <Link
           key={size}
           href={size === DEFAULT ? '/' : `/?top=${size}`}
           aria-current={size === n ? 'page' : undefined}
-          className="rounded-md border border-transparent px-2 py-1 text-white/45 hover:text-white/80 aria-[current]:border-white/12 aria-[current]:bg-white/6 aria-[current]:text-white/90"
+          className="rounded-md border border-b-[2.5px] border-transparent px-2 py-1 text-white/45 hover:text-white/80 aria-[current]:border-white/12 aria-[current]:bg-white/6 aria-[current]:text-white/90"
         >
           {size}
         </Link>
@@ -59,9 +60,12 @@ export async function CoinList({ count }: { count: Promise<number> }) {
             <li key={c.id} className="relative">
               {/* Rank, in the gutter left of the card. On a phone there is no gutter, so it goes
                   in front of the cap instead (below). */}
-              <span className="absolute top-1/2 right-full mr-3 hidden -translate-y-1/2 font-mono text-[12px] text-white/30 tabular-nums sm:block">
+              <span className="absolute top-1/2 right-full mr-3 hidden -translate-y-1/2 font-mono text-[13px] text-white/70 tabular-nums sm:block">
                 {c.rank}
               </span>
+              {/* The lip: the same shape 4px taller, behind the card, so a thicker edge shows along
+                  the bottom like the side of a key cap. */}
+              <div aria-hidden className="lip absolute inset-x-0 top-0 -bottom-1 rounded-[26px]" />
               <div aria-hidden className="glow absolute inset-0 rounded-[26px]" />
               {/* Before the glass has drawn (and where WebGL is off) the kit shows a charcoal panel
                   with a white border, which flashed on every load. Both are switched off here:
@@ -86,20 +90,27 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[17px] leading-snug font-bold tracking-[-0.01em]">{displayName(c.name)}</span>
                     {/* Second line: ticker, then cap. The ticker is left out when the name is the
-                        ticker (BNB, XRP). On a phone the rank leads the line; there is no gutter. */}
-                    <span className="block truncate text-[15px] leading-snug text-[#7f828d]">
-                      <span className="sm:hidden">#{c.rank} · </span>
-                      {c.symbol.toUpperCase() !== displayName(c.name).toUpperCase() && <>{c.symbol} · </>}
+                        ticker (BNB, XRP). On a phone the rank leads the line; there is no gutter.
+                        A flex row, so the boxed label, the figure and the word share one centre
+                        line: as inline text their different fonts and sizes sat at different heights. */}
+                    <span className="mt-1 flex items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
+                      <span className="sm:hidden">#{c.rank} ·</span>
+                      {/* The ticker, as a small boxed label (square-ish corners, not a pill). */}
+                      {c.symbol.toUpperCase() !== displayName(c.name).toUpperCase() && (
+                        <span className="rounded-[5px] border border-b-2 border-white/12 bg-white/4 px-1.5 font-serif text-[11px] leading-[17px] font-medium tracking-wide text-[#9a9da8]">
+                          {c.symbol}
+                        </span>
+                      )}
                       {/* A notch brighter than the ticker, so the caps read straight down the list
                           whether or not a row has a ticker in front. */}
-                      <span className="text-[#b3b6c1]">{cap(q.market_cap)}</span>
+                      <span className="font-sans text-[14px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
                       {/* No room for the word on a phone; the rank in front says what the line is. */}
-                      <span className="hidden text-[11px] tracking-wide text-white/35 sm:inline"> cap</span>
+                      <span className="hidden text-[11px] tracking-wide text-white/35 sm:inline">cap</span>
                     </span>
                   </span>
                   <span className="text-right">
-                    <span className="block text-[17px] leading-snug ">{price(q.price)}</span>
-                    <span className={`block text-[15px] leading-snug ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
+                    <span className="block text-[17px] leading-snug">{price(q.price)}</span>
+                    <span className={`mt-0.5 block font-mono text-[13px] leading-snug ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
                       <Arrow up={up} /> {Math.abs(q.percent_change_24h).toFixed(2)}%
                     </span>
                   </span>
