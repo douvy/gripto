@@ -28,6 +28,16 @@ const SPANS: Record<string, string> = { '1d': '24h', '7d': '1w', '30d': '1m', '1
 LIGHT.strengthDark = 0.035
 
 const THRESHOLD = 6 // px of vertical travel before a press becomes a drag
+// On touch a vertical drag is the page scroll, so a card is picked up by holding it: a finger
+// that rests this long (ms) without moving more than SLOP px lifts it. One that moves is a scroll.
+const HOLD = 350
+const SLOP = 8
+// A held card near the top or bottom of the window scrolls the page, so it can be taken to
+// rows that are off screen: within EDGE px of the bottom, or of the header's lower edge
+// (EDGE_TOP px down), faster the further in, up to SCROLL px a second.
+const EDGE = 90
+const EDGE_TOP = 150
+const SCROLL = 900
 
 // The card is moved by a spring, stepped every frame, not by a CSS curve: stiffness and damping
 // per second squared / per second, for a mass of 1.
@@ -169,6 +179,8 @@ type Drag = {
   li: HTMLLIElement
   i: number
   startY: number
+  startScroll: number // the page's scroll when the card was picked up
+  clientY: number // where the pointer is now, in the window
   tops: number[] // each row's top, relative to the list
   height: number
   target: number
@@ -197,7 +209,8 @@ type Drag = {
  * The rows are server-rendered children. This only adds listeners and writes to the dragged
  * row's DOM directly (transform, price text), so a drag never re-renders React and the glass.
  * Hooks in the markup: `li[data-i]`, `[data-flip-price]`, `[data-flip-note]`.
- * Mouse and pen only: on touch a vertical drag is the page scroll.
+ * With a mouse or pen the card is dragged straight off; on touch it is held first (HOLD), as a
+ * vertical drag there is the page scroll.
  *
  * And press-to-open: a press that does not move (a click, a tap, Enter or Space on the row)
  * opens that row's extra figures, and shuts whichever row was open. Also done on the DOM:
@@ -213,7 +226,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     const ol = ref.current
     if (!ol) return
 
-    let press: { li: HTMLLIElement; i: number; x: number; y: number } | null = null
+    let press: { li: HTMLLIElement; i: number; x: number; y: number; touch: boolean } | null = null
+    let hold = 0 // the timer of a touch that may become a pick-up
     let drag: Drag | null = null
     // The click that ends a drag lands on the row: it must not open it.
     let dragged = false
@@ -313,6 +327,17 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       const d = drag
       const dt = Math.min((now - d.last) / 1000, 1 / 30) // a dropped frame must not fling the card
       d.last = now
+      // Held near the top or bottom of the window: scroll the page and keep the card under
+      // the pointer.
+      if (!d.released) {
+        const low = window.innerHeight - EDGE
+        const over = d.clientY < EDGE_TOP ? d.clientY - EDGE_TOP : d.clientY > low ? d.clientY - low : 0
+        if (over) {
+          const before = window.scrollY
+          window.scrollBy({ top: Math.max(-1, Math.min(1, over / EDGE)) * SCROLL * dt, behavior: 'instant' })
+          if (window.scrollY !== before) aim(d)
+        }
+      }
       const toY = d.released ? 0 : d.to
       const toS = d.released ? 1 : LIFT
       const { k, c } = d.released ? HOME : FOLLOW
@@ -375,6 +400,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         li: p.li,
         i: p.i,
         startY: p.y,
+        startScroll: window.scrollY,
+        clientY: p.y,
         tops: all.map((li) => li.offsetTop),
         height: p.li.offsetHeight,
         target: p.i,
@@ -426,20 +453,25 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     }
 
     const onDown = (e: PointerEvent) => {
-      if (e.button !== 0 || e.pointerType === 'touch' || drag) return
+      if (e.button !== 0 || !e.isPrimary || drag) return
       const li = (e.target as Element).closest<HTMLLIElement>('li[data-i]')
       if (!li || (e.target as Element).closest('[data-detail]')) return
-      press = { li, i: Number(li.dataset.i), x: e.clientX, y: e.clientY }
-    }
-
-    const onMove = (e: PointerEvent) => {
-      if (press && !drag && Math.abs(e.clientY - press.y) > THRESHOLD) {
+      press = { li, i: Number(li.dataset.i), x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }
+      clearTimeout(hold)
+      if (!press.touch) return
+      // Touch: the card is picked up if the finger is still resting on it after HOLD.
+      hold = window.setTimeout(() => {
+        if (!press) return
         begin(press)
         press = null
-      }
-      if (!drag || drag.released) return
-      const d = drag
-      let dy = e.clientY - d.startY
+        navigator.vibrate?.(8) // a tick in the hand, where the browser allows one
+      }, HOLD)
+    }
+
+    // Where the card should be, and which row it is over, from where the pointer is. The
+    // page may have scrolled under the pointer since the card was picked up.
+    const aim = (d: Drag) => {
+      let dy = d.clientY - d.startY + (window.scrollY - d.startScroll)
       // Rubber band past either end of the list.
       const min = d.tops[0] - d.tops[d.i]
       const max = d.tops[d.tops.length - 1] - d.tops[d.i]
@@ -459,9 +491,40 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       setTarget(t)
     }
 
+    const onMove = (e: PointerEvent) => {
+      const p = press
+      if (p && !drag) {
+        if (p.touch) {
+          // A finger that moves before the card is up is scrolling the page.
+          if (Math.abs(e.clientX - p.x) > SLOP || Math.abs(e.clientY - p.y) > SLOP) {
+            clearTimeout(hold)
+            press = null
+          }
+        } else if (Math.abs(e.clientY - p.y) > THRESHOLD) {
+          begin(p)
+          press = null
+        }
+      }
+      if (!drag || drag.released) return
+      drag.clientY = e.clientY
+      aim(drag)
+    }
+
     const onUp = () => {
+      clearTimeout(hold)
       press = null
       release()
+    }
+
+    // A finger holding a card must not also scroll the page. `touch-action` cannot say so:
+    // it is read when the finger lands, before anyone knows this is a pick-up. Cancelling
+    // the touch's moves does it (the listener is not passive).
+    const onTouchMove = (e: TouchEvent) => {
+      if (drag && !drag.released && e.cancelable) e.preventDefault()
+    }
+    // A long press is also how a phone opens its menu for the image under the finger.
+    const onMenu = (e: MouseEvent) => {
+      if (press?.touch || drag) e.preventDefault()
     }
 
     const onClick = (e: MouseEvent) => {
@@ -498,6 +561,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     ol.addEventListener('click', onClick)
     ol.addEventListener('keydown', onKey)
     ol.addEventListener('dragstart', onDragStart)
+    ol.addEventListener('touchmove', onTouchMove, { passive: false })
+    ol.addEventListener('contextmenu', onMenu)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onUp)
@@ -510,6 +575,9 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       ol.removeEventListener('click', onClick)
       ol.removeEventListener('keydown', onKey)
       ol.removeEventListener('dragstart', onDragStart)
+      ol.removeEventListener('touchmove', onTouchMove)
+      ol.removeEventListener('contextmenu', onMenu)
+      clearTimeout(hold)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
