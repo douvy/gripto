@@ -27,7 +27,7 @@ const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
   : "http://localhost:3001";
 
-const description = "Top 100 coins by market cap, without stablecoins.";
+const description = "Crypto prices";
 
 // The preview image itself is app/opengraph-image.png and app/twitter-image.png.
 export const metadata: Metadata = {
