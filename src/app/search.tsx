@@ -199,7 +199,11 @@ export function Search() {
                             )}
                           </span>
                           <span className="shrink-0 font-sans text-[14px] text-white/75 tabular-nums">{price(h.price)}</span>
-                          <span className="w-9 shrink-0 text-right font-mono text-[11px] text-white/35 tabular-nums">#{h.rank}</span>
+                          {/* The rank, as a tag: a hairline box, quieter than the ticker's filled one, in a
+                              column of its own width so the prices before it line up. */}
+                          <span className="flex w-10 shrink-0 justify-end">
+                            <span className="rounded-[4px] border border-white/10 bg-white/4 px-[5px] font-mono text-[10px] leading-[15px] font-medium tracking-[0.04em] text-white/55 tabular-nums">#{h.rank}</span>
+                          </span>
                         </div>
                       )
                     })}
