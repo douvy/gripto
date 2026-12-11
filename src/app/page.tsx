@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import { Capy } from './capy'
 import { CapyToss } from './capy-motion'
 import { CoinList, CoinListLoading, DEFAULT, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
+import { Refresh } from './refresh'
 import { Search } from './search'
 
 /** `?change=` as a period, falling back to 24h on anything unexpected. */
@@ -29,6 +30,7 @@ export default function Page({ searchParams }: PageProps<'/'>) {
           <div className="flex min-w-0 items-center gap-2.5">
             <Capy className="size-10 shrink-0" />
             <CapyToss />
+            <Refresh />
             <Suspense>
               <MarketTotal />
             </Suspense>
