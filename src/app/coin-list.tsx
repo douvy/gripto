@@ -247,10 +247,8 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                 <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive flex items-center gap-3 rounded-[20px] px-4 pt-[18px] pb-3.5 tabular-nums sm:pt-3.5 outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
                   {/* The logos are the only full-colour things on the page and were louder than the
                       names and prices, so at rest they are turned down a notch; the row under the
-                      pointer, and the card being dragged, get theirs at full colour. The hairline
-                      is the header's bottom border colour (.topbar), so every logo has the same
-                      dark edge whatever its own colour. An outline, because an inset shadow on an image is
-                      painted under the picture. 128px source: 64 was soft at 40px on a 2x screen. */}
+                      pointer, and the card being dragged, get theirs at full colour.
+                      128px source: 64 was soft at 40px on a 2x screen. */}
                   {/* A little light on the coin, as on a glass bead: a soft highlight from the upper
                       left and a shade at the foot (.coin, drawn over the picture). */}
                   <span className="coin relative size-10 shrink-0 rounded-full">
