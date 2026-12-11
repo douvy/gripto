@@ -5,6 +5,8 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { flipPrice, multiple } from '@/lib/flip'
 import { price } from '@/lib/format'
 
+import { playCapy } from './capy-motion'
+
 export type FlipCoin = { symbol: string; price: number; cap: number }
 
 const THRESHOLD = 6 // px of vertical travel before a press becomes a drag
@@ -176,9 +178,6 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       p.li.style.transition = 'none'
       p.li.setAttribute('data-flip-drag', '')
       document.documentElement.setAttribute('data-flipping', '')
-      // Stays on for good: the logo's coin hops when `data-flipping` comes off, and without
-      // this it would also hop on every page load (globals.css, "The capy").
-      document.documentElement.setAttribute('data-flipped', '')
       drag.raf = requestAnimationFrame(frame)
     }
 
@@ -194,6 +193,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         d.noteEl.style.color = d.noteColor
       }
       document.documentElement.removeAttribute('data-flipping')
+      // The coin on the logo's head hops: it felt the drop.
+      playCapy('land')
       if (still) {
         d.y = d.vy = d.vs = 0
         d.s = 1

@@ -1,0 +1,42 @@
+'use client'
+
+import { useEffect } from 'react'
+
+// The capy's set pieces (globals.css, "The capy"). Each is a set of CSS animations keyed on
+// `data-capy` on the logo's <svg>:
+//   drop  the coin falls onto its head. Set in the markup, so it plays on page load with no script.
+//   toss  it flips the coin up and catches it: a 1h / 24h / 7d chip was pressed.
+//   land  the coin hops and comes down: a dragged card was let go (flip-list.tsx).
+export type CapyMove = 'toss' | 'land'
+
+let timer: ReturnType<typeof setTimeout> | undefined
+
+/** Play a move on the header's capy, from its start, whatever it was doing. */
+export function playCapy(move: CapyMove) {
+  const svg = document.querySelector<SVGElement>('[data-capy-root]')
+  if (!svg) return
+  // Off, a forced style pass, then on: the same move twice in a row must start again.
+  svg.removeAttribute('data-capy')
+  void svg.getBoundingClientRect()
+  svg.setAttribute('data-capy', move)
+  // Taken off when the longest move is over, so nothing replays when styles are next recomputed.
+  clearTimeout(timer)
+  timer = setTimeout(() => svg.removeAttribute('data-capy'), 2000)
+}
+
+/**
+ * Tosses the coin when the period is changed. The chips are server-rendered links, so this
+ * listens for the press on the document: `data-period-nav` marks their <nav>. The chip
+ * already showing does nothing, so it does not toss.
+ */
+export function CapyToss() {
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const chip = (e.target as Element).closest?.('[data-period-nav] a:not([aria-current])')
+      if (chip) playCapy('toss')
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+  return null
+}

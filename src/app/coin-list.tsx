@@ -36,7 +36,7 @@ function Arrow({ up }: { up: boolean }) {
 export async function PeriodChips({ period }: { period: Promise<Period> }) {
   const current = await period
   return (
-    <nav aria-label="Price change over" className="flex gap-1 font-serif text-[12px] font-medium tabular-nums">
+    <nav aria-label="Price change over" data-period-nav="" className="flex gap-1 font-serif text-[12px] font-medium tabular-nums">
       {PERIODS.map((p) => (
         <Link
           key={p}

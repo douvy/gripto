@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 
 import { Capy } from './capy'
+import { CapyToss } from './capy-motion'
 import { CoinList, DEFAULT, PeriodChips, PERIODS, type Period } from './coin-list'
 
 /** `?change=` as a period, falling back to 24h on anything unexpected. */
@@ -21,6 +22,7 @@ export default function Page({ searchParams }: PageProps<'/'>) {
       <div data-glass-skip="" className="topbar sticky top-0 z-30 w-full">
         <header className="mx-auto flex w-full max-w-xl items-center justify-between px-4 py-2.5 sm:py-3">
           <Capy className="size-10" />
+          <CapyToss />
           <h1 className="sr-only">gripto</h1>
           <Suspense>
             <PeriodChips period={period} />

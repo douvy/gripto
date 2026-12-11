@@ -1,8 +1,13 @@
 /**
- * The logo in the header, drawn inline so parts of it can move (globals.css, "The capy"): the
- * ear flicks now and then, the half-shut eye closes in a slow blink, and when a dragged card
- * is let go the coin hops, and on its landing the head dips and the eye blinks once.
- * Everything else stays still: a capybara sits motionless with things on its head.
+ * The logo in the header, drawn inline so parts of it can move (globals.css, "The capy"). On
+ * its own: the ear flicks now and then and the half-shut eye closes in a slow blink. And three
+ * set pieces with the coin (capy-motion.tsx): it drops onto the head when the page loads, is
+ * tossed and caught when the period is changed, and hops when a dragged card is let go. Each
+ * time it lands, the head dips and the eye blinks once. Otherwise it stays still: a capybara
+ * sits motionless with things on its head.
+ *
+ * `data-capy="drop"` is in the markup so the drop needs no script: it starts with the first
+ * paint, and the coin is never seen sitting there first.
  *
  * The favicon (app/icon.svg) is this capy redrawn for 16px, on a tile; it uses the same head
  * and ear outlines, so change them in both. The ids are prefixed: inline, they are ids of the
@@ -11,7 +16,7 @@
  */
 export function Capy({ className }: { className?: string }) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden className={`overflow-visible ${className ?? ''}`}>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden data-capy-root="" data-capy="drop" className={`overflow-visible ${className ?? ''}`}>
       <defs>
         <linearGradient id="capy-g" gradientUnits="userSpaceOnUse" x1="186" y1="50" x2="34" y2="184">
           <stop offset="0" stopColor="#8ff5dc" />

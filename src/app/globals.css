@@ -114,7 +114,7 @@ html[data-flipping] {
 }
 
 /* The capy (capy.tsx). It sits still, like the animal, apart from a few small movements.
-   The lengths are in the drawing's own units (a 200 box shown at 32px), so 6 is about 1px. */
+   The lengths are in the drawing's own units (a 200 box shown at 40px), so 5 is 1px. */
 @media (prefers-reduced-motion: no-preference) {
   /* The ear flicks back and returns, pivoting where it meets the head. Each of the two
      groups flicks once per loop, at the very end of it (so not on page load), and the loops
@@ -138,23 +138,69 @@ html[data-flipping] {
     transform-origin: 109px 101px;
     animation: capy-blink 23s linear infinite;
   }
-  /* A dragged card is let go (`data-flipping` comes off; `data-flipped` is on from the first
-     drag, so none of this plays on page load). The coin hops and comes down at 322ms. On that
-     beat the head dips under it and the eye closes once, slowly: all the notice it takes.
-     The eye keeps its own blink in the list, so that one carries on (same name, same place). */
-  html[data-flipped]:not([data-flipping]) .capy-coin {
-    animation: capy-hop 460ms linear;
+  /* The coin turns over about its own middle (the toss). */
+  .capy-coin {
+    transform-box: fill-box;
+    transform-origin: center;
   }
-  html[data-flipped]:not([data-flipping]) .capy-shadow {
-    animation: capy-shadow 460ms linear;
+
+  /* The set pieces, keyed on `data-capy` on the <svg> (capy-motion.tsx). In each the coin
+     comes down onto the head, and on that beat the head dips under it (capy-bump) and the eye
+     closes once, slowly (capy-shut): all the notice the capy takes. Those two are the same
+     every time and only start later or sooner: the last time in each line is the moment the
+     coin lands. The eye keeps its own blink in the list, so that one carries on (same name,
+     same place in the list). */
+
+  /* drop: page load. The coin falls in from above the header, 250ms after the first paint
+     (`backwards`: until then it is where the fall starts, out of sight), and lands at 645ms. */
+  [data-capy='drop'] .capy-coin {
+    animation: capy-drop 760ms linear 250ms backwards;
   }
-  html[data-flipped]:not([data-flipping]) .capy-body {
-    animation: capy-dip 800ms linear;
+  [data-capy='drop'] .capy-shadow {
+    animation: capy-shadow-drop 760ms linear 250ms backwards;
   }
-  html[data-flipped]:not([data-flipping]) .capy-eye {
+  [data-capy='drop'] .capy-body {
+    animation: capy-bump 480ms linear 645ms;
+  }
+  [data-capy='drop'] .capy-eye {
     animation:
       capy-blink 23s linear infinite,
-      capy-land-blink 1000ms linear;
+      capy-shut 680ms linear 645ms;
+  }
+
+  /* toss: the period was changed. The head ducks and pops, the coin goes up 9px turning over
+     twice, and is caught at 634ms. */
+  [data-capy='toss'] .capy-coin {
+    animation: capy-toss 720ms linear;
+  }
+  [data-capy='toss'] .capy-shadow {
+    animation: capy-shadow-toss 720ms linear;
+  }
+  [data-capy='toss'] .capy-body {
+    animation:
+      capy-duck 300ms linear,
+      capy-bump 480ms linear 634ms;
+  }
+  [data-capy='toss'] .capy-eye {
+    animation:
+      capy-blink 23s linear infinite,
+      capy-shut 680ms linear 634ms;
+  }
+
+  /* land: a dragged card was let go. The coin hops 3px and comes down at 322ms. */
+  [data-capy='land'] .capy-coin {
+    animation: capy-hop 460ms linear;
+  }
+  [data-capy='land'] .capy-shadow {
+    animation: capy-shadow-hop 460ms linear;
+  }
+  [data-capy='land'] .capy-body {
+    animation: capy-bump 480ms linear 322ms;
+  }
+  [data-capy='land'] .capy-eye {
+    animation:
+      capy-blink 23s linear infinite,
+      capy-shut 680ms linear 322ms;
   }
 }
 @keyframes capy-flick {
@@ -192,6 +238,155 @@ html[data-flipping] {
     transform: scaleY(1);
   }
 }
+/* The head takes the coin's weight: down 6 units, and back up more slowly. */
+@keyframes capy-bump {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  25% {
+    transform: translateY(6px);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+/* The eye closes, rests shut, and opens slowly. */
+@keyframes capy-shut {
+  0% {
+    transform: scaleY(1);
+    animation-timing-function: ease-in;
+  }
+  24% {
+    transform: scaleY(0.2);
+  }
+  48% {
+    transform: scaleY(0.2);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+/* A fall from 90 units up, speeding up, then two small bounces. Lands at 52%. */
+@keyframes capy-drop {
+  0% {
+    transform: translateY(-90px);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  14% {
+    opacity: 1;
+  }
+  52% {
+    transform: translateY(0);
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  68% {
+    transform: translateY(-7px);
+    animation-timing-function: ease-in;
+  }
+  82% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  91% {
+    transform: translateY(-2px);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+/* No shadow until the coin is nearly down. */
+@keyframes capy-shadow-drop {
+  0%,
+  34% {
+    opacity: 0;
+  }
+  52%,
+  82%,
+  100% {
+    opacity: 0.3;
+  }
+  68% {
+    opacity: 0.2;
+  }
+}
+/* Up 46 units and down again on the curve a thrown thing follows (the heights are points on a
+   parabola, joined by straight runs), from 12% to 88%. Meanwhile it turns over twice: seen
+   face on, a coin turning is the disc going thin and full again. The first 12% it rides the
+   head down as the head ducks. */
+@keyframes capy-toss {
+  0%,
+  12% {
+    transform: translateY(0) scaleY(1);
+  }
+  22% {
+    transform: translateY(-21px) scaleY(0.15);
+  }
+  32% {
+    transform: translateY(-36px) scaleY(1);
+  }
+  42% {
+    transform: translateY(-44px) scaleY(0.15);
+  }
+  50% {
+    transform: translateY(-46px) scaleY(1);
+  }
+  58% {
+    transform: translateY(-44px) scaleY(0.15);
+  }
+  68% {
+    transform: translateY(-36px) scaleY(1);
+  }
+  78% {
+    transform: translateY(-21px) scaleY(0.15);
+  }
+  88% {
+    transform: translateY(0) scaleY(1);
+    animation-timing-function: ease-out;
+  }
+  94% {
+    transform: translateY(-3px) scaleY(1);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+@keyframes capy-shadow-toss {
+  0%,
+  12%,
+  88%,
+  100% {
+    opacity: 0.3;
+  }
+  35%,
+  65% {
+    opacity: 0.04;
+  }
+}
+/* The throw: the head ducks 4 units, pops up 5, and settles. */
+@keyframes capy-duck {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  30% {
+    transform: translateY(4px);
+    animation-timing-function: ease-in-out;
+  }
+  60% {
+    transform: translateY(-5px);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
 @keyframes capy-hop {
   0% {
     transform: translateY(0);
@@ -214,7 +409,7 @@ html[data-flipping] {
   }
 }
 /* The shadow under the coin thins while the coin is in the air. Same beats as the hop. */
-@keyframes capy-shadow {
+@keyframes capy-shadow-hop {
   0%,
   70%,
   100% {
@@ -225,38 +420,5 @@ html[data-flipping] {
   }
   84% {
     opacity: 0.22;
-  }
-}
-/* Still until the coin lands (322ms of 800), then down 6 units and back up, a little slower. */
-@keyframes capy-dip {
-  0%,
-  40% {
-    transform: translateY(0);
-    animation-timing-function: ease-out;
-  }
-  52% {
-    transform: translateY(6px);
-    animation-timing-function: ease-in-out;
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
-/* Open until the coin lands (322ms of 1000), then closes, rests shut, and opens slowly. */
-@keyframes capy-land-blink {
-  0%,
-  32% {
-    transform: scaleY(1);
-    animation-timing-function: ease-in;
-  }
-  48% {
-    transform: scaleY(0.2);
-  }
-  64% {
-    transform: scaleY(0.2);
-    animation-timing-function: ease-out;
-  }
-  100% {
-    transform: scaleY(1);
   }
 }
