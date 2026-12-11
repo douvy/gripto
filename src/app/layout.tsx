@@ -28,7 +28,7 @@ const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
   : "http://localhost:3001";
 
-const description = "Crypto prices";
+const description = "Crypto prices with zero bloat";
 
 // The preview image itself is app/opengraph-image.png and app/twitter-image.png.
 // The page's own colour for the browser's bars (Safari on a phone tints them with it).
