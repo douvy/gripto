@@ -4,6 +4,7 @@ import { connection } from 'next/server'
 
 import { GlassCard } from '@/components/liquid-glass'
 import { getAllCoins, getGlobal, getTopCaps } from '@/lib/coins'
+import { pegged } from '@/lib/flip'
 import { amount, cap, displayName, price, rising } from '@/lib/format'
 
 import { CapyCoin } from './capy-motion'
@@ -169,6 +170,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
             symbol: c.symbol,
             price: q.price,
             cap: q.market_cap,
+            pegged: pegged(c.tags),
             // The change the row shows shut, and the ones it shows open, by the chart's span.
             home: [p, p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h] as [string, number],
             changes: { '1d': q.percent_change_24h, '7d': q.percent_change_7d, '30d': q.percent_change_30d },
@@ -283,7 +285,8 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                     <span className="mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
                       {/* The figure and the word "cap" sit on a shared baseline, like one phrase. */}
                       <span className="flex items-baseline gap-1.5">
-                        <span className="font-sans text-[13px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
+                        {/* `data-flip-cap`: a pegged coin's drag is shown here (flip-list.tsx). */}
+                        <span data-flip-cap className="font-sans text-[13px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
                         <span className="text-[11px] tracking-wide text-white/45">cap</span>
                       </span>
                     </span>

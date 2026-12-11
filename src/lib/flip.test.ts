@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { flipPrice, multiple } from './flip.ts'
+import { flipPrice, multiple, pegged } from './flip.ts'
 
 test('price scales with the target cap', () => {
   // HYPE at SOL's cap: 59.07 * 34.34 / 14.79
@@ -29,4 +29,12 @@ test('a very small multiple is not written as zero', () => {
   // BTC at LTC's cap
   assert.equal(multiple(939e9, 4.1e9), '0.004×')
   assert.equal(multiple(939e9, 0.42e9), '0.0004×')
+})
+
+test('a coin pegged to something else is told by its tags', () => {
+  assert.equal(pegged(['stablecoin', 'usd-stablecoin']), true)
+  assert.equal(pegged(['tokenized-gold']), true)
+  // a governance token of a stablecoin project is not itself pegged
+  assert.equal(pegged(['stablecoin-protocol', 'defi']), false)
+  assert.equal(pegged(['mineable', 'pow']), false)
 })

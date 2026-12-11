@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { LIGHT } from '@/components/liquid-glass/engine'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
-import { price, rising } from '@/lib/format'
+import { cap, price, rising } from '@/lib/format'
 
 import { capyCatches, capyHolds, playCapy } from './capy-motion'
 import { HIDDEN_EVENT, hide } from './hidden'
@@ -14,6 +14,8 @@ export type FlipCoin = {
   symbol: string
   price: number
   cap: number
+  /** Its price is tied to a dollar or to gold: a drag changes its cap, not its price. */
+  pegged: boolean
   /** The change a shut row shows: what it is over ("24h"), and the percent. */
   home: [string, number]
   /** The percent change over each chart span the list has a figure for. */
@@ -199,6 +201,8 @@ type Drag = {
   target: number
   priceEl: HTMLElement | null
   noteEl: HTMLElement | null
+  capEl: HTMLElement | null
+  capText: string
   priceHtml: string
   noteColor: string
   shown: number // the price on screen, easing toward `goal`
@@ -453,7 +457,9 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       const self = coins[d.i]
       const other = coins[t]
       if (!self || !other) return
-      d.goal = t === d.i ? self.price : flipPrice(self.price, self.cap, other.cap)
+      // A pegged coin at another's cap costs the same: its cap is what changes.
+      d.goal = t === d.i || self.pegged ? self.price : flipPrice(self.price, self.cap, other.cap)
+      if (self.pegged && d.capEl) d.capEl.textContent = t === d.i ? d.capText : cap(other.cap)
       if (!d.noteEl) return
       if (t === d.i) {
         readout(d.noteEl, null)
@@ -476,6 +482,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       const all = rows()
       const priceEl = p.li.querySelector<HTMLElement>('[data-flip-price]')
       const noteEl = p.li.querySelector<HTMLElement>('[data-flip-note]')
+      const capEl = p.li.querySelector<HTMLElement>('[data-flip-cap]')
       const own = coins[p.i]?.price ?? 0
       drag = {
         li: p.li,
@@ -490,6 +497,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         target: p.i,
         priceEl,
         noteEl,
+        capEl,
+        capText: capEl?.textContent ?? '',
         priceHtml: priceEl?.innerHTML ?? '',
         noteColor: noteEl?.style.color ?? '',
         shown: own,
@@ -519,6 +528,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       d.released = true
       rows()[d.target]?.removeAttribute('data-flip-target')
       d.goal = coins[d.i]?.price ?? d.goal
+      if (d.capEl) d.capEl.textContent = d.capText
       if (d.noteEl) {
         readout(d.noteEl, null)
         d.noteEl.style.color = d.noteColor
