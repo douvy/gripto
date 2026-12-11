@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 
 import { Capy } from './capy'
 import { CapyToss } from './capy-motion'
-import { CoinList, DEFAULT, PeriodChips, PERIODS, type Period } from './coin-list'
+import { CoinList, DEFAULT, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
 
 /** `?change=` as a period, falling back to 24h on anything unexpected. */
 function parsePeriod(value: string | string[] | undefined): Period {
@@ -21,8 +21,15 @@ export default function Page({ searchParams }: PageProps<'/'>) {
           that stays put while they move would be painted into it. */}
       <div data-glass-skip="" className="topbar sticky top-0 z-30 w-full">
         <header className="mx-auto flex w-full max-w-xl items-center justify-between px-4 py-2.5 sm:py-3">
-          <Capy className="size-10" />
-          <CapyToss />
+          {/* Logo, then the total market cap once it has loaded (nothing holds its place: the
+              chips are pinned to the right either way). */}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Capy className="size-10 shrink-0" />
+            <CapyToss />
+            <Suspense>
+              <MarketTotal />
+            </Suspense>
+          </div>
           <h1 className="sr-only">gripto</h1>
           <Suspense>
             <PeriodChips period={period} />

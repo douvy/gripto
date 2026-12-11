@@ -1,8 +1,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { connection } from 'next/server'
 
 import { GlassCard } from '@/components/liquid-glass'
-import { getTopCaps } from '@/lib/coins'
+import { getGlobal, getTopCaps } from '@/lib/coins'
 import { cap, displayName, price } from '@/lib/format'
 
 import { FlipList } from './flip-list'
@@ -50,6 +51,39 @@ export async function PeriodChips({ period }: { period: Promise<Period> }) {
         </Link>
       ))}
     </nav>
+  )
+}
+
+/**
+ * The total market cap of everything, next to the logo, in the header's quiet type: the
+ * figure, and under it its 24h change. The change is always over 24h, whatever the period
+ * chips say, so it is labelled.
+ */
+export async function MarketTotal() {
+  // At request time, not at build: a build must not need the API key or a working CoinMarketCap.
+  await connection()
+  let g
+  try {
+    g = await getGlobal()
+  } catch {
+    // The header does without it. The list below reports its own errors.
+    return null
+  }
+  const up = g.change24h >= 0
+  const change = `${Math.abs(g.change24h).toFixed(2)}%`
+  return (
+    <p aria-label={`Total crypto market cap ${cap(g.totalCap)}, ${up ? 'up' : 'down'} ${change} in 24 hours`} className="flex flex-col font-serif leading-none font-medium tabular-nums">
+      <span aria-hidden className="text-[13px] text-white/70">
+        {cap(g.totalCap)}
+      </span>
+      <span aria-hidden className="mt-[5px] flex items-center gap-1 text-[11px] whitespace-nowrap text-white/40">
+        24h
+        <span className={`opacity-80 ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
+          <Arrow up={up} />
+          {change}
+        </span>
+      </span>
+    </p>
   )
 }
 

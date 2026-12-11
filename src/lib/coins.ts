@@ -1,6 +1,6 @@
 import { cacheLife } from 'next/cache'
 
-import { fetchListings } from './cmc'
+import { fetchGlobal, fetchListings, type Global } from './cmc'
 import { topCaps, type RankedCoin } from './filter'
 
 export const MAX = 100
@@ -19,4 +19,19 @@ export async function getTopCaps(): Promise<{ coins: RankedCoin[]; fetchedAt: st
   // (15 of the top 100 are dropped today).
   const coins = topCaps(await fetchListings(200), MAX)
   return { coins, fetchedAt: new Date().toISOString() }
+}
+
+/**
+ * The whole market's total cap and its 24h change, cached for 15 minutes: at most
+ * ~96 CMC credits a day.
+ *
+ * 15 minutes, not the list's 5, because of the plan: 15,000 credits a month. The list takes up
+ * to 288 a day; a second 5-minute call would make it 576 a day, about 17,900 in a 31-day
+ * month. At 15 minutes the two come to 384 a day, about 11,900. A total shown as "$1.70T"
+ * does not move in 15 minutes anyway.
+ */
+export async function getGlobal(): Promise<Global> {
+  'use cache: remote'
+  cacheLife({ stale: 900, revalidate: 900, expire: 3600 })
+  return fetchGlobal()
 }
