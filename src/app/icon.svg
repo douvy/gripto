@@ -4,37 +4,37 @@
        view box is taller than the header's 200: there the drawing runs past its box. -->
   <defs>
     <linearGradient id="capy-g" gradientUnits="userSpaceOnUse" x1="190" y1="44" x2="66" y2="190">
-      <stop offset="0" stop-color="#3273e8" />
-      <stop offset="0.5" stop-color="#2a62cf" />
-      <stop offset="1" stop-color="#1f4aa8" />
+      <stop offset="0" stop-color="#f2b278" />
+      <stop offset="0.5" stop-color="#cf733b" />
+      <stop offset="1" stop-color="#8c3819" />
     </linearGradient>
     <linearGradient id="capy-coin-edge" gradientUnits="userSpaceOnUse" x1="112" y1="16" x2="112" y2="47">
-      <stop offset="0" stop-color="#e0962a" />
-      <stop offset="1" stop-color="#c47818" />
+      <stop offset="0" stop-color="#9aa3b2" />
+      <stop offset="1" stop-color="#6d7685" />
     </linearGradient>
     <linearGradient id="capy-coin-face" gradientUnits="userSpaceOnUse" x1="130" y1="18" x2="112" y2="46">
-      <stop offset="0" stop-color="#fff0a8" />
-      <stop offset="0.5" stop-color="#f9c955" />
-      <stop offset="1" stop-color="#f5b73b" />
+      <stop offset="0" stop-color="#fcfdff" />
+      <stop offset="0.5" stop-color="#e0e6ef" />
+      <stop offset="1" stop-color="#b8c1cf" />
     </linearGradient>
     <radialGradient id="capy-coin-halo" gradientUnits="userSpaceOnUse" cx="120" cy="31" r="30">
-      <stop offset="0.4" stop-color="#f5b73b" stop-opacity="0.3" />
-      <stop offset="1" stop-color="#f5b73b" stop-opacity="0" />
+      <stop offset="0.4" stop-color="#dfe8ff" stop-opacity="0.14" />
+      <stop offset="1" stop-color="#dfe8ff" stop-opacity="0" />
     </radialGradient>
     <radialGradient id="capy-bounce" gradientUnits="userSpaceOnUse" cx="118" cy="46" r="34">
-      <stop offset="0" stop-color="#f7c96b" />
-      <stop offset="1" stop-color="#f7c96b" stop-opacity="0" />
+      <stop offset="0" stop-color="#fff1dc" />
+      <stop offset="1" stop-color="#fff1dc" stop-opacity="0" />
     </radialGradient>
     <filter id="capy-vol" x="-10%" y="-10%" width="120%" height="120%">
       <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b1" />
       <feOffset in="b1" dx="4" dy="-9" result="o" />
       <feComposite in="SourceAlpha" in2="o" operator="out" result="edge" />
-      <feFlood flood-color="#6cc8ff" flood-opacity="0.95" />
+      <feFlood flood-color="#e4e2f0" flood-opacity="0.7" />
       <feComposite in2="edge" operator="in" result="rimIn" />
       <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b" />
       <feOffset in="b" dx="-4" dy="5" result="o2" />
       <feComposite in="SourceAlpha" in2="o2" operator="out" result="edge2" />
-      <feFlood flood-color="#9ee8ff" flood-opacity="0.35" />
+      <feFlood flood-color="#ffe4c2" flood-opacity="0.55" />
       <feComposite in2="edge2" operator="in" result="lightIn" />
       <feMerge>
         <feMergeNode in="SourceGraphic" />
@@ -65,7 +65,7 @@
   </defs>
   <g class="capy-body">
     <g transform="translate(100 112) rotate(-14) scale(1.12) translate(-121 -112)">
-      <use href="#capy-head" fill="#081026" />
+      <use href="#capy-head" fill="#1a0906" />
       <g filter="url(#capy-vol)" mask="url(#capy-mouth)" fill="url(#capy-g)">
         <g class="capy-ear-a">
           <g class="capy-ear-b">
@@ -74,21 +74,21 @@
         </g>
         <use href="#capy-head" />
       </g>
-      <ellipse cx="69.5" cy="58.5" rx="4.6" ry="7" transform="rotate(-16 69.5 58.5)" fill="#10204a" />
+      <ellipse cx="69.5" cy="58.5" rx="4.6" ry="7" transform="rotate(-16 69.5 58.5)" fill="#6a2812" />
       <g mask="url(#capy-mouth)">
         <g clip-path="url(#capy-in)">
-          <ellipse cx="208" cy="100" rx="31" ry="62" transform="rotate(-3 208 100)" fill="#10204a" opacity="0.78" filter="url(#capy-soft)" />
-          <ellipse cx="132" cy="147" rx="52" ry="11" transform="rotate(-3 132 147)" fill="#173a94" opacity="0.6" filter="url(#capy-soft8)" />
+          <ellipse cx="208" cy="100" rx="31" ry="62" transform="rotate(-3 208 100)" fill="#4e1a0c" opacity="0.75" filter="url(#capy-soft)" />
+          <ellipse cx="132" cy="147" rx="52" ry="11" transform="rotate(-3 132 147)" fill="#74290f" opacity="0.6" filter="url(#capy-soft8)" />
           <ellipse class="capy-shadow" cx="118" cy="50" rx="34" ry="16" transform="rotate(-14 118 50)" fill="url(#capy-bounce)" opacity="0.3" />
-          <ellipse cx="200" cy="52" rx="14" ry="12.5" transform="rotate(20 200 52)" fill="#0b1632" />
+          <ellipse cx="200" cy="52" rx="14" ry="12.5" transform="rotate(20 200 52)" fill="#3a130a" />
         </g>
-        <path d="M186 45.6C196 50 200.4 62 201 76C203 98 203 116 200 131C199 139 195.6 146 190 151" fill="none" stroke="#4f8df0" stroke-opacity="0.75" stroke-width="1.3" stroke-linecap="round" />
+        <path d="M186 45.6C196 50 200.4 62 201 76C203 98 203 116 200 131C199 139 195.6 146 190 151" fill="none" stroke="#e09566" stroke-opacity="0.6" stroke-width="1.3" stroke-linecap="round" />
       </g>
-      <path d="M194 74C196.5 95 195 120 190 139.5" fill="none" stroke="#081026" stroke-width="4" stroke-linecap="round" />
+      <path d="M194 74C196.5 95 195 120 190 139.5" fill="none" stroke="#1a0906" stroke-width="4" stroke-linecap="round" />
       <g class="capy-eye">
         <g transform="translate(104 86) scale(1.5) translate(-104 -86)">
-          <ellipse cx="104" cy="84" rx="8" ry="9.6" transform="rotate(7 104 84)" fill="#081026" clip-path="url(#capy-open)" />
-          <path d="M93.6 81.3L115.2 84" fill="none" stroke="#081026" stroke-width="3.6" stroke-linecap="round" />
+          <ellipse cx="104" cy="84" rx="8" ry="9.6" transform="rotate(7 104 84)" fill="#1a0906" clip-path="url(#capy-open)" />
+          <path d="M93.6 81.3L115.2 84" fill="none" stroke="#1a0906" stroke-width="3.6" stroke-linecap="round" />
         </g>
       </g>
     </g>
@@ -98,12 +98,12 @@
         <ellipse cx="117.6" cy="31.2" rx="12.4" ry="15.4" fill="url(#capy-coin-edge)" />
         <rect x="117.6" y="15.8" width="3.6" height="30.8" fill="url(#capy-coin-edge)" />
         <ellipse cx="121.2" cy="31.2" rx="12.4" ry="15.4" fill="url(#capy-coin-face)" />
-        <ellipse cx="121.2" cy="31.2" rx="9.6" ry="12.4" fill="none" stroke="#c47818" stroke-opacity="0.5" stroke-width="1.5" />
+        <ellipse cx="121.2" cy="31.2" rx="9.6" ry="12.4" fill="none" stroke="#7d8797" stroke-opacity="0.5" stroke-width="1.5" />
         <g clip-path="url(#capy-coin-in)">
           <path d="M106 24.5L136 13.5V20.5L106 32.5Z" fill="#fff" opacity="0.34" />
           <path d="M106 36L136 24V26.6L106 38.8Z" fill="#fff" opacity="0.2" />
         </g>
-        <path d="M128 18.9A11.9 14.9 0 0 1 132.9 33.6" fill="none" stroke="#fffbe6" stroke-opacity="0.95" stroke-width="1.15" stroke-linecap="round" />
+        <path d="M128 18.9A11.9 14.9 0 0 1 132.9 33.6" fill="none" stroke="#ffffff" stroke-opacity="0.95" stroke-width="1.15" stroke-linecap="round" />
       </g>
     </g>
   </g>
