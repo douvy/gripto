@@ -32,10 +32,10 @@ const description = "Top 50 coins by market cap, without stablecoins.";
 // The preview image itself is app/opengraph-image.png and app/twitter-image.png.
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: "gripto",
+  title: "gripto prices",
   description,
-  openGraph: { title: "gripto", description, type: "website", siteName: "gripto", url: "/" },
-  twitter: { card: "summary_large_image", title: "gripto", description },
+  openGraph: { title: "gripto prices", description, type: "website", siteName: "gripto", url: "/" },
+  twitter: { card: "summary_large_image", title: "gripto prices", description },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
