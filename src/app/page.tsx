@@ -4,7 +4,7 @@ import { Suspense } from 'react'
 import { GlassCard } from '@/components/liquid-glass'
 import { MAX } from '@/lib/coins'
 
-import { CoinGrid } from './coin-grid'
+import { CoinList } from './coin-list'
 
 const SIZES = [10, 25, MAX]
 const DEFAULT = 25
@@ -36,10 +36,10 @@ async function SizeToggle({ count }: { count: Promise<number> }) {
 }
 
 export default function Page({ searchParams }: PageProps<'/'>) {
-  // Reading the query makes the toggle and grid dynamic; the shell around them prerenders.
+  // Reading the query makes the toggle and list dynamic; the shell around them prerenders.
   const count = searchParams.then((p) => parseTop(p.top))
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
       <header className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">topcaps</h1>
@@ -51,7 +51,7 @@ export default function Page({ searchParams }: PageProps<'/'>) {
       </header>
 
       <Suspense fallback={<p className="text-sm opacity-60">Loading coins…</p>}>
-        <CoinGrid count={count} />
+        <CoinList count={count} />
       </Suspense>
     </main>
   )
