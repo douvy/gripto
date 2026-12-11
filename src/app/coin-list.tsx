@@ -16,8 +16,8 @@ const cap = (v: number) =>
 // Keep the tint colour this dark or darker: from about #8a8d93 up the kit treats the glass as
 // light, and turns the text dark and the rim line off.
 // These only apply where the WebGL glass draws; the kit's CSS fallback keeps its own charcoal.
-const TINT = 0.2
-const OPTICS = { saturation: 0.85, light: 1, rimWidth: 0.45, bevel: 0.5, dark: { tintColor: '#6e7177', borderAlpha: 0.3 } }
+const TINT = 0.22
+const OPTICS = { saturation: 0.85, light: 1, rimWidth: 0.55, bevel: 0.5, dark: { tintColor: '#7c7f85', borderAlpha: 0.4 } }
 // The kit's own drop shadow is 8% black, made for light pages; on navy it needs more to lift the card.
 const LIFT = 'shadow-[0_14px_32px_rgb(3_8_30/0.35)]'
 
@@ -33,14 +33,14 @@ export async function CoinList({ count }: { count: Promise<number> }) {
           return (
             <li key={c.id}>
               <GlassCard tint={TINT} optics={OPTICS} className={`h-[68px] rounded-[22px] ${LIFT}`}>
-                {/* One coin per row; the columns line up down the list. The whole row is the link,
-                    and the market cap, the number the page ranks by, is the large one. On a phone
-                    the price column drops out. */}
+                {/* One coin per row; the columns line up down the list. The whole row is the link.
+                    The price is the large number; the market cap, which sets the order, is the quiet
+                    column beside it. On a phone the cap moves under the name, after the symbol. */}
                 <a
                   href={`https://coinmarketcap.com/currencies/${c.slug}/`}
                   target="_blank"
                   rel="noreferrer"
-                  className="grid h-full grid-cols-[1.5rem_minmax(0,1fr)_4.25rem_6rem] items-center gap-3 px-4 tabular-nums sm:grid-cols-[1.75rem_minmax(0,1fr)_7rem_5rem_8.5rem] sm:gap-4 sm:px-5"
+                  className="grid h-full grid-cols-[1.25rem_minmax(0,1fr)_3.75rem_7.5rem] items-center gap-2.5 px-4 tabular-nums sm:grid-cols-[1.75rem_minmax(0,1fr)_6rem_5rem_9.5rem] sm:gap-4 sm:px-5"
                 >
                   <span className="text-[13px] font-semibold opacity-50">{c.rank}</span>
                   <span className="flex min-w-0 items-center gap-3">
@@ -54,16 +54,19 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                     />
                     <span className="min-w-0">
                       <span className="block truncate text-[14px] leading-tight font-semibold">{c.name}</span>
-                      <span className="block text-[12px] leading-tight font-medium opacity-60">{c.symbol}</span>
+                      <span className="block truncate text-[12px] leading-tight font-medium opacity-60">
+                        {c.symbol}
+                        <span className="sm:hidden"> · {cap(q.market_cap)}</span>
+                      </span>
                     </span>
                   </span>
-                  <span className="hidden text-right text-[13px] font-medium opacity-70 sm:block">{price(q.price)}</span>
-                  <span className={`text-right text-[13px] font-semibold ${up ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  <span className="hidden text-right text-[13px] font-medium opacity-60 sm:block">{cap(q.market_cap)}</span>
+                  <span className={`text-right text-[12px] font-semibold sm:text-[13px] ${up ? 'text-emerald-300' : 'text-rose-300'}`}>
                     {up ? '+' : ''}
                     {q.percent_change_24h.toFixed(2)}%
                   </span>
-                  <span className="text-right text-[19px] leading-none font-light tracking-[-0.03em] sm:text-[22px]">
-                    {cap(q.market_cap)}
+                  <span className="text-right text-[17px] leading-none font-light tracking-[-0.03em] sm:text-[22px]">
+                    {price(q.price)}
                   </span>
                 </a>
               </GlassCard>

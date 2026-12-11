@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense } from 'react'
 
@@ -5,6 +6,7 @@ import { GlassCard } from '@/components/liquid-glass'
 import { MAX } from '@/lib/coins'
 
 import { CoinList } from './coin-list'
+import logo from './icon.svg'
 
 const SIZES = [10, 25, MAX]
 const DEFAULT = 25
@@ -41,10 +43,10 @@ export default function Page({ searchParams }: PageProps<'/'>) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
       <header className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">topcaps</h1>
-          <p className="text-sm opacity-70">Market cap, without stablecoins.</p>
-        </div>
+        {/* The logo stands in for the name; the heading stays for screen readers. The same
+            file is the favicon (app/icon.svg). */}
+        <Image src={logo} alt="" width={52} height={52} unoptimized className="size-13" />
+        <h1 className="sr-only">topcaps</h1>
         <Suspense>
           <SizeToggle count={count} />
         </Suspense>
