@@ -7,7 +7,7 @@ import { cap, displayName, price } from '@/lib/format'
 
 import { FlipList } from './flip-list'
 
-// The window the change under each price covers. The list itself is always the top 50.
+// The window the change under each price covers. The list itself is always the top 100.
 export const PERIODS = ['1h', '24h', '7d'] as const
 export type Period = (typeof PERIODS)[number]
 export const DEFAULT: Period = '24h'

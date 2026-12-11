@@ -17,5 +17,5 @@ pnpm test
 
 - `src/lib/filter.ts` — which coins are dropped (CMC tags, then a symbol list)
 - `src/lib/cmc.ts` — CoinMarketCap client, server-side only
-- `src/lib/coins.ts` — the cached top 50 the page reads
+- `src/lib/coins.ts` — the cached top 100 the page reads
 - `src/components/liquid-glass/` — vendored from liquidglass.onemorethink.dev (MIT), copied verbatim
