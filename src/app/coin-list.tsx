@@ -61,6 +61,11 @@ export async function CoinList({ count }: { count: Promise<number> }) {
           const up = q.percent_change_24h >= 0
           return (
             <li key={c.id} className="relative">
+              {/* Rank, in the gutter left of the card. On a phone there is no gutter, so it goes
+                  in front of the cap instead (below). */}
+              <span className="absolute top-1/2 right-full mr-3 hidden -translate-y-1/2 font-mono text-[12px] text-white/30 tabular-nums sm:block">
+                {c.rank}
+              </span>
               <div aria-hidden className="glow absolute inset-0 rounded-[26px]" />
               <GlassCard tint={TINT} blur={0} optics={OPTICS} className="rounded-[26px]">
                 {/* The whole row is the link. Name over market cap on the left; price over the
@@ -81,7 +86,13 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[17px] leading-snug font-semibold">{c.name}</span>
-                    <span className="block truncate text-[15px] leading-snug text-[#8d909b]">{cap(q.market_cap)} cap</span>
+                    {/* Second line: ticker, then cap. The ticker is left out when the name is the
+                        ticker (BNB, XRP). On a phone the rank leads the line; there is no gutter. */}
+                    <span className="block truncate text-[15px] leading-snug text-[#8d909b]">
+                      <span className="sm:hidden">#{c.rank} · </span>
+                      {c.symbol.toUpperCase() !== c.name.toUpperCase() && <>{c.symbol} · </>}
+                      {cap(q.market_cap)} <span className="text-[11px] tracking-wide text-white/35">cap</span>
+                    </span>
                   </span>
                   <span className="text-right">
                     <span className="block text-[17px] leading-snug ">{price(q.price)}</span>
