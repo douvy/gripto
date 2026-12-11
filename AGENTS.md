@@ -1,3 +1,19 @@
+# Agent Development Guide
+
+## Commands
+
+- **Dev:** `pnpm dev`
+- **Test:** `pnpm test` (node's test runner, `src/lib/*.test.ts`)
+- **Lint:** `pnpm lint`
+- **Typecheck:** `pnpm exec tsc --noEmit`
+- **The filtered list in the terminal:** `pnpm top`
+
+## Directory Structure
+
+- Data and logic, unit-tested: `src/lib/`
+- The page: `src/app/`
+- Vendored glass kit, copied verbatim, not to be edited: `src/components/liquid-glass/`
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
