@@ -57,10 +57,12 @@ export async function CoinList({ count }: { count: Promise<number> }) {
           const q = c.quote.USD
           const up = q.percent_change_24h >= 0
           return (
-            <li key={c.id} className="relative">
+            <li key={c.id} className="group relative">
               {/* Rank, in the gutter left of the card. On a phone there is no gutter, so it goes
-                  in front of the cap instead (below). */}
-              <span className="absolute top-1/2 right-full mr-3 hidden -translate-y-1/2 font-mono text-[13px] text-white/70 tabular-nums sm:block">
+                  in front of the cap instead (below). Plex Serif, like the 10/25/50 chips: everything
+                  outside the cards is one quiet layer. 2px below centre, because the lip makes the
+                  card read 4px taller. Brightens while the row is hovered. */}
+              <span className="absolute top-[calc(50%+2px)] right-full mr-3.5 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block">
                 {c.rank}
               </span>
               {/* The lip: the same shape 4px taller, behind the card, so a thicker edge shows along
