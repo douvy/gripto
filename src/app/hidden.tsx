@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 import { HIDDEN_KEY, HIDDEN_SHELF, HIDDEN_STYLE, hiddenCss, parseHidden } from '@/lib/hidden'
 
@@ -77,13 +77,21 @@ function subscribe(changed: () => void) {
 }
 
 /**
- * Above the list, once a coin has been hidden: the hidden coins, as a row of their logos. A
+ * Above the list, once a coin has been hidden: at rest only a count ("3 hidden"), so a
+ * refresh does not show again what was put away. Under the pointer, or after a press on the
+ * count (touch has no pointer to hover with), the hidden coins as a row of their logos. A
  * press on one puts it back in the list (the capy shows it on its head on the way: it is the
  * capy that catches a coin that is hidden), and "Show all" puts back the lot. Not shown until
  * a coin is hidden, and empty from the server, which does not know.
  */
 export function HiddenShelf() {
   const hidden = useSyncExternalStore(subscribe, getHidden, () => NONE)
+  const [open, setOpen] = useState(false)
+  // Shown, and pressable, only while open or under the pointer: an unseen logo must not
+  // take a press.
+  const shown = open
+    ? 'opacity-100'
+    : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100'
   const putBack = (id: number) => {
     capyCatches(id)
     unhide(id)
@@ -93,19 +101,26 @@ export function HiddenShelf() {
     setHidden([])
   }
   return (
-    // Pulled in (-mt, -mb): the logos are 18px in a 30px row, so the gaps as seen are 22px
-    // under the header and 18px over the list, which the row belongs to.
+    // Pulled in (-mt, -mb): the logos are 18px in a 30px row, so the gaps as seen (to the count, which is
+    // all that shows at rest) are 21px under the header and 18px over the list, which the row belongs to.
     // Always in the page, and shown by the rule that hides the cards (hiddenCss): the room
     // for it is there before paint, and before this has the coins to draw.
-    <div className={`${HIDDEN_SHELF} -mt-2 -mb-3 hidden min-h-[30px] items-center gap-3 px-1`}>
-      <span className="shrink-0 font-mono text-[10px] tracking-[0.08em] text-white/40 uppercase">Hidden</span>
+    <div className={`${HIDDEN_SHELF} group -mt-3.5 -mb-3 hidden min-h-[30px] items-center gap-3 px-1`}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="shrink-0 cursor-pointer font-mono text-[10px] tracking-[0.08em] text-white/30 uppercase transition-colors group-hover:text-white/45"
+      >
+        {hidden.length} hidden
+      </button>
       {/* A stack: each coin a little over the one before (4px of 18: more, and the grey ones ran
           together), ringed in the page's own colour so their
           edges stay apart. Small, grey and faint: hidden coins are not for looking at, and
           in colour the row was louder than the list. The one under the pointer gets its
           colour back. One line however many there are: it scrolls sideways when full.
           The padding is room for the ring and for a hovered coin to rise into. */}
-      <ul className="flex min-w-0 flex-1 items-center overflow-x-auto py-1.5 pl-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul className={`flex min-w-0 flex-1 items-center overflow-x-auto py-1.5 pl-0.5 transition-opacity duration-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${shown}`}>
         {hidden.map((id) => {
           // The coin's card is still in the page, only not shown, and carries its name (coin-list.tsx).
           const name = document.querySelector<HTMLElement>(`li[data-id="${id}"]`)?.dataset.name
@@ -127,7 +142,7 @@ export function HiddenShelf() {
       <button
         type="button"
         onClick={putAll}
-        className="shrink-0 cursor-pointer font-serif text-[12px] font-medium text-white/45 underline decoration-white/25 decoration-1 underline-offset-[5px] transition-colors hover:text-white/80 hover:decoration-white/50"
+        className={`${shown} shrink-0 cursor-pointer font-serif text-[12px] font-medium text-white/45 underline decoration-white/25 decoration-1 underline-offset-[5px] transition-[color,opacity] duration-200 hover:text-white/80 hover:decoration-white/50`}
       >
         Show all
       </button>
