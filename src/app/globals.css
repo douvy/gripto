@@ -545,6 +545,17 @@ html[data-flipping] {
   .hide-x:focus-visible {
     opacity: 1;
   }
+  /* The keyboard's focus: brighter, and a fine ring round the x itself (the button's box is
+     off centre from it), not the browser's square. */
+  .hide-x:focus-visible {
+    outline: none;
+    color: rgb(255 255 255 / 0.9);
+  }
+  .hide-x:focus-visible svg {
+    border-radius: 9999px;
+    outline: 1px solid rgb(255 255 255 / 0.45);
+    outline-offset: 6px;
+  }
   .hide-x:hover {
     color: rgb(255 255 255 / 0.75);
   }

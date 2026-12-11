@@ -129,7 +129,7 @@ export function CoinListLoading() {
   return (
     <ol role="status" aria-label="Loading coins" className="ghosts flex flex-col gap-4">
       {GHOSTS.map(([name, cap], i) => (
-        <li key={i} aria-hidden className="relative h-[77px]">
+        <li key={i} aria-hidden className="relative h-[81px] sm:h-[77px]">
           <div className="lip absolute inset-x-0 top-0 -bottom-1 rounded-[20px]" />
           <div className="glow absolute inset-0 rounded-[20px]" />
           <div className="ghost absolute inset-0 flex items-center gap-3 px-4 sm:gap-4 sm:px-5" style={{ animationDelay: `${i * 110}ms` }}>
@@ -229,22 +229,6 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
               >
                 {c.rank}
               </span>
-              {/* Hide this coin without opening it (flip-list.tsx, `[data-hide]`): a small x that
-                  mirrors the rank. In the gutter on the other side where there is one, shown
-                  while the row is hovered (.hide-x); on a phone, always there, faint, in the
-                  card's top right corner. The x is 9px, a thin line, and dim until pointed at. On a phone the button is the
-                  strip above the price and no taller (36 by 22px): a touch on the price opens the card. */}
-              <button
-                type="button"
-                data-hide
-                data-glass-skip=""
-                aria-label={`Hide ${displayName(c.name)}`}
-                className="hide-x absolute top-0 right-1 z-10 flex h-[22px] w-9 cursor-pointer items-start justify-end pt-2 pr-3 sm:size-8 sm:top-10 sm:right-auto sm:left-full sm:z-auto sm:-translate-y-1/2 sm:items-center sm:justify-start sm:p-0 sm:pl-3"
-              >
-                <svg viewBox="0 0 8 8" aria-hidden className="size-[9px]" fill="none" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round">
-                  <path d="M1.25 1.25l5.5 5.5M6.75 1.25l-5.5 5.5" />
-                </svg>
-              </button>
               {/* The lip: the same shape 4px taller, behind the card, so a thicker edge shows along
                   the bottom like the side of a key cap. */}
               <div aria-hidden className="lip absolute inset-x-0 top-0 -bottom-1 rounded-[20px]" />
@@ -258,7 +242,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                     hid that. The source is linked once, under the list. */}
                 {/* A press that does not move opens the row's figures (below); one that moves is
                     the drag. flip-list.tsx does both, and keeps `aria-expanded` true to it. */}
-                <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive flex items-center gap-3 rounded-[20px] px-4 py-3.5 tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
+                <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive flex items-center gap-3 rounded-[20px] px-4 pt-[18px] pb-3.5 tabular-nums sm:pt-3.5 outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
                   {/* The logos are the only full-colour things on the page and were louder than the
                       names and prices, so at rest they are turned down a notch; the row under the
                       pointer, and the card being dragged, get theirs at full colour. The hairline
@@ -303,9 +287,11 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       </span>
                     </span>
                   </span>
+                  {/* As tall as the column on the left, line for line (the change is 20px high like
+                      the cap), so the price sits level with the name and the change with the cap. */}
                   <span className="text-right">
                     <span data-flip-price className="block text-[17px] leading-snug">{price(q.price)}</span>
-                    <span data-flip-note className={`mt-1 block font-mono text-[12px] leading-snug opacity-85 ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
+                    <span data-flip-note className={`mt-1 block font-mono text-[12px] leading-5 opacity-85 ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
                       {/* What the change is over: the header's period, or, while the row is open,
                           its chart's span (flip-list.tsx rewrites the word and the figure, and
                           turns the arrow). Each is one string, so React and that code both set it
@@ -330,7 +316,8 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           a day. flip-list.tsx marks the one showing with `aria-pressed`.
                           The slot keeps its height while a chart loads, and if it fails. On a
                           phone the chips are bigger, and each takes a touch 8px above and below
-                          what is drawn (`after:`): 45px tall, a finger's width. */}
+                          what is drawn (`after:`): 45px tall, a finger's width. With a mouse, 6px
+                          above and below: 31px. */}
                       <div className="flex items-center gap-0.5">
                         {/* The price at the start of the chart's span (where the chart's dotted
                             line is): the label, then the figure, written by flip-list.tsx with
@@ -341,7 +328,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           <span data-from className="font-sans text-[13px] text-white/85 tabular-nums" />
                         </span>
                         {RANGES.map(([file, label]) => (
-                          <button key={file} type="button" data-range={file} className="relative cursor-pointer rounded-md px-3 py-2 font-mono text-[13px] max-[359px]:px-2 leading-none text-white/45 after:absolute after:inset-x-0 after:-inset-y-2 hover:text-white/70 aria-pressed:bg-white/8 aria-pressed:text-white/90 sm:px-1.5 sm:py-1 sm:text-[11px] sm:after:hidden">
+                          <button key={file} type="button" data-range={file} className="relative cursor-pointer rounded-md px-3 py-2 font-mono text-[13px] max-[359px]:px-2 leading-none text-white/45 after:absolute after:inset-x-0 after:-inset-y-2 hover:text-white/70 aria-pressed:bg-white/8 aria-pressed:text-white/90 sm:px-1.5 sm:py-1 sm:text-[11px] sm:after:-inset-y-1.5">
                             {label}
                           </button>
                         ))}
@@ -390,6 +377,25 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
               <span aria-hidden data-glass-skip="" className="rim-sides pointer-events-none absolute inset-0">
                 <span data-glass-skip="" className="rim absolute inset-0 rounded-[20px]" />
               </span>
+              {/* Hide this coin without opening it (flip-list.tsx, `[data-hide]`): a small x that
+                  mirrors the rank. After the card in the page, so the keyboard reaches the coin
+                  first and this second. In the gutter on the other side where there is one, shown
+                  while the row is hovered (.hide-x); on a phone, always there, faint, in the
+                  card's top right corner. The x is 9px, a thin line, and dim until pointed at. On a phone the button is the
+                  strip above the price and no taller (36 by 24px): a touch on the price opens the card.
+                  A phone's card has 4px more above its first line than below its last, for this
+                  and the rank: the x ends 9px clear of the price's figures. */}
+              <button
+                type="button"
+                data-hide
+                data-glass-skip=""
+                aria-label={`Hide ${displayName(c.name)}`}
+                className="hide-x absolute top-0 right-1 z-10 flex h-6 w-9 cursor-pointer items-start justify-end pt-[7px] pr-3 sm:size-8 sm:top-10 sm:right-auto sm:left-full sm:z-auto sm:-translate-y-1/2 sm:items-center sm:justify-start sm:p-0 sm:pl-3"
+              >
+                <svg viewBox="0 0 8 8" aria-hidden className="size-[9px]" fill="none" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round">
+                  <path d="M1.25 1.25l5.5 5.5M6.75 1.25l-5.5 5.5" />
+                </svg>
+              </button>
             </li>
           )
         })}
