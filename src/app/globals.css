@@ -95,3 +95,10 @@ html[data-flipping] {
   -webkit-user-select: none;
   cursor: grabbing;
 }
+
+/* The sticky header's backing (page.tsx): the page colour, with a dark grey hairline under
+   it the full width of the window. */
+.topbar {
+  background: #07080c;
+  border-bottom: 1px solid #15171c;
+}
