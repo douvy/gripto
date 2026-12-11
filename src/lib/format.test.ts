@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { amount, cap, displayName, listedName, moved, price } from './format.ts'
+import { amount, cap, displayName, listedName, moved, price, rising } from './format.ts'
 
 test('prices of a dollar and up keep cents', () => {
   assert.equal(price(46711.17), '$46,711.17')
@@ -66,4 +66,12 @@ test('moved says which way a price went, as the page writes it', () => {
   assert.equal(moved(1, 1), null)
   // nothing to compare with
   assert.equal(moved(NaN, 5), null)
+})
+
+test('a change written as 0.00% is not shown as a fall', () => {
+  assert.equal(rising(1.2), true)
+  assert.equal(rising(0), true)
+  assert.equal(rising(-0.004), true) // written 0.00%
+  assert.equal(rising(-0.006), false) // written 0.01%
+  assert.equal(rising(-3), false)
 })

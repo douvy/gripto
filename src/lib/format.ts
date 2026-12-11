@@ -24,6 +24,14 @@ export function moved(before: number, after: number): 'up' | 'down' | null {
   return after > before ? 'up' : 'down'
 }
 
+/**
+ * Whether a change in percent is shown as a rise (green, arrow up). A fall too small to be
+ * written, -0.004% as "0.00%", is not shown as a fall: a red 0.00% reads as a mistake.
+ */
+export function rising(pct: number): boolean {
+  return pct.toFixed(2) === '-0.00' || pct >= 0
+}
+
 /** A market cap, compact: $939.83B. */
 export function cap(v: number): string {
   return v.toLocaleString('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 })

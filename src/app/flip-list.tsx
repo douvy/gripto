@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { LIGHT } from '@/components/liquid-glass/engine'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
-import { price } from '@/lib/format'
+import { price, rising } from '@/lib/format'
 
 import { capyCatches, capyHolds, playCapy } from './capy-motion'
 import { HIDDEN_EVENT, hide } from './hidden'
@@ -297,8 +297,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       if (!note || !word || !figure) return
       word.textContent = over
       figure.textContent = `${Math.abs(pct).toFixed(2)}%`
-      note.querySelector('svg')?.classList.toggle('rotate-90', pct < 0)
-      note.style.color = pct >= 0 ? '#62d67e' : '#f07b7a'
+      note.querySelector('svg')?.classList.toggle('rotate-90', !rising(pct))
+      note.style.color = rising(pct) ? '#62d67e' : '#f07b7a'
     }
     /** Back to the change the row shows shut. */
     const homeChange = (li: HTMLLIElement) => {

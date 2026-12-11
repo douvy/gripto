@@ -4,7 +4,7 @@ import { connection } from 'next/server'
 
 import { GlassCard } from '@/components/liquid-glass'
 import { getAllCoins, getGlobal, getTopCaps } from '@/lib/coins'
-import { amount, cap, displayName, price } from '@/lib/format'
+import { amount, cap, displayName, price, rising } from '@/lib/format'
 
 import { CapyCoin } from './capy-motion'
 import { FlipList } from './flip-list'
@@ -88,7 +88,7 @@ export async function MarketTotal() {
     // The header does without it. The list below reports its own errors.
     return null
   }
-  const up = g.change24h >= 0
+  const up = rising(g.change24h)
   const change = `${Math.abs(g.change24h).toFixed(2)}%`
   return (
     <p aria-label={`Total crypto market cap ${cap(g.totalCap)}, ${up ? 'up' : 'down'} ${change} in 24 hours`} className="flex flex-col font-serif leading-none font-medium tabular-nums">
@@ -178,7 +178,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
         {shown.map((c, i) => {
           const q = c.quote.USD
           const change = p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h
-          const up = change >= 0
+          const up = rising(change)
           // The figures a pressed row opens to show. All from the same response as the row:
           // no further request. A dash where CoinMarketCap has no figure. The market cap is not
           // repeated (it is on the row); the share of it that traded in the day is here instead.
