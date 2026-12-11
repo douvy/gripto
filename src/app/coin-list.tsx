@@ -186,13 +186,20 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
           const arrive = i < 10 ? { animationDelay: `${i * 30}ms` } : { animation: 'none' }
           return (
             <li key={c.id} data-i={i} className="group relative">
-              {/* Rank, in the gutter left of the card. On a phone there is no gutter, so it goes
-                  in front of the cap instead (below). Plex Serif, like the 10/25/50 chips: everything
-                  outside the cards is one quiet layer. 2px below the row's centre, because the lip
-                  makes the card read 4px taller: 40px down, a fixed distance and not half the
-                  card, so it stays beside the name when the card opens. Brightens while the row
-                  is hovered. */}
-              <span data-rank style={arrive} className="arrive-rank absolute top-10 right-full mr-3 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block">
+              {/* Rank. Beside the card, in the gutter, where there is one: Plex Serif, like the
+                  period chips (everything outside the cards is one quiet layer), 40px down, a
+                  fixed distance and not half the card, so it stays beside the name when the card
+                  opens; it brightens while the row is hovered. On a phone there is no gutter,
+                  and it is a corner index instead, like the number in the corner of a playing
+                  card: small, in the card's top left, in the space the round logo leaves.
+                  Above the card's layers there (z-10), and kept out of the picture the glass
+                  takes of what is behind it. */}
+              <span
+                data-rank
+                data-glass-skip=""
+                style={arrive}
+                className="arrive-rank absolute top-[7px] left-[13px] z-10 font-serif text-[10px] leading-none font-medium text-white/40 tabular-nums transition-colors duration-200 sm:top-10 sm:right-full sm:left-auto sm:z-auto sm:mr-3 sm:-translate-y-1/2 sm:text-[13px] sm:text-white/60 sm:group-hover:text-white/95"
+              >
                 {c.rank}
               </span>
               {/* The lip: the same shape 4px taller, behind the card, so a thicker edge shows along
@@ -241,15 +248,12 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                       )}
                     </span>
                     {/* Second line: the cap alone, so it starts at the same place on every row.
-                        On a phone the rank leads the line; there is no gutter. Fixed height, so
-                        every row is as tall as when this line held a boxed label. */}
+                        Fixed height, so every row is as tall as when this line held a boxed label. */}
                     <span className="mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
-                      <span className="sm:hidden">#{c.rank} ·</span>
                       {/* The figure and the word "cap" sit on a shared baseline, like one phrase. */}
                       <span className="flex items-baseline gap-1.5">
                         <span className="font-sans text-[13px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
-                        {/* No room for the word on a phone; the rank in front says what the line is. */}
-                        <span className="hidden text-[11px] tracking-wide text-white/35 sm:inline">cap</span>
+                        <span className="text-[11px] tracking-wide text-white/35">cap</span>
                       </span>
                     </span>
                   </span>
