@@ -16,7 +16,7 @@ function coin(symbol: string, cap: number, tags: string[] = []): Coin {
     total_supply: cap,
     max_supply: null,
     infinite_supply: false,
-    quote: { USD: { price: 1, market_cap: cap, fully_diluted_market_cap: cap, volume_24h: 0, percent_change_1h: 0, percent_change_24h: 0, percent_change_7d: 0, percent_change_30d: 0 } },
+    quote: { USD: { price: 1, market_cap: cap, fully_diluted_market_cap: cap, volume_24h: 0, percent_change_1h: 0, percent_change_24h: 0, percent_change_7d: 0, percent_change_30d: 0, last_updated: '2026-01-01T00:00:00.000Z' } },
   }
 }
 
@@ -44,4 +44,12 @@ test('keeps exchange tokens and memecoins', () => {
 test('re-ranks from 1 by market cap and caps at n', () => {
   const out = topCaps([coin('ETH', 50), coin('USDT', 80, ['stablecoin']), coin('BTC', 100), coin('SOL', 20)], 2)
   assert.deepEqual(out.map((c) => [c.rank, c.symbol]), [[1, 'BTC'], [2, 'ETH']])
+})
+
+// Search reaches rank 500, where these turn up; none is in the top 100.
+test('drops tokenized stocks, funds and bonds, and untagged dollar coins', () => {
+  assert.equal(exclusionReason(coin('NVDAX', 1, ['tokenized-stock', 'tokenized-assets'])), 'tag:tokenized-stock')
+  assert.equal(exclusionReason(coin('USDon', 1, ['tokenized-assets'])), 'tag:tokenized-assets')
+  assert.equal(exclusionReason(coin('IVVon', 1, ['tokenized-assets', 'tokenized-etfs'])), 'tag:tokenized-assets')
+  assert.equal(exclusionReason(coin('USX', 1)), 'symbol')
 })
