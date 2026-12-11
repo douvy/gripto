@@ -32,9 +32,17 @@ const NAMES: Record<string, string> = {
 }
 
 /**
- * The name to show for a coin. CoinMarketCap's note in brackets after a name ("Gram (prev.
+ * A coin's name as search lists it and matches it: CoinMarketCap's, note in brackets and all
+ * ("Gram (prev. Toncoin)" is found by typing toncoin), but for the few it names oddly.
+ */
+export function listedName(name: string): string {
+  return NAMES[name] ?? name
+}
+
+/**
+ * The name to show on a coin's card. CoinMarketCap's note in brackets after a name ("Gram (prev.
  * Toncoin)", "BitTorrent [New]") is dropped: the ticker beside the name tells coins apart, and
- * search still goes by the full name. Kept when what is left has no Latin letter or digit
+ * search still goes by the full name (listedName). Kept when what is left has no Latin letter or digit
  * ("牛来 (Niu Lai)"): the note is then the name most readers can say.
  */
 export function displayName(name: string): string {

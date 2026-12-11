@@ -1,5 +1,5 @@
 import { getAllCoins } from '@/lib/coins'
-import { displayName } from '@/lib/format'
+import { listedName } from '@/lib/format'
 import type { Hit } from '@/lib/search'
 
 /**
@@ -11,7 +11,7 @@ export async function GET() {
   try {
     const coins: Hit[] = (await getAllCoins()).map((c) => ({
       id: c.id,
-      name: displayName(c.name),
+      name: listedName(c.name),
       symbol: c.symbol,
       rank: c.rank,
       price: c.quote.USD.price,

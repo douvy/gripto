@@ -10,9 +10,9 @@ import { getAllCoins, getYear } from '@/lib/coins'
  */
 export async function GET(_req: Request, ctx: RouteContext<'/api/history/[id]'>) {
   const id = Number((await ctx.params).id)
-  const coin = (await getAllCoins()).find((c) => c.id === id)
-  if (!coin) return new Response(null, { status: 404 })
   try {
+    const coin = (await getAllCoins()).find((c) => c.id === id)
+    if (!coin) return new Response(null, { status: 404 })
     // The year is kept for days; the last point is the list's own price, as of when it was read.
     return Response.json([...(await getYear(id)), [Date.parse(coin.quote.USD.last_updated), coin.quote.USD.price]])
   } catch {

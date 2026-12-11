@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { amount, cap, displayName, price } from './format.ts'
+import { amount, cap, displayName, listedName, price } from './format.ts'
 
 test('prices of a dollar and up keep cents', () => {
   assert.equal(price(46711.17), '$46,711.17')
@@ -47,6 +47,9 @@ test('display names shorten the long official ones', () => {
   assert.equal(displayName('Polygon (prev. MATIC)'), 'Polygon')
   assert.equal(displayName('BitTorrent [New]'), 'BitTorrent')
   assert.equal(displayName('Moo Deng (moodengsol.com)'), 'Moo Deng')
+  // (search goes by the name with its note: listedName keeps it)
+  assert.equal(listedName('Gram (prev. Toncoin)'), 'Gram (prev. Toncoin)')
+  assert.equal(listedName('UNUS SED LEO'), 'LEO')
   // unless nothing a reader of English could say would be left
   assert.equal(displayName('牛来 (Niu Lai)'), '牛来 (Niu Lai)')
   assert.equal(displayName('(Wrapped)'), '(Wrapped)')

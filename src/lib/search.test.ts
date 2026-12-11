@@ -22,6 +22,12 @@ test('a later word of the name matches, after names that begin with it', () => {
   assert.deepEqual(names('classic'), ['ETC'])
 })
 
+test('a former name in brackets after the name is found', () => {
+  const renamed = [...coins, coin(22, 'Gram (prev. Toncoin)', 'GRAM'), coin(60, 'Polygon (prev. MATIC)', 'POL')]
+  assert.deepEqual(search(renamed, 'toncoin').map((c) => c.symbol), ['GRAM'])
+  assert.deepEqual(search(renamed, 'matic').map((c) => c.symbol), ['POL'])
+})
+
 test('a match inside a word is found last, and no match is nothing', () => {
   assert.deepEqual(names('coin'), ['BTC', 'BCH'])
   assert.deepEqual(names('zzz'), [])

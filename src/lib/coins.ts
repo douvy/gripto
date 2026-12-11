@@ -3,7 +3,7 @@ import { cacheLife } from 'next/cache'
 import { fetchGlobal, fetchListings, fetchYear, type Global } from './cmc'
 import { topCaps, type RankedCoin } from './filter'
 
-export const MAX = 100
+const MAX = 100
 
 /**
  * The filtered top 100 (`coins`), and the coins after them in the same response (`rest`, about
