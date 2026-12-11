@@ -144,11 +144,13 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
           )
         })}
       </FlipList>
-      <p className="pt-2 text-center text-xs text-white/35">
-        CoinMarketCap data, {time} UTC
+      {/* Below the list, in Plex Serif like the ranks and chips: what the drag does, then the
+          source a notch dimmer. Two lines, so the hint is not read as part of the attribution. */}
+      <div className="pt-2 text-center font-serif text-[12px] leading-relaxed font-medium tabular-nums">
         {/* Only where there is a mouse: on touch the drag is the page scroll. */}
-        <span className="hidden [@media(pointer:fine)]:inline"> · drag a coin onto another to price it at that cap</span>
-      </p>
+        <p className="hidden text-white/45 [@media(pointer:fine)]:block">Drag a coin up or down to see its price at another coin&apos;s market cap.</p>
+        <p className="text-white/30">CoinMarketCap · {time} UTC</p>
+      </div>
     </>
   )
 }
