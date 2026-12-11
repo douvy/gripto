@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 
+import { LIGHT } from '@/components/liquid-glass/engine'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
 import { price } from '@/lib/format'
@@ -20,6 +21,11 @@ export type FlipCoin = {
 
 // The chart spans' names on the page, for the word beside a row's change.
 const SPANS: Record<string, string> = { '1d': '24h', '7d': '1w', '30d': '1m', '1y': '1y' }
+
+// The glass kit lays white over a glass where it is pressed: 16% on a dark page, a grey patch
+// across a third of a card. Turned down to a just-visible lift. It is the kit's own setting
+// (read every frame), set here so that the kit's files stay as they came.
+LIGHT.strengthDark = 0.035
 
 const THRESHOLD = 6 // px of vertical travel before a press becomes a drag
 
