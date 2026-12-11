@@ -1,34 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <!-- A capybara, for the "cap" in topcaps, with a coin balanced on top of its head (they
-       are known for sitting still with things on their heads). One gradient runs across the
-       head: amber where the light lands (top right), through coral, to the site's blue and
-       aqua at the neck. -->
+       are known for sitting still with things on their heads). The head is the site's own
+       colours: mint where the light lands (top right), through aqua and blue, to indigo at
+       the neck. The gold coin is the only warm colour. -->
   <defs>
     <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="182" y1="56" x2="30" y2="170">
-      <stop offset="0" stop-color="#ffcb52"/>
-      <stop offset="0.26" stop-color="#ff9140"/>
-      <stop offset="0.48" stop-color="#f4627a"/>
-      <stop offset="0.72" stop-color="#6a74f5"/>
-      <stop offset="1" stop-color="#35c9ee"/>
+      <stop offset="0" stop-color="#8ff5dc"/>
+      <stop offset="0.24" stop-color="#3fd4f0"/>
+      <stop offset="0.52" stop-color="#3f86ff"/>
+      <stop offset="0.8" stop-color="#4046d8"/>
+      <stop offset="1" stop-color="#2a2a9c"/>
     </linearGradient>
     <radialGradient id="shine" gradientUnits="userSpaceOnUse" cx="146" cy="74" r="70">
       <stop offset="0" stop-color="#fff" stop-opacity="0.45"/>
       <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="shade" gradientUnits="userSpaceOnUse" cx="70" cy="186" r="100">
-      <stop offset="0" stop-color="#231a86" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#231a86" stop-opacity="0"/>
+      <stop offset="0" stop-color="#0a1048" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#0a1048" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="eye" cx="0.4" cy="0.35" r="0.7">
-      <stop offset="0" stop-color="#3a2fb0"/>
-      <stop offset="1" stop-color="#140c4a"/>
+      <stop offset="0" stop-color="#1c2a8a"/>
+      <stop offset="1" stop-color="#060a2a"/>
     </radialGradient>
     <path id="head" d="M30 158C22 120 32 86 62 68c28-14 68-16 96-8 20 6 30 24 30 44 0 22-12 36-34 40-22 4-44 4-58 16-14 14-56 16-66-2z"/>
     <clipPath id="in"><use href="#head"/></clipPath>
   </defs>
   <!-- ear, behind the head -->
   <path d="M50 76C42 58 50 42 64 42c14 0 22 14 18 30z" fill="url(#g)"/>
-  <path d="M57 70c-4-10 0-19 7-19s11 8 9 17z" fill="#231a86" opacity="0.35"/>
+  <path d="M57 70c-4-10 0-19 7-19s11 8 9 17z" fill="#0a1048" opacity="0.35"/>
   <!-- head -->
   <use href="#head" fill="url(#g)"/>
   <use href="#head" fill="url(#shade)"/>
@@ -36,14 +36,15 @@
   <g clip-path="url(#in)">
     <!-- lower jaw, lighter, under the mouth line -->
     <path d="M200 114c-16 12-36 14-54 8-10 8-14 20-12 40h70z" fill="#fff" opacity="0.18"/>
-    <path d="M190 116c-12 9-28 11-42 6" fill="none" stroke="#3b1d7a" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+    <path d="M190 116c-12 9-28 11-42 6" fill="none" stroke="#0a1048" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
   </g>
   <!-- eye and nostril -->
   <ellipse cx="116" cy="88" rx="7.5" ry="9.5" transform="rotate(-8 116 88)" fill="url(#eye)"/>
   <ellipse cx="113.5" cy="84.5" rx="2.4" ry="3.2" fill="#fff" opacity="0.35"/>
-  <ellipse cx="174" cy="84" rx="3.2" ry="5" transform="rotate(18 174 84)" fill="#3b1d7a" opacity="0.6"/>
-  <!-- the coin on top -->
-  <circle cx="118" cy="40" r="15" fill="#ffd869"/>
-  <circle cx="118" cy="40" r="15" fill="none" stroke="#f08a2c" stroke-width="3"/>
-  <circle cx="118" cy="40" r="8" fill="none" stroke="#f08a2c" stroke-opacity="0.6" stroke-width="2.5"/>
+  <ellipse cx="174" cy="84" rx="3.2" ry="5" transform="rotate(18 174 84)" fill="#0a1048" opacity="0.6"/>
+  <!-- the coin on top: small and pale gold, with a thin ring, so it reads as a coin on a
+       second look instead of being the loudest thing in the mark -->
+  <circle cx="118" cy="44" r="12" fill="#f1d894"/>
+  <circle cx="118" cy="44" r="11" fill="none" stroke="#d2a24c" stroke-opacity="0.8" stroke-width="2"/>
+  <circle cx="118" cy="44" r="6" fill="none" stroke="#d2a24c" stroke-opacity="0.45" stroke-width="1.5"/>
 </svg>

@@ -1,80 +1,107 @@
 import Image from 'next/image'
+import Link from 'next/link'
 
 import { GlassCard } from '@/components/liquid-glass'
-import { getTopCaps } from '@/lib/coins'
+import { getTopCaps, MAX } from '@/lib/coins'
+
+export const SIZES = [10, 25, MAX]
+export const DEFAULT = 25
 
 const price = (v: number) =>
   v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: v < 1 ? 4 : undefined })
 const cap = (v: number) =>
   v.toLocaleString('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 })
 
-// Lit grey glass. The kit's card ships with its light off (`light: 0`): a frosted panel, which
-// over a smooth gradient reads as a flat fill. `light: 1` turns the kit's own lighting on: the
-// lit bevel at the rim, inner shading and reflection. The tint is a thin mid-grey (the kit's is
-// 0.62 of charcoal #282828) and what shows through is partly drained of colour (the kit's 1.5
-// makes it more vivid), so the cards read as grey glass on the blue field, not blue panels.
-// Keep the tint colour this dark or darker: from about #8a8d93 up the kit treats the glass as
-// light, and turns the text dark and the rim line off.
-// These only apply where the WebGL glass draws; the kit's CSS fallback keeps its own charcoal.
-const TINT = 0.22
-const OPTICS = { saturation: 0.85, light: 1, rimWidth: 0.55, bevel: 0.5, dark: { tintColor: '#7c7f85', borderAlpha: 0.4 } }
-// The kit's own drop shadow is 8% black, made for light pages; on navy it needs more to lift the card.
-const LIFT = 'shadow-[0_14px_32px_rgb(3_8_30/0.35)]'
+// Each coin is its own sheet of glass on a near-black page. Thin tint, so the blue glow
+// behind each row (the `glow` layer below) is what colours it. `light: 1` turns the kit's
+// lighting on for the lit rim; the kit's card ships with it off. `mirror`, `caustic` and
+// `reflection` are off: they paint the backdrop's colour onto the glass in patches.
+// `refraction: 0`: the bend pulls the glow into bright streaks at the ends of a row.
+// The tint colour must stay dark: from about #8a8d93 up the kit treats the glass as light
+// and turns the text dark. These only apply where the WebGL glass draws.
+const TINT = 0.06
+const OPTICS = { light: 1, rim: 0.5, rimWidth: 0.4, bevel: 0.3, inner: 0, refraction: 0, mirror: 0, caustic: 0, reflection: 0, saturation: 1.15, dark: { tintColor: '#12151f', borderAlpha: 0, outlineAlpha: 0 } }
+
+/** Up-right for a gain, down-right for a loss. */
+function Arrow({ up }: { up: boolean }) {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden className={`inline size-[0.7em] ${up ? '' : 'rotate-90'}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 9.5l7-7M4 2.5h5.5v5.5" />
+    </svg>
+  )
+}
+
+/** The 10 / 25 / 50 chips. Small and quiet: plain mono, only the current one has a fill and an edge. */
+export async function SizeChips({ count }: { count: Promise<number> }) {
+  const n = await count
+  return (
+    <nav aria-label="How many coins" className="flex gap-1 font-mono text-[11px] tabular-nums">
+      {SIZES.map((size) => (
+        <Link
+          key={size}
+          href={size === DEFAULT ? '/' : `/?top=${size}`}
+          aria-current={size === n ? 'page' : undefined}
+          className="rounded-md border border-transparent px-2 py-1 text-white/45 hover:text-white/80 aria-[current]:border-white/12 aria-[current]:bg-white/6 aria-[current]:text-white/90"
+        >
+          {size}
+        </Link>
+      ))}
+    </nav>
+  )
+}
 
 export async function CoinList({ count }: { count: Promise<number> }) {
   const [{ coins, fetchedAt }, n] = await Promise.all([getTopCaps(), count])
   const time = new Date(fetchedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
   return (
     <>
-      <ol className="flex flex-col gap-2.5">
+      <ol className="flex flex-col gap-3">
         {coins.slice(0, n).map((c) => {
           const q = c.quote.USD
           const up = q.percent_change_24h >= 0
           return (
-            <li key={c.id}>
-              <GlassCard tint={TINT} optics={OPTICS} className={`h-[68px] rounded-[22px] ${LIFT}`}>
-                {/* One coin per row; the columns line up down the list. The whole row is the link.
-                    The price is the large number; the market cap, which sets the order, is the quiet
-                    column beside it. On a phone the cap moves under the name, after the symbol. */}
+            <li key={c.id} className="relative">
+              <div aria-hidden className="glow absolute inset-0 rounded-[26px]" />
+              <GlassCard tint={TINT} blur={0} optics={OPTICS} className="rounded-[26px]">
+                {/* The whole row is the link. Name over market cap on the left; price over the
+                    24h change on the right. */}
                 <a
                   href={`https://coinmarketcap.com/currencies/${c.slug}/`}
                   target="_blank"
                   rel="noreferrer"
-                  className="grid h-full grid-cols-[1.25rem_minmax(0,1fr)_3.75rem_7.5rem] items-center gap-2.5 px-4 tabular-nums sm:grid-cols-[1.75rem_minmax(0,1fr)_6rem_5rem_9.5rem] sm:gap-4 sm:px-5"
+                  className="flex items-center gap-4 px-5 py-4 tabular-nums"
                 >
-                  <span className="text-[13px] font-semibold opacity-50">{c.rank}</span>
-                  <span className="flex min-w-0 items-center gap-3">
-                    <Image
-                      src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${c.id}.png`}
-                      alt=""
-                      width={32}
-                      height={32}
-                      unoptimized
-                      className="size-8 shrink-0 rounded-full"
-                    />
-                    <span className="min-w-0">
-                      <span className="block truncate text-[14px] leading-tight font-semibold">{c.name}</span>
-                      <span className="block truncate text-[12px] leading-tight font-medium opacity-60">
-                        {c.symbol}
-                        <span className="sm:hidden"> · {cap(q.market_cap)}</span>
-                      </span>
+                  <Image
+                    src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${c.id}.png`}
+                    alt=""
+                    width={40}
+                    height={40}
+                    unoptimized
+                    className="size-10 shrink-0 rounded-full"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[17px] leading-snug font-semibold">{c.name}</span>
+                    <span className="block truncate text-[15px] leading-snug text-[#8d909b]">{cap(q.market_cap)} cap</span>
+                  </span>
+                  <span className="text-right">
+                    <span className="block text-[17px] leading-snug ">{price(q.price)}</span>
+                    <span className={`block text-[15px] leading-snug ${up ? 'text-[#4fb783]' : 'text-[#e2606c]'}`}>
+                      <Arrow up={up} /> {Math.abs(q.percent_change_24h).toFixed(2)}%
                     </span>
-                  </span>
-                  <span className="hidden text-right text-[13px] font-medium opacity-60 sm:block">{cap(q.market_cap)}</span>
-                  <span className={`text-right text-[12px] font-semibold sm:text-[13px] ${up ? 'text-emerald-300' : 'text-rose-300'}`}>
-                    {up ? '+' : ''}
-                    {q.percent_change_24h.toFixed(2)}%
-                  </span>
-                  <span className="text-right text-[17px] leading-none font-light tracking-[-0.03em] sm:text-[22px]">
-                    {price(q.price)}
                   </span>
                 </a>
               </GlassCard>
+              {/* The lit edge, over the glass (see .rim): the kit's own line is the same weight all
+                  round. `data-glass-skip` keeps it out of what the glass draws behind itself: the kit
+                  does not read CSS masks, and would paint the whole gradient across the card. */}
+              <span aria-hidden data-glass-skip="" className="rim-sides pointer-events-none absolute inset-0">
+                <span data-glass-skip="" className="rim absolute inset-0 rounded-[26px]" />
+              </span>
             </li>
           )
         })}
       </ol>
-      <p className="pt-2 text-center text-xs opacity-50">CoinMarketCap data, {time} UTC</p>
+      <p className="pt-2 text-center text-xs text-white/35">CoinMarketCap data, {time} UTC</p>
     </>
   )
 }

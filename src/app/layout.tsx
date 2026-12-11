@@ -23,8 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
-      <body className="min-h-full font-sans">
-        <div aria-hidden className="backdrop" />
+      <body className="relative min-h-full font-sans">
         {children}
       </body>
     </html>
