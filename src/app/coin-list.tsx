@@ -2,13 +2,15 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 import { GlassCard } from '@/components/liquid-glass'
-import { getTopCaps, MAX } from '@/lib/coins'
+import { getTopCaps } from '@/lib/coins'
 import { cap, displayName, price } from '@/lib/format'
 
 import { FlipList } from './flip-list'
 
-export const SIZES = [10, 25, MAX]
-export const DEFAULT = 25
+// The window the change under each price covers. The list itself is always the top 50.
+export const PERIODS = ['1h', '24h', '7d'] as const
+export type Period = (typeof PERIODS)[number]
+export const DEFAULT: Period = '24h'
 
 // Each coin is its own sheet of glass on a near-black page. Thin tint, so the blue glow
 // behind each row (the `glow` layer below) is what colours it. `light: 1` turns the kit's
@@ -29,29 +31,30 @@ function Arrow({ up }: { up: boolean }) {
   )
 }
 
-/** The 10 / 25 / 50 chips. Small and quiet: only the current one has a fill and an edge, with a
+/** The 1h / 24h / 7d chips. Small and quiet: only the current one has a fill and an edge, with a
  *  thicker bottom edge (a lip, like a key cap). The ticker labels have the same lip. */
-export async function SizeChips({ count }: { count: Promise<number> }) {
-  const n = await count
+export async function PeriodChips({ period }: { period: Promise<Period> }) {
+  const current = await period
   return (
-    <nav aria-label="How many coins" className="flex gap-1 font-serif text-[12px] font-medium tabular-nums">
-      {SIZES.map((size) => (
+    <nav aria-label="Price change over" className="flex gap-1 font-serif text-[12px] font-medium tabular-nums">
+      {PERIODS.map((p) => (
         <Link
-          key={size}
-          href={size === DEFAULT ? '/' : `/?top=${size}`}
-          aria-current={size === n ? 'page' : undefined}
+          key={p}
+          href={p === DEFAULT ? '/' : `/?change=${p}`}
+          aria-current={p === current ? 'page' : undefined}
+          // Switching the period must not jump the page back to the top.
+          scroll={false}
           className="rounded-md border border-b-[2.5px] border-transparent px-2 py-1 text-white/45 hover:text-white/80 aria-[current]:border-white/12 aria-[current]:bg-white/6 aria-[current]:text-white/90"
         >
-          {size}
+          {p}
         </Link>
       ))}
     </nav>
   )
 }
 
-export async function CoinList({ count }: { count: Promise<number> }) {
-  const [{ coins, fetchedAt }, n] = await Promise.all([getTopCaps(), count])
-  const shown = coins.slice(0, n)
+export async function CoinList({ period }: { period: Promise<Period> }) {
+  const [{ coins: shown, fetchedAt }, p] = await Promise.all([getTopCaps(), period])
   const time = new Date(fetchedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
   return (
     <>
@@ -60,7 +63,8 @@ export async function CoinList({ count }: { count: Promise<number> }) {
       <FlipList coins={shown.map((c) => ({ symbol: c.symbol, price: c.quote.USD.price, cap: c.quote.USD.market_cap }))}>
         {shown.map((c, i) => {
           const q = c.quote.USD
-          const up = q.percent_change_24h >= 0
+          const change = p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h
+          const up = change >= 0
           return (
             <li key={c.id} data-i={i} className="group relative">
               {/* Rank, in the gutter left of the card. On a phone there is no gutter, so it goes
@@ -125,7 +129,7 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                     <span data-flip-price className="block text-[17px] leading-snug">{price(q.price)}</span>
                     <span data-flip-note className={`mt-1 block font-mono text-[12px] leading-snug opacity-85 ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
                       <Arrow up={up} />
-                      {Math.abs(q.percent_change_24h).toFixed(2)}%
+                      {Math.abs(change).toFixed(2)}%
                     </span>
                   </span>
                 </a>

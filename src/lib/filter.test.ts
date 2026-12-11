@@ -12,7 +12,7 @@ function coin(symbol: string, cap: number, tags: string[] = []): Coin {
     slug: symbol.toLowerCase(),
     cmc_rank: 0,
     tags,
-    quote: { USD: { price: 1, market_cap: cap, percent_change_24h: 0, percent_change_7d: 0 } },
+    quote: { USD: { price: 1, market_cap: cap, percent_change_1h: 0, percent_change_24h: 0, percent_change_7d: 0 } },
   }
 }
 
