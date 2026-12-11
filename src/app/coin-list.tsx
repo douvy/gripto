@@ -179,6 +179,11 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
             ['Total supply', c.total_supply ? coins(c.total_supply) : '—'],
             ['Max supply', c.max_supply ? coins(c.max_supply) : c.infinite_supply ? '∞' : '—'],
           ]
+          // The list takes the place of its empty cards (CoinListLoading): the cards are already
+          // there, so only what is in them comes in, each row 30ms after the one above (.arrive
+          // in globals.css), the way the light ran down the empty ones. The first screenful
+          // only: the rest are in place before anyone scrolls to them.
+          const arrive = i < 10 ? { animationDelay: `${i * 30}ms` } : { animation: 'none' }
           return (
             <li key={c.id} data-i={i} className="group relative">
               {/* Rank, in the gutter left of the card. On a phone there is no gutter, so it goes
@@ -187,7 +192,7 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                   makes the card read 4px taller: 40px down, a fixed distance and not half the
                   card, so it stays beside the name when the card opens. Brightens while the row
                   is hovered. */}
-              <span data-rank className="absolute top-10 right-full mr-3 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block">
+              <span data-rank style={arrive} className="arrive-rank absolute top-10 right-full mr-3 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block">
                 {c.rank}
               </span>
               {/* The lip: the same shape 4px taller, behind the card, so a thicker edge shows along
@@ -203,7 +208,7 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                     hid that. The source is linked once, under the list. */}
                 {/* A press that does not move opens the row's figures (below); one that moves is
                     the drag. flip-list.tsx does both, and keeps `aria-expanded` true to it. */}
-                <div data-row role="button" tabIndex={0} aria-expanded={false} className="flex items-center gap-3 rounded-[20px] px-4 py-3.5 tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
+                <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive flex items-center gap-3 rounded-[20px] px-4 py-3.5 tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
                   {/* The logos are the only full-colour things on the page and were louder than the
                       names and prices, so at rest they are turned down a notch; the row under the
                       pointer, and the card being dragged, get theirs at full colour. The hairline

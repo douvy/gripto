@@ -485,3 +485,25 @@ html[data-flipping] {
     opacity: 1;
   }
 }
+
+/* A row's content, and its rank in the gutter, as the list arrives (coin-list.tsx sets each
+   row's delay). Once per load: a change of period keeps the same elements. */
+@media (prefers-reduced-motion: no-preference) {
+  .arrive {
+    animation: arrive 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .arrive-rank {
+    animation: arrive-rank 240ms ease-out backwards;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes arrive-rank {
+  from {
+    opacity: 0;
+  }
+}
