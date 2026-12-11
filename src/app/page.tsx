@@ -23,7 +23,7 @@ export default function Page({ searchParams }: PageProps<'/'>) {
         <header className="mx-auto flex w-full max-w-xl items-center justify-between px-4 py-2.5 sm:py-3">
           {/* The same file is the favicon (app/icon.svg). */}
           <Image src={logo} alt="" width={32} height={32} unoptimized className="size-8" />
-          <h1 className="sr-only">topcaps</h1>
+          <h1 className="sr-only">gripto</h1>
           <Suspense>
             <PeriodChips period={period} />
           </Suspense>

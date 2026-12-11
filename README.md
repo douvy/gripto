@@ -1,4 +1,4 @@
-# topcaps
+# gripto
 
 Top crypto coins by market cap, without stablecoins or tokenized gold. Data from the
 CoinMarketCap API, cached for 5 minutes.

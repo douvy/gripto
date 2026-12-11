@@ -1,1 +1,1 @@
-topcaps: crypto market caps
+gripto: crypto market caps
