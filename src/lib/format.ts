@@ -36,7 +36,9 @@ export function rising(pct: number): boolean {
 
 /** A market cap, compact: $939.83B. */
 export function cap(v: number): string {
-  return v.toLocaleString('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 })
+  // The minimum is spelled out: left to the default, the server's Node dropped a trailing zero
+  // ($175.6B) where this machine's kept it ($175.60B).
+  return v.toLocaleString('en-US', { style: 'currency', currency: 'USD', notation: 'compact', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 /** A count of coins, compact: 20.12M. Thousands and below are written out: 1,900. */
