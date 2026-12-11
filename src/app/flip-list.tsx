@@ -27,6 +27,8 @@ const SPANS: Record<string, string> = { '1d': '24h', '7d': '1w', '30d': '1m', '1
 // (read every frame), set here so that the kit's files stay as they came.
 LIGHT.strengthDark = 0.035
 
+// The gap left between the header and a row that has just been opened.
+const UNDER = 16
 const THRESHOLD = 6 // px of vertical travel before a press becomes a drag
 // On touch a vertical drag is the page scroll, so a card is picked up by holding it: a finger
 // that rests this long (ms) without moving more than SLOP px lifts it. One that moves is a scroll.
@@ -299,6 +301,16 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
 
     const open = (li: HTMLLIElement | null) => {
       const was = ol.querySelector<HTMLLIElement>('li[data-open]')
+      // Where the page goes so that the row being opened sits just under the header, with
+      // its whole panel in view. Measured before anything changes: an open row above this one
+      // is about to shut, and takes its panel's height out from over it.
+      let top: number | null = null
+      if (li && li !== was) {
+        const above = was && was.compareDocumentPosition(li) & Node.DOCUMENT_POSITION_FOLLOWING
+        const lost = above ? (was.querySelector<HTMLElement>('[data-detail]')?.offsetHeight ?? 0) : 0
+        const bar = document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0
+        top = window.scrollY + li.getBoundingClientRect().top - lost - bar - UNDER
+      }
       if (was) {
         was.removeAttribute('data-open')
         homeChange(was)
@@ -315,6 +327,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       capyHolds(now ? Number(now.dataset.id) : null)
       followGlass(ol)
       setTimeout(retake, 320)
+      if (top !== null) window.scrollTo({ top, behavior: still ? 'instant' : 'smooth' })
     }
 
     const finish = (d: Drag) => {
