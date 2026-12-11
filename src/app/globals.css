@@ -10,26 +10,27 @@
 
 html {
   color-scheme: dark;
-  background: #2a3f94;
+  background: #1b2a6e;
 }
 
 body {
   color: #f5f5f7;
 }
 
-/* Colour behind the glass, so the cards have something to frost and bend. Fixed, so it
-   stays put while the table scrolls over it. A royal-blue field with a light corner top
-   left, navy top right and bottom left, and teal in the bottom right with an aqua glow on
-   the right edge: all cool tones, one step round the wheel from the blue. */
+/* Colour behind the glass. Fixed, so it stays put while the cards scroll over it. A deep
+   blue field with a lighter corner top left, near-black navy top right and bottom left, a
+   wide aqua wash coming in from the right edge and teal in the bottom right. Every glow
+   eases out over eight stops: a two-stop fade ends on a visible line, which is what made
+   the aqua read as a hard-edged circle. */
 .backdrop {
   position: fixed;
   inset: 0;
   z-index: -10;
   background:
-    radial-gradient(55% 50% at 8% 6%, #4f76d6 0%, rgb(79 118 214 / 0.55) 35%, transparent 75%),
-    radial-gradient(50% 42% at 96% 0%, #121f5a 0%, transparent 75%),
-    radial-gradient(42% 46% at 4% 90%, #0f1d54 0%, transparent 75%),
-    radial-gradient(24% 24% at 102% 42%, rgb(52 140 180 / 0.7) 0%, transparent 78%),
-    radial-gradient(40% 46% at 98% 100%, #0b566a 0%, rgb(11 86 106 / 0.55) 40%, transparent 78%),
-    #2a3f94;
+    radial-gradient(58% 54% at 8% 6%, rgb(63 99 196 / 1.0) 0%, rgb(63 99 196 / 0.78) 18%, rgb(63 99 196 / 0.55) 34%, rgb(63 99 196 / 0.34) 50%, rgb(63 99 196 / 0.18) 64%, rgb(63 99 196 / 0.08) 78%, rgb(63 99 196 / 0.02) 90%, rgb(63 99 196 / 0.0) 100%),
+    radial-gradient(54% 46% at 96% 0%, rgb(11 20 64 / 1.0) 0%, rgb(11 20 64 / 0.78) 18%, rgb(11 20 64 / 0.55) 34%, rgb(11 20 64 / 0.34) 50%, rgb(11 20 64 / 0.18) 64%, rgb(11 20 64 / 0.08) 78%, rgb(11 20 64 / 0.02) 90%, rgb(11 20 64 / 0.0) 100%),
+    radial-gradient(46% 50% at 4% 90%, rgb(10 18 60 / 1.0) 0%, rgb(10 18 60 / 0.78) 18%, rgb(10 18 60 / 0.55) 34%, rgb(10 18 60 / 0.34) 50%, rgb(10 18 60 / 0.18) 64%, rgb(10 18 60 / 0.08) 78%, rgb(10 18 60 / 0.02) 90%, rgb(10 18 60 / 0.0) 100%),
+    radial-gradient(44% 56% at 106% 44%, rgb(44 124 165 / 0.5) 0%, rgb(44 124 165 / 0.39) 18%, rgb(44 124 165 / 0.275) 34%, rgb(44 124 165 / 0.17) 50%, rgb(44 124 165 / 0.09) 64%, rgb(44 124 165 / 0.04) 78%, rgb(44 124 165 / 0.01) 90%, rgb(44 124 165 / 0.0) 100%),
+    radial-gradient(50% 56% at 98% 102%, rgb(9 74 92 / 0.95) 0%, rgb(9 74 92 / 0.741) 18%, rgb(9 74 92 / 0.522) 34%, rgb(9 74 92 / 0.323) 50%, rgb(9 74 92 / 0.171) 64%, rgb(9 74 92 / 0.076) 78%, rgb(9 74 92 / 0.019) 90%, rgb(9 74 92 / 0.0) 100%),
+    #1b2a6e;
 }
