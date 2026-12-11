@@ -73,7 +73,7 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                   href={`https://coinmarketcap.com/currencies/${c.slug}/`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-3 px-4 py-4 tabular-nums sm:gap-4 sm:px-5"
+                  className="flex items-center gap-3 px-4 py-3.5 tabular-nums sm:gap-4 sm:px-5"
                 >
                   <Image
                     src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${c.id}.png`}
