@@ -225,7 +225,10 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                           and the spans to choose from (`data-range` names each). It opens on
                           a day. flip-list.tsx marks the one showing with `aria-pressed`.
                           The slot keeps its height while a chart loads, and if it fails. */}
-                      <div className="flex justify-end gap-0.5">
+                      <div className="flex items-center gap-0.5">
+                        {/* The price at the start of the chart's span, written by flip-list.tsx
+                            with the change it goes with. */}
+                        <span data-from className="mr-auto font-sans text-[11px] leading-none text-white/35 tabular-nums" />
                         {RANGES.map(([file, label]) => (
                           <button key={file} type="button" data-range={file} className="cursor-pointer rounded-md px-1.5 py-1 font-sans text-[11px] leading-none text-white/35 hover:text-white/70 aria-pressed:bg-white/8 aria-pressed:text-white/90">
                             {label}

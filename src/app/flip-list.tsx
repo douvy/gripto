@@ -251,13 +251,21 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       box.dataset.want = file
       // The row's change goes with its chart. The list has no figure for a year: that one is
       // worked out from the chart's own points when they arrive (y is minus the price).
-      const pct = coins[Number(li.dataset.i)]?.changes[file]
-      if (pct !== undefined) setChange(li, SPANS[file] ?? file, pct)
+      const coin = coins[Number(li.dataset.i)]
+      const pct = coin?.changes[file]
+      // The change over the span, and beside the chips the price the span began at: today's
+      // price with the change undone.
+      const show = (pct: number) => {
+        setChange(li, SPANS[file] ?? file, pct)
+        const from = li.querySelector('[data-from]')
+        if (from && coin && pct > -100) from.textContent = `from ${price(coin.price / (1 + pct / 100))}`
+      }
+      if (pct !== undefined) show(pct)
       for (const chip of li.querySelectorAll('[data-range]')) chip.setAttribute('aria-pressed', String(chip.getAttribute('data-range') === file))
       sparkPoints(file, id).then(
         (pts) => {
           if (!li.hasAttribute('data-open') || box.dataset.want !== file) return
-          if (pct === undefined) setChange(li, SPANS[file] ?? file, (pts[pts.length - 1][1] / pts[0][1] - 1) * 100)
+          if (pct === undefined) show((pts[pts.length - 1][1] / pts[0][1] - 1) * 100)
           drawSpark(box, pts, still)
         },
         () => box.dataset.want === file && box.replaceChildren(),
