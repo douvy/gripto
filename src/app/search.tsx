@@ -1,0 +1,225 @@
+'use client'
+
+import Image from 'next/image'
+import { useRouter } from 'next/navigation'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
+
+import { price } from '@/lib/format'
+import { search, type Hit } from '@/lib/search'
+
+/** A key, as a small hairline box. */
+function Key({ children }: { children: string }) {
+  return <kbd className="rounded-[4px] border border-white/10 bg-white/4 px-1.5 py-0.5 font-mono text-[11px] leading-none text-white/60">{children}</kbd>
+}
+
+// The modifier of the shortcut: ⌘ on Apple's machines, Ctrl elsewhere. Read from the browser,
+// so the server (which cannot know) and the first paint say ⌘.
+const noStore = () => () => {}
+const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform)
+
+/** Bring a coin's card into view and open it. False if the list has no such card (yet). */
+function reveal(id: number, top = false): boolean {
+  const li = document.querySelector<HTMLElement>(`li[data-id="${id}"]`)
+  if (!li) return false
+  if (top) window.scrollTo({ top: 0, behavior: 'smooth' })
+  else li.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  // The list opens a row on a click of it (flip-list.tsx).
+  if (!li.hasAttribute('data-open')) li.querySelector<HTMLElement>('[data-row]')?.click()
+  return true
+}
+
+/**
+ * Search: a button in the header (and ⌘K / Ctrl K, or /) that opens a box over the page to
+ * find a coin by name or ticker, among the top 100 and on to CoinMarketCap's rank 500.
+ *
+ * The coins come from /api/coins, fetched once when the box first opens; matching is done
+ * here (lib/search.ts), so typing makes no requests. Choosing a coin of the list scrolls to
+ * its card and opens it. Choosing one from outside it puts `?coin=<id>` in the address: the
+ * server then sends the list with that coin as a card above it (coin-list.tsx).
+ */
+export function Search() {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [coins, setCoins] = useState<Hit[] | 'failed' | null>(null)
+  const [active, setActive] = useState(0)
+  const apple = useSyncExternalStore(noStore, isApple, () => true)
+  const input = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+
+  // ⌘K / Ctrl K anywhere; `/` when not typing somewhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase()
+      if (k === 'k' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault()
+        setOpen((o) => !o)
+      } else if (k === '/' && !(e.target as Element).closest('input, textarea, [contenteditable]')) {
+        e.preventDefault()
+        setOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // Open: fetch the coins if there are none yet, and hold the page still under the box.
+  useEffect(() => {
+    if (!open) return
+    let gone = false
+    if (!Array.isArray(coins)) {
+      fetch('/api/coins')
+        .then((r) => (r.ok ? (r.json() as Promise<Hit[]>) : Promise.reject(new Error(String(r.status)))))
+        .then(
+          (all) => !gone && setCoins(all),
+          () => !gone && setCoins('failed'),
+        )
+    }
+    document.documentElement.style.overflow = 'hidden'
+    input.current?.focus()
+    return () => {
+      gone = true
+      document.documentElement.style.overflow = ''
+    }
+    // `coins` is read once per opening: a fetch that lands must not start another.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  // Keep the chosen result in sight as the arrows move it.
+  useEffect(() => {
+    list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [active])
+
+  const close = () => {
+    setOpen(false)
+    setTyped('')
+    setActive(0)
+  }
+
+  const hits = Array.isArray(coins) ? search(coins, typed) : []
+  // Two groups, each in the order search gave: the list's own coins, then the ones outside it.
+  const groups = [
+    { label: 'Top 100', hits: hits.filter((h) => h.rank <= 100) },
+    { label: 'Outside the top 100', hits: hits.filter((h) => h.rank > 100) },
+  ].filter((g) => g.hits.length)
+  const flat = groups.flatMap((g) => g.hits)
+
+  const choose = (hit: Hit) => {
+    close()
+    // After the box is gone and the page can scroll again.
+    requestAnimationFrame(() => {
+      if (reveal(hit.id)) return
+      // Not a card of the list: ask the server for it, then open it when it has arrived.
+      const query = new URLSearchParams(window.location.search)
+      query.set('coin', String(hit.id))
+      router.push(`/?${query}`, { scroll: false })
+      let tries = 0
+      const wait = window.setInterval(() => {
+        if (reveal(hit.id, true) || ++tries > 80) window.clearInterval(wait)
+      }, 100)
+    })
+  }
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') close()
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (flat.length) setActive((a) => (a + (e.key === 'ArrowDown' ? 1 : flat.length - 1)) % flat.length)
+    } else if (e.key === 'Enter' && flat[active]) choose(flat[active])
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Search coins"
+        onClick={() => setOpen(true)}
+        // On touch the button takes a press 8px beyond what is drawn: 44px, a finger's width.
+        className="relative flex cursor-pointer items-center gap-2 rounded-md p-1.5 text-white/45 transition-colors after:absolute after:-inset-2 hover:text-white/85 [@media(pointer:fine)]:after:hidden"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+          <circle cx="7" cy="7" r="4.6" />
+          <path d="M10.5 10.5 14 14" />
+        </svg>
+        {/* The shortcut, where there is a keyboard. */}
+        {/* One box, the keys set apart inside it, a size up from the keys in the box's footer:
+            this one has to be found. */}
+        <kbd className="hidden items-center gap-1.5 rounded-md border border-white/8 bg-white/3 px-2 py-[5px] font-sans text-[12px] leading-none font-medium text-white/60 [@media(pointer:fine)]:flex">
+          <span className={apple ? 'text-[13px]' : ''}>{apple ? '⌘' : 'Ctrl'}</span>
+          <span>K</span>
+        </kbd>
+      </button>
+      {open &&
+        createPortal(
+          // `data-glass-skip`: the cards' glass draws a picture of the page; not of this.
+          <div data-glass-skip="" className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-3 pt-[9vh] backdrop-blur-[6px] sm:pt-[14vh]" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+            <div role="dialog" aria-modal="true" aria-label="Search coins" onKeyDown={onKeyDown} className="flex max-h-[min(34rem,calc(100dvh-18vh))] w-full max-w-[560px] flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0e0f14] shadow-[0_24px_80px_rgb(0_0_0/0.6)]">
+              {/* 16px: a smaller input makes an iPhone zoom the page in on focus. */}
+              <input
+                ref={input}
+                value={typed}
+                onChange={(e) => {
+                  setTyped(e.target.value)
+                  setActive(0)
+                }}
+                placeholder="Search coins…"
+                aria-label="Search coins"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls="search-results"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                className="w-full shrink-0 border-b border-white/8 bg-transparent px-5 py-4 font-mono text-[16px] leading-none text-white/90 outline-none placeholder:text-white/30"
+              />
+              <div ref={list} id="search-results" role="listbox" aria-label="Coins" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
+                {coins === null && <p className="px-5 py-4 font-mono text-[13px] text-white/35">Loading…</p>}
+                {coins === 'failed' && <p className="px-5 py-4 font-mono text-[13px] text-white/45">Search is not loading right now.</p>}
+                {Array.isArray(coins) && !flat.length && <p className="px-5 py-4 font-mono text-[13px] text-white/45">No coin by that name in the top 500.</p>}
+                {groups.map((g, gi) => (
+                  <div key={g.label} className={gi ? 'mt-2 border-t border-white/8' : ''}>
+                    <p className="px-5 pt-3.5 pb-1.5 font-mono text-[11px] leading-none tracking-[0.08em] text-white/35 uppercase">{g.label}</p>
+                    {g.hits.map((h) => {
+                      const i = flat.indexOf(h)
+                      return (
+                        <div
+                          key={h.id}
+                          role="option"
+                          aria-selected={i === active}
+                          onPointerMove={() => i !== active && setActive(i)}
+                          onClick={() => choose(h)}
+                          className="mx-2 flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 aria-selected:bg-white/6"
+                        >
+                          <Image src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${h.id}.png`} alt="" width={22} height={22} unoptimized className="size-[22px] shrink-0 rounded-full" />
+                          <span className="flex min-w-0 flex-1 items-start gap-2">
+                            <span className="truncate font-sans text-[15px] leading-snug font-semibold text-white/90">{h.name}</span>
+                            {h.symbol.toUpperCase() !== h.name.toUpperCase() && (
+                              <span className="mt-[4px] shrink-0 rounded-[3px] bg-[#232c48] px-[5px] font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#eef1fa]">{h.symbol}</span>
+                            )}
+                          </span>
+                          <span className="shrink-0 font-sans text-[14px] text-white/75 tabular-nums">{price(h.price)}</span>
+                          <span className="w-9 shrink-0 text-right font-mono text-[11px] text-white/35 tabular-nums">#{h.rank}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ))}
+              </div>
+              {/* The keys, where there is a keyboard. */}
+              <div className="hidden shrink-0 items-center justify-end gap-3 border-t border-white/8 px-4 py-2.5 font-mono text-[12px] text-white/45 [@media(pointer:fine)]:flex">
+                <span className="flex items-center gap-2">
+                  <Key>esc</Key> to dismiss
+                </span>
+                <span className="h-4 w-px bg-white/10" />
+                <span className="flex items-center gap-2">
+                  <Key>return</Key> to open
+                </span>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  )
+}

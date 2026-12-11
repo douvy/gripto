@@ -23,6 +23,8 @@ export type Coin = {
       percent_change_24h: number
       percent_change_7d: number
       percent_change_30d: number
+      /** When CoinMarketCap last updated this quote, ISO 8601. */
+      last_updated: string
     }
   }
 }
@@ -42,9 +44,9 @@ async function get<T>(path: string, init?: RequestInit): Promise<T> {
   return body.data
 }
 
-/** Top `limit` coins by market cap, unfiltered. 1 credit per 200 coins. */
-export function fetchListings(limit = 200, init?: RequestInit): Promise<Coin[]> {
-  return get<Coin[]>(`/v1/cryptocurrency/listings/latest?limit=${limit}&convert=USD`, init)
+/** `limit` coins by market cap from rank `start` (1 = the largest), unfiltered. 1 credit per 200 coins. */
+export function fetchListings(limit = 200, start = 1, init?: RequestInit): Promise<Coin[]> {
+  return get<Coin[]>(`/v1/cryptocurrency/listings/latest?start=${start}&limit=${limit}&convert=USD`, init)
 }
 
 /** The whole market: every coin CoinMarketCap tracks, stablecoins included. */

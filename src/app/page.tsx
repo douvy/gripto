@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import { Capy } from './capy'
 import { CapyToss } from './capy-motion'
 import { CoinList, CoinListLoading, DEFAULT, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
+import { Search } from './search'
 
 /** `?change=` as a period, falling back to 24h on anything unexpected. */
 function parsePeriod(value: string | string[] | undefined): Period {
@@ -12,6 +13,8 @@ function parsePeriod(value: string | string[] | undefined): Period {
 export default function Page({ searchParams }: PageProps<'/'>) {
   // Reading the query makes the list dynamic; the shell around it prerenders.
   const period = searchParams.then((p) => parsePeriod(p.change))
+  // `?coin=`: a coin found by search that is not in the top 100, shown above the list.
+  const found = searchParams.then((p) => (typeof p.coin === 'string' && /^\d+$/.test(p.coin) ? Number(p.coin) : null))
   return (
     <>
       {/* The header stays at the top while the list scrolls under it, with a hairline under
@@ -31,14 +34,18 @@ export default function Page({ searchParams }: PageProps<'/'>) {
             </Suspense>
           </div>
           <h1 className="sr-only">gripto</h1>
-          <Suspense>
-            <PeriodChips period={period} />
-          </Suspense>
+          {/* Search, then the period chips. */}
+          <div className="flex items-center gap-2">
+            <Search />
+            <Suspense>
+              <PeriodChips period={period} found={found} />
+            </Suspense>
+          </div>
         </header>
       </div>
       <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-5 pb-8 sm:pt-6 sm:pb-12">
         <Suspense fallback={<CoinListLoading />}>
-          <CoinList period={period} />
+          <CoinList period={period} found={found} />
         </Suspense>
       </main>
     </>

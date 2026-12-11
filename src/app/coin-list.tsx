@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { connection } from 'next/server'
 
 import { GlassCard } from '@/components/liquid-glass'
-import { getGlobal, getTopCaps } from '@/lib/coins'
+import { getAllCoins, getGlobal, getTopCaps } from '@/lib/coins'
 import { amount, cap, displayName, price } from '@/lib/format'
 
 import { FlipList } from './flip-list'
@@ -42,16 +42,22 @@ function Arrow({ up }: { up: boolean }) {
   )
 }
 
+/** The page's address for a period, keeping the coin search found (if any) above the list. */
+function home(p: Period, coin: number | null): string {
+  const query = [p === DEFAULT ? '' : `change=${p}`, coin ? `coin=${coin}` : ''].filter(Boolean).join('&')
+  return query ? `/?${query}` : '/'
+}
+
 /** The 1h / 24h / 7d chips. Small and quiet: only the current one has a fill and an edge, with a
  *  thicker bottom edge (a lip, like a key cap). */
-export async function PeriodChips({ period }: { period: Promise<Period> }) {
-  const current = await period
+export async function PeriodChips({ period, found }: { period: Promise<Period>; found: Promise<number | null> }) {
+  const [current, coin] = await Promise.all([period, found])
   return (
     <nav aria-label="Price change over" data-period-nav="" className="flex gap-1 font-serif text-[12px] font-medium tabular-nums">
       {PERIODS.map((p) => (
         <Link
           key={p}
-          href={p === DEFAULT ? '/' : `/?change=${p}`}
+          href={home(p, coin)}
           aria-current={p === current ? 'page' : undefined}
           // Switching the period must not jump the page back to the top.
           scroll={false}
@@ -143,8 +149,12 @@ export function CoinListLoading() {
   )
 }
 
-export async function CoinList({ period }: { period: Promise<Period> }) {
-  const [{ coins: shown, fetchedAt }, p] = await Promise.all([getTopCaps(), period])
+export async function CoinList({ period, found }: { period: Promise<Period>; found: Promise<number | null> }) {
+  const [{ coins: top, fetchedAt }, p, coin] = await Promise.all([getTopCaps(), period, found])
+  // A coin found by search, from outside the top 100, goes above the list as a card like any
+  // other (it opens, and it can be dragged onto the rest). One from the list is not repeated.
+  const extra = coin && !top.some((c) => c.id === coin) ? (await getAllCoins()).find((c) => c.id === coin) : undefined
+  const shown = extra ? [extra, ...top] : top
   const time = new Date(fetchedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
   return (
     <>
@@ -183,22 +193,37 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
           // there, so only what is in them comes in, each row 30ms after the one above (.arrive
           // in globals.css), the way the light ran down the empty ones. The first screenful
           // only: the rest are in place before anyone scrolls to them.
-          const arrive = i < 10 ? { animationDelay: `${i * 30}ms` } : { animation: 'none' }
+          // (Counted from the top of the list proper, so a found coin above it does not shift
+          // which rows these are.)
+          const n = extra ? i - 1 : i
+          const arrive = n < 10 ? { animationDelay: `${Math.max(n, 0) * 30}ms` } : { animation: 'none' }
           return (
-            <li key={c.id} data-i={i} className="group relative">
+            <li key={c.id} data-i={i} data-id={c.id} className={`group relative ${c === extra ? 'mb-7' : ''}`}>
+              {/* Under a found coin: what it is doing here, and the way back to the plain list.
+                  In the gap before the list, in the footer's quiet serif. */}
+              {c === extra && (
+                <p className="absolute inset-x-1 top-full mt-3.5 flex justify-between font-serif text-[12px] leading-none font-medium text-white/40">
+                  <span>Found by search, from outside the top 100</span>
+                  <Link href={home(p, null)} scroll={false} className="text-white/60 transition-colors hover:text-white/90">
+                    Clear
+                  </Link>
+                </p>
+              )}
               {/* Rank. Beside the card, in the gutter, where there is one: Plex Serif, like the
                   period chips (everything outside the cards is one quiet layer), 40px down, a
                   fixed distance and not half the card, so it stays beside the name when the card
                   opens; it brightens while the row is hovered. On a phone there is no gutter,
                   and it is a corner index instead, like the number in the corner of a playing
-                  card: small, in the card's top left, in the space the round logo leaves.
+                  card: small, in the card's top left, in the space the round logo leaves, its
+                  left edge on the logo's. In the mono of the ticker tag there: inside a card,
+                  small labels are mono.
                   Above the card's layers there (z-10), and kept out of the picture the glass
                   takes of what is behind it. */}
               <span
                 data-rank
                 data-glass-skip=""
                 style={arrive}
-                className="arrive-rank absolute top-[7px] left-[13px] z-10 font-serif text-[10px] leading-none font-medium text-white/40 tabular-nums transition-colors duration-200 sm:top-10 sm:right-full sm:left-auto sm:z-auto sm:mr-3 sm:-translate-y-1/2 sm:text-[13px] sm:text-white/60 sm:group-hover:text-white/95"
+                className="arrive-rank absolute top-2 left-4 z-10 font-mono text-[10px] leading-none font-medium text-white/50 tabular-nums transition-colors duration-200 sm:top-10 sm:right-full sm:left-auto sm:z-auto sm:mr-3 sm:-translate-y-1/2 sm:font-serif sm:text-[13px] sm:text-white/60 sm:group-hover:text-white/95"
               >
                 {c.rank}
               </span>
