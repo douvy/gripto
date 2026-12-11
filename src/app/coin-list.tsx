@@ -52,7 +52,7 @@ export async function CoinList({ count }: { count: Promise<number> }) {
   const time = new Date(fetchedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
   return (
     <>
-      <ol className="flex flex-col gap-3">
+      <ol className="flex flex-col gap-4">
         {coins.slice(0, n).map((c) => {
           const q = c.quote.USD
           const up = q.percent_change_24h >= 0
@@ -92,8 +92,10 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                     {/* Second line: ticker, then cap. The ticker is left out when the name is the
                         ticker (BNB, XRP). On a phone the rank leads the line; there is no gutter.
                         A flex row, so the boxed label, the figure and the word share one centre
-                        line: as inline text their different fonts and sizes sat at different heights. */}
-                    <span className="mt-1 flex items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
+                        line: as inline text their different fonts and sizes sat at different heights.
+                        Fixed height, the label's own: without it rows with a label were 3px taller
+                        than rows without one (BNB, XRP). */}
+                    <span className="mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
                       <span className="sm:hidden">#{c.rank} ·</span>
                       {/* The ticker, as a small boxed label (square-ish corners, not a pill). */}
                       {c.symbol.toUpperCase() !== displayName(c.name).toUpperCase() && (
@@ -106,7 +108,7 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                       {/* The figure and the word "cap" sit on a shared baseline, like one phrase; only
                           the boxed label is centred. Centring the small word made it float high. */}
                       <span className="flex items-baseline gap-1.5">
-                        <span className="font-sans text-[14px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
+                        <span className="font-sans text-[13px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
                         {/* No room for the word on a phone; the rank in front says what the line is. */}
                         <span className="hidden text-[11px] tracking-wide text-white/35 sm:inline">cap</span>
                       </span>
