@@ -106,8 +106,9 @@ function sparkPoints(file: string, id: string): Promise<[number, number][]> {
 /**
  * Draw the chart into its slot, at the slot's own size in px (so nothing is stretched), and
  * play it in: the line runs left to right over 750ms with a gold coin riding its tip, the way
- * the logo carries one. Green if the period ended higher than it began, red if lower, fading
- * out towards the past. `still`: no motion, the finished chart at once.
+ * the logo carries one. Green if the period ended higher than it began, red if lower, a
+ * little fainter towards the past. A dotted hairline marks the price the span began at (the
+ * "from" figure above the chart), so the line is read against it. `still`: no motion, the finished chart at once.
  */
 function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up: boolean) {
   const w = box.clientWidth
@@ -124,9 +125,10 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up
   const id = `spark-${box.dataset.id}`
   box.innerHTML = `<svg viewBox="0 0 ${w} ${SPARK_H}" width="${w}" height="${SPARK_H}" aria-hidden="true">
     <defs>
-      <linearGradient id="${id}-l" gradientUnits="userSpaceOnUse" x1="0" x2="${w}" y1="0" y2="0"><stop offset="0" stop-color="${colour}" stop-opacity="0.2"/><stop offset="1" stop-color="${colour}"/></linearGradient>
-      <linearGradient id="${id}-a" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${SPARK_H}"><stop offset="0" stop-color="${colour}" stop-opacity="0.16"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${id}-l" gradientUnits="userSpaceOnUse" x1="0" x2="${w}" y1="0" y2="0"><stop offset="0" stop-color="${colour}" stop-opacity="0.6"/><stop offset="1" stop-color="${colour}"/></linearGradient>
+      <linearGradient id="${id}-a" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${SPARK_H}"><stop offset="0" stop-color="${colour}" stop-opacity="0.1"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></linearGradient>
     </defs>
+    <line x1="${SPARK_PAD}" x2="${w - SPARK_PAD}" y1="${py(pts[0][1]).toFixed(1)}" y2="${py(pts[0][1]).toFixed(1)}" stroke="#fff" stroke-opacity="0.26" stroke-width="1" stroke-dasharray="0.1 5" stroke-linecap="round"/>
     <path data-area d="${d}L${px(x1).toFixed(1)} ${SPARK_H}L${px(x0).toFixed(1)} ${SPARK_H}Z" fill="url(#${id}-a)"/>
     <path data-line d="${d}" fill="none" stroke="url(#${id}-l)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
     <g data-coin><circle r="7.5" fill="#f1d894" opacity="0.14"/><circle r="3.4" fill="#f1d894" stroke="#d2a24c" stroke-width="1.2"/></g>
@@ -279,7 +281,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       const show = (pct: number) => {
         setChange(li, SPANS[file] ?? file, pct)
         const from = li.querySelector('[data-from]')
-        if (from && coin && pct > -100) from.textContent = `from ${price(coin.price / (1 + pct / 100))}`
+        if (from && coin && pct > -100) from.textContent = price(coin.price / (1 + pct / 100))
       }
       if (pct !== undefined) show(pct)
       for (const chip of li.querySelectorAll('[data-range]')) chip.setAttribute('aria-pressed', String(chip.getAttribute('data-range') === file))

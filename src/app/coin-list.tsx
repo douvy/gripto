@@ -254,7 +254,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                     width={40}
                     height={40}
                     unoptimized
-                    className="size-10 shrink-0 rounded-full brightness-90 saturate-[0.8] outline-1 -outline-offset-1 outline-[#15171c] transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100"
+                    className="size-10 shrink-0 rounded-full brightness-90 saturate-[0.8] outline-1 -outline-offset-1 outline-[#15171c] transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100 group-data-open:brightness-100 group-data-open:saturate-100"
                   />
                   <span className="min-w-0 flex-1">
                     {/* First line: the name, and after it the ticker as a tag: mono capitals on a
@@ -279,7 +279,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       {/* The figure and the word "cap" sit on a shared baseline, like one phrase. */}
                       <span className="flex items-baseline gap-1.5">
                         <span className="font-sans text-[13px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
-                        <span className="text-[11px] tracking-wide text-white/35">cap</span>
+                        <span className="text-[11px] tracking-wide text-white/45">cap</span>
                       </span>
                     </span>
                   </span>
@@ -292,7 +292,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           as the element's text. */}
                       <Arrow up={up} />
                       <span data-change>{`${Math.abs(change).toFixed(2)}%`}</span>
-                      <span data-change-over className="ml-[0.6em] font-sans text-[11px] text-white/35">{p}</span>
+                      <span data-change-over className="ml-[0.6em] text-[11px] text-white/45">{p}</span>
                     </span>
                   </span>
                 </div>
@@ -312,22 +312,28 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           phone the chips are bigger, and each takes a touch 8px above and below
                           what is drawn (`after:`): 45px tall, a finger's width. */}
                       <div className="flex items-center gap-0.5">
-                        {/* The price at the start of the chart's span, written by flip-list.tsx
-                            with the change it goes with. */}
-                        <span data-from className="mr-auto font-sans text-[11px] leading-none text-white/35 tabular-nums" />
+                        {/* The price at the start of the chart's span (where the chart's dotted
+                            line is): the label, then the figure, written by flip-list.tsx with
+                            the change it goes with. In the panel's two voices, like the figures
+                            under the chart. */}
+                        <span className="mr-auto flex items-center gap-2 leading-none">
+                          <span className="font-mono text-[11px] tracking-[0.02em] text-white/45">from</span>
+                          <span data-from className="font-sans text-[13px] text-white/85 tabular-nums" />
+                        </span>
                         {RANGES.map(([file, label]) => (
-                          <button key={file} type="button" data-range={file} className="relative cursor-pointer rounded-md px-3 py-2 font-sans text-[13px] leading-none text-white/35 after:absolute after:inset-x-0 after:-inset-y-2 hover:text-white/70 aria-pressed:bg-white/8 aria-pressed:text-white/90 sm:px-1.5 sm:py-1 sm:text-[11px] sm:after:hidden">
+                          <button key={file} type="button" data-range={file} className="relative cursor-pointer rounded-md px-3 py-2 font-mono text-[13px] leading-none text-white/45 after:absolute after:inset-x-0 after:-inset-y-2 hover:text-white/70 aria-pressed:bg-white/8 aria-pressed:text-white/90 sm:px-1.5 sm:py-1 sm:text-[11px] sm:after:hidden">
                             {label}
                           </button>
                         ))}
                       </div>
                       <div data-spark data-id={c.id} className="spark mt-1 h-16" />
-                      {/* Two voices only: a dim word, and the figure near white. The row above has
-                          greys enough; six more grey figures made the open card a grey slab. */}
-                      <dl className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-3 tabular-nums sm:grid-cols-3">
+                      {/* Two voices only, as everywhere in a card: a label in mono, dim but easy to
+                          read, and the figure in sans, near white. The row above has greys
+                          enough; six more grey figures made the open card a grey slab. */}
+                      <dl className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-4 tabular-nums sm:grid-cols-3">
                         {stats.map(([label, value]) => (
                           <div key={label}>
-                            <dt className="font-sans text-[11px] leading-none text-white/30">{label}</dt>
+                            <dt className="font-mono text-[11px] leading-none tracking-[0.02em] text-white/45">{label}</dt>
                             <dd className="mt-1.5 font-sans text-[13px] leading-none text-white/85">{value}</dd>
                           </div>
                         ))}
