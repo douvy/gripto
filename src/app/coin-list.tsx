@@ -103,9 +103,13 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                       )}
                       {/* A notch brighter than the ticker, so the caps read straight down the list
                           whether or not a row has a ticker in front. */}
-                      <span className="font-sans text-[14px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
-                      {/* No room for the word on a phone; the rank in front says what the line is. */}
-                      <span className="hidden text-[11px] tracking-wide text-white/35 sm:inline">cap</span>
+                      {/* The figure and the word "cap" sit on a shared baseline, like one phrase; only
+                          the boxed label is centred. Centring the small word made it float high. */}
+                      <span className="flex items-baseline gap-1.5">
+                        <span className="font-sans text-[14px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
+                        {/* No room for the word on a phone; the rank in front says what the line is. */}
+                        <span className="hidden text-[11px] tracking-wide text-white/35 sm:inline">cap</span>
+                      </span>
                     </span>
                   </span>
                   <span className="text-right">
