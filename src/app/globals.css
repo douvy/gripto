@@ -457,3 +457,8 @@ html[data-flipping] {
     opacity: 0.22;
   }
 }
+
+/* While a dragged row's change line shows the comparison, its own parts are hidden. */
+[data-reading] > :not([data-readout]) {
+  display: none;
+}

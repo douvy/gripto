@@ -104,7 +104,19 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
     <>
       {/* The list is a client component only for drag-to-compare (see flip-list.tsx); the rows
           below are still rendered here. It gets each row's price and cap for the arithmetic. */}
-      <FlipList coins={shown.map((c) => ({ symbol: c.symbol, price: c.quote.USD.price, cap: c.quote.USD.market_cap }))}>
+      <FlipList
+        coins={shown.map((c) => {
+          const q = c.quote.USD
+          return {
+            symbol: c.symbol,
+            price: q.price,
+            cap: q.market_cap,
+            // The change the row shows shut, and the ones it shows open, by the chart's span.
+            home: [p, p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h] as [string, number],
+            changes: { '1d': q.percent_change_24h, '7d': q.percent_change_7d, '30d': q.percent_change_30d },
+          }
+        })}
+      >
         {shown.map((c, i) => {
           const q = c.quote.USD
           const change = p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h
@@ -190,8 +202,13 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                   <span className="text-right">
                     <span data-flip-price className="block text-[17px] leading-snug">{price(q.price)}</span>
                     <span data-flip-note className={`mt-1 block font-mono text-[12px] leading-snug opacity-85 ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
+                      {/* What the change is over: the header's period, or, while the row is open,
+                          its chart's span (flip-list.tsx rewrites the word and the figure, and
+                          turns the arrow). Each is one string, so React and that code both set it
+                          as the element's text. */}
                       <Arrow up={up} />
-                      {Math.abs(change).toFixed(2)}%
+                      <span data-change>{`${Math.abs(change).toFixed(2)}%`}</span>
+                      <span data-change-over className="ml-[0.6em] font-sans text-[11px] text-white/35">{p}</span>
                     </span>
                   </span>
                 </div>

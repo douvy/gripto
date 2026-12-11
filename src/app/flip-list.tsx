@@ -8,7 +8,18 @@ import { price } from '@/lib/format'
 
 import { playCapy } from './capy-motion'
 
-export type FlipCoin = { symbol: string; price: number; cap: number }
+export type FlipCoin = {
+  symbol: string
+  price: number
+  cap: number
+  /** The change a shut row shows: what it is over ("24h"), and the percent. */
+  home: [string, number]
+  /** The percent change over each chart span the list has a figure for. */
+  changes: Record<string, number>
+}
+
+// The chart spans' names on the page, for the word beside a row's change.
+const SPANS: Record<string, string> = { '1d': '24h', '7d': '1w', '30d': '1m', '1y': '1y' }
 
 const THRESHOLD = 6 // px of vertical travel before a press becomes a drag
 
@@ -127,6 +138,26 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean) {
   requestAnimationFrame(step)
 }
 
+/**
+ * Show `text` in a row's change line in place of the change, or (null) the change again. The
+ * line's own children are hidden (globals.css, `[data-reading]`), never replaced: they are
+ * React's, and it could no longer update ones that had been swapped out.
+ */
+function readout(note: HTMLElement, text: string | null) {
+  let el = note.querySelector('[data-readout]')
+  if (text === null) {
+    el?.remove()
+    return note.removeAttribute('data-reading')
+  }
+  if (!el) {
+    el = document.createElement('span')
+    el.setAttribute('data-readout', '')
+    note.append(el)
+  }
+  el.textContent = text
+  note.setAttribute('data-reading', '')
+}
+
 type Drag = {
   li: HTMLLIElement
   i: number
@@ -137,7 +168,6 @@ type Drag = {
   priceEl: HTMLElement | null
   noteEl: HTMLElement | null
   priceHtml: string
-  noteHtml: string
   noteColor: string
   shown: number // the price on screen, easing toward `goal`
   goal: number
@@ -196,15 +226,40 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     // pictures behind them are taken again once the 280ms is over.
     // Fetch (once) and draw an open row's chart for the span in `range`, and mark that span's
     // chip. Drawn only if, when the points arrive, the row is still open and still wants them.
+    // Write a row's change: what it is over, the percent, the arrow's turn and the colour.
+    const setChange = (li: HTMLLIElement, over: string, pct: number) => {
+      const note = li.querySelector<HTMLElement>('[data-flip-note]')
+      const word = note?.querySelector('[data-change-over]')
+      const figure = note?.querySelector('[data-change]')
+      if (!note || !word || !figure) return
+      word.textContent = over
+      figure.textContent = `${Math.abs(pct).toFixed(2)}%`
+      note.querySelector('svg')?.classList.toggle('rotate-90', pct < 0)
+      note.style.color = pct >= 0 ? '#62d67e' : '#f07b7a'
+    }
+    /** Back to the change the row shows shut. */
+    const homeChange = (li: HTMLLIElement) => {
+      const home = coins[Number(li.dataset.i)]?.home
+      if (home) setChange(li, ...home)
+    }
+
     const spark = (li: HTMLLIElement) => {
       const box = li.querySelector<HTMLElement>('[data-spark]')
       const id = box?.dataset.id
       if (!box || !id) return
       const file = range
       box.dataset.want = file
+      // The row's change goes with its chart. The list has no figure for a year: that one is
+      // worked out from the chart's own points when they arrive (y is minus the price).
+      const pct = coins[Number(li.dataset.i)]?.changes[file]
+      if (pct !== undefined) setChange(li, SPANS[file] ?? file, pct)
       for (const chip of li.querySelectorAll('[data-range]')) chip.setAttribute('aria-pressed', String(chip.getAttribute('data-range') === file))
       sparkPoints(file, id).then(
-        (pts) => li.hasAttribute('data-open') && box.dataset.want === file && drawSpark(box, pts, still),
+        (pts) => {
+          if (!li.hasAttribute('data-open') || box.dataset.want !== file) return
+          if (pct === undefined) setChange(li, SPANS[file] ?? file, (pts[pts.length - 1][1] / pts[0][1] - 1) * 100)
+          drawSpark(box, pts, still)
+        },
         () => box.dataset.want === file && box.replaceChildren(),
       )
     }
@@ -213,6 +268,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       const was = ol.querySelector<HTMLLIElement>('li[data-open]')
       if (was) {
         was.removeAttribute('data-open')
+        homeChange(was)
         was.querySelector('[data-row]')?.setAttribute('aria-expanded', 'false')
       }
       if (li && li !== was) {
@@ -277,11 +333,11 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       d.goal = t === d.i ? self.price : flipPrice(self.price, self.cap, other.cap)
       if (!d.noteEl) return
       if (t === d.i) {
-        d.noteEl.innerHTML = d.noteHtml
+        readout(d.noteEl, null)
         d.noteEl.style.color = d.noteColor
       } else {
         all[t]?.setAttribute('data-flip-target', '')
-        d.noteEl.textContent = `${multiple(self.cap, other.cap)} · at ${other.symbol} cap`
+        readout(d.noteEl, `${multiple(self.cap, other.cap)} · at ${other.symbol} cap`)
         d.noteEl.style.color = other.cap >= self.cap ? '#62d67e' : '#f07b7a'
       }
     }
@@ -308,7 +364,6 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         priceEl,
         noteEl,
         priceHtml: priceEl?.innerHTML ?? '',
-        noteHtml: noteEl?.innerHTML ?? '',
         noteColor: noteEl?.style.color ?? '',
         shown: own,
         goal: own,
@@ -338,7 +393,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       rows()[d.target]?.removeAttribute('data-flip-target')
       d.goal = coins[d.i]?.price ?? d.goal
       if (d.noteEl) {
-        d.noteEl.innerHTML = d.noteHtml
+        readout(d.noteEl, null)
         d.noteEl.style.color = d.noteColor
       }
       document.documentElement.removeAttribute('data-flipping')
@@ -416,6 +471,11 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
 
     // The coin's image starts a native drag of its URL on mouse move: not here.
     const onDragStart = (e: DragEvent) => e.preventDefault()
+
+    // This runs again when the server sends the list afresh (new prices, another period), and
+    // React has then written the shut rows' change into a row left open: put its own back.
+    const stillOpen = ol.querySelector<HTMLLIElement>('li[data-open]')
+    if (stillOpen) spark(stillOpen)
 
     ol.addEventListener('pointerdown', onDown)
     ol.addEventListener('click', onClick)

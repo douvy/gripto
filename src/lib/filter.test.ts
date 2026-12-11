@@ -16,7 +16,7 @@ function coin(symbol: string, cap: number, tags: string[] = []): Coin {
     total_supply: cap,
     max_supply: null,
     infinite_supply: false,
-    quote: { USD: { price: 1, market_cap: cap, fully_diluted_market_cap: cap, volume_24h: 0, percent_change_1h: 0, percent_change_24h: 0, percent_change_7d: 0 } },
+    quote: { USD: { price: 1, market_cap: cap, fully_diluted_market_cap: cap, volume_24h: 0, percent_change_1h: 0, percent_change_24h: 0, percent_change_7d: 0, percent_change_30d: 0 } },
   }
 }
 
