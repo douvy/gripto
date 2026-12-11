@@ -24,3 +24,9 @@ test('multiples keep fewer decimals as they grow', () => {
   assert.equal(multiple(1e9, 938e9), '938×')
   assert.equal(multiple(34.34e9, 14.79e9), '0.43×')
 })
+
+test('a very small multiple is not written as zero', () => {
+  // BTC at LTC's cap
+  assert.equal(multiple(939e9, 4.1e9), '0.004×')
+  assert.equal(multiple(939e9, 0.42e9), '0.0004×')
+})
