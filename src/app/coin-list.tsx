@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 import { GlassCard } from '@/components/liquid-glass'
 import { getTopCaps, MAX } from '@/lib/coins'
-import { cap, price } from '@/lib/format'
+import { cap, displayName, price } from '@/lib/format'
 
 export const SIZES = [10, 25, MAX]
 export const DEFAULT = 25
@@ -63,7 +63,10 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                 {c.rank}
               </span>
               <div aria-hidden className="glow absolute inset-0 rounded-[26px]" />
-              <GlassCard tint={TINT} blur={0} optics={OPTICS} className="rounded-[26px]">
+              {/* Before the glass has drawn (and where WebGL is off) the kit shows a charcoal panel
+                  with a white border, which flashed on every load. Both are switched off here:
+                  .glow and .rim already give the card its fill and edge. */}
+              <GlassCard tint={TINT} blur={0} optics={OPTICS} className="rounded-[26px] border-transparent! bg-transparent!">
                 {/* The whole row is the link. Name over market cap on the left; price over the
                     24h change on the right. */}
                 <a
@@ -81,12 +84,12 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                     className="size-10 shrink-0 rounded-full"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[17px] leading-snug font-semibold tracking-[-0.01em]">{c.name}</span>
+                    <span className="block truncate text-[17px] leading-snug font-bold tracking-[-0.01em]">{displayName(c.name)}</span>
                     {/* Second line: ticker, then cap. The ticker is left out when the name is the
                         ticker (BNB, XRP). On a phone the rank leads the line; there is no gutter. */}
                     <span className="block truncate text-[15px] leading-snug text-[#7f828d]">
                       <span className="sm:hidden">#{c.rank} · </span>
-                      {c.symbol.toUpperCase() !== c.name.toUpperCase() && <>{c.symbol} · </>}
+                      {c.symbol.toUpperCase() !== displayName(c.name).toUpperCase() && <>{c.symbol} · </>}
                       {/* A notch brighter than the ticker, so the caps read straight down the list
                           whether or not a row has a ticker in front. */}
                       <span className="text-[#b3b6c1]">{cap(q.market_cap)}</span>
@@ -96,7 +99,7 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                   </span>
                   <span className="text-right">
                     <span className="block text-[17px] leading-snug ">{price(q.price)}</span>
-                    <span className={`block text-[15px] leading-snug ${up ? 'text-[#4fb783]' : 'text-[#e2606c]'}`}>
+                    <span className={`block text-[15px] leading-snug ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
                       <Arrow up={up} /> {Math.abs(q.percent_change_24h).toFixed(2)}%
                     </span>
                   </span>

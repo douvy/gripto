@@ -19,3 +19,13 @@ export function price(v: number): string {
 export function cap(v: number): string {
   return v.toLocaleString('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 })
 }
+
+// CoinMarketCap's name, where it is not what people call the coin.
+const NAMES: Record<string, string> = {
+  'UNUS SED LEO': 'LEO',
+}
+
+/** The name to show for a coin. */
+export function displayName(name: string): string {
+  return NAMES[name] ?? name
+}
