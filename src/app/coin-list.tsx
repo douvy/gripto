@@ -4,7 +4,7 @@ import { connection } from 'next/server'
 
 import { GlassCard } from '@/components/liquid-glass'
 import { getGlobal, getTopCaps } from '@/lib/coins'
-import { cap, displayName, price } from '@/lib/format'
+import { amount, cap, displayName, price } from '@/lib/format'
 
 import { FlipList } from './flip-list'
 
@@ -12,6 +12,16 @@ import { FlipList } from './flip-list'
 export const PERIODS = ['1h', '24h', '7d'] as const
 export type Period = (typeof PERIODS)[number]
 export const DEFAULT: Period = '24h'
+
+// The spans the chart in an open row can show: the name flip-list.tsx fetches it by, and the
+// chip's label. The first three are CoinMarketCap's chart files; the year comes from
+// /api/history. There is no longer one: the plan's history stops at 12 months.
+const RANGES = [
+  ['1d', '24h'],
+  ['7d', '1w'],
+  ['30d', '1m'],
+  ['1y', '1y'],
+] as const
 
 // Each coin is its own sheet of glass on a near-black page. Thin tint, so the blue glow
 // behind each row (the `glow` layer below) is what colours it. `light: 1` turns the kit's
@@ -99,13 +109,27 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
           const q = c.quote.USD
           const change = p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h
           const up = change >= 0
+          // The figures a pressed row opens to show. All from the same response as the row:
+          // no further request. A dash where CoinMarketCap has no figure. The market cap is not
+          // repeated (it is on the row); the share of it that traded in the day is here instead.
+          const coins = (v: number) => `${amount(v)} ${c.symbol}`
+          const stats: [string, string][] = [
+            ['Fully diluted', q.fully_diluted_market_cap ? cap(q.fully_diluted_market_cap) : '—'],
+            ['24h volume', cap(q.volume_24h)],
+            ['Vol / mkt cap', q.market_cap ? `${((q.volume_24h / q.market_cap) * 100).toFixed(2)}%` : '—'],
+            ['Circulating', coins(c.circulating_supply)],
+            ['Total supply', c.total_supply ? coins(c.total_supply) : '—'],
+            ['Max supply', c.max_supply ? coins(c.max_supply) : c.infinite_supply ? '∞' : '—'],
+          ]
           return (
             <li key={c.id} data-i={i} className="group relative">
               {/* Rank, in the gutter left of the card. On a phone there is no gutter, so it goes
                   in front of the cap instead (below). Plex Serif, like the 10/25/50 chips: everything
-                  outside the cards is one quiet layer. 2px below centre, because the lip makes the
-                  card read 4px taller. Brightens while the row is hovered. */}
-              <span data-rank className="absolute top-[calc(50%+2px)] right-full mr-3 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block">
+                  outside the cards is one quiet layer. 2px below the row's centre, because the lip
+                  makes the card read 4px taller: 40px down, a fixed distance and not half the
+                  card, so it stays beside the name when the card opens. Brightens while the row
+                  is hovered. */}
+              <span data-rank className="absolute top-10 right-full mr-3 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block">
                 {c.rank}
               </span>
               {/* The lip: the same shape 4px taller, behind the card, so a thicker edge shows along
@@ -119,7 +143,9 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                 {/* Name over market cap on the left; price over the change on the right. The row
                     is not a link: it is there to be dragged (flip-list.tsx), and a link's cursor
                     hid that. The source is linked once, under the list. */}
-                <div className="flex items-center gap-3 px-4 py-3.5 tabular-nums sm:gap-4 sm:px-5">
+                {/* A press that does not move opens the row's figures (below); one that moves is
+                    the drag. flip-list.tsx does both, and keeps `aria-expanded` true to it. */}
+                <div data-row role="button" tabIndex={0} aria-expanded={false} className="flex items-center gap-3 rounded-[20px] px-4 py-3.5 tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
                   {/* The logos are the only full-colour things on the page and were louder than the
                       names and prices, so at rest they are turned down a notch; the row under the
                       pointer, and the card being dragged, get theirs at full colour. The hairline
@@ -168,6 +194,40 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                       {Math.abs(change).toFixed(2)}%
                     </span>
                   </span>
+                </div>
+                {/* More about the coin, shut until the row is pressed (.detail in globals.css opens
+                    it on `li[data-open]`). Rendered for every row, so opening one is only a style
+                    change. A small chart, then the figures. Text here can be selected; it is not a
+                    handle for the drag. */}
+                <div data-detail className="detail">
+                  <div className="min-h-0 overflow-hidden">
+                    {/* The full width of the card, from under the logo: set in under the name, the
+                        panel left the whole column under the logo empty. */}
+                    <div className="mx-4 border-t border-white/7 pt-3 pb-4 sm:mx-5">
+                      {/* The price over a span of time, drawn by flip-list.tsx when the row opens,
+                          and the spans to choose from (`data-range` names each). It opens on
+                          a day. flip-list.tsx marks the one showing with `aria-pressed`.
+                          The slot keeps its height while a chart loads, and if it fails. */}
+                      <div className="flex justify-end gap-0.5">
+                        {RANGES.map(([file, label]) => (
+                          <button key={file} type="button" data-range={file} className="cursor-pointer rounded-md px-1.5 py-1 font-sans text-[11px] leading-none text-white/35 hover:text-white/70 aria-pressed:bg-white/8 aria-pressed:text-white/90">
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <div data-spark data-id={c.id} className="spark mt-1 h-16" />
+                      {/* Two voices only: a dim word, and the figure near white. The row above has
+                          greys enough; six more grey figures made the open card a grey slab. */}
+                      <dl className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-3 tabular-nums sm:grid-cols-3">
+                        {stats.map(([label, value]) => (
+                          <div key={label}>
+                            <dt className="font-sans text-[11px] leading-none text-white/30">{label}</dt>
+                            <dd className="mt-1.5 font-sans text-[13px] leading-none text-white/85">{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  </div>
                 </div>
               </GlassCard>
               {/* The lit edge, over the glass (see .rim): the kit's own line is the same weight all

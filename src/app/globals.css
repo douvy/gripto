@@ -80,6 +80,41 @@ li[data-flip-drag] {
   z-index: 20;
   cursor: grabbing;
 }
+/* A row's extra figures (coin-list.tsx), shut until the row is pressed (flip-list.tsx puts
+   `data-open` on the `li`). The height is a grid row going from 0 to its content's own height,
+   which CSS can animate; the content is clipped by the box inside. Hidden as well as shut, so
+   a shut panel is not read out or found by a search of the page: on the way shut, that waits
+   for the height. Its text can be selected and it is not a handle for the drag, so it has the
+   ordinary cursor. `data-snap`: shut at once, when a drag begins. */
+.detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  cursor: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 280ms;
+}
+/* The chart's slot in the panel: flip-list.tsx draws an <svg> into it at its size in px. */
+.spark svg {
+  display: block;
+  overflow: visible;
+}
+li[data-open] .detail {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-delay: 0s;
+}
+ol[data-snap] .detail {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .detail {
+    transition: none;
+  }
+}
 /* The held card's own rank is hidden: the rank of the row it is over shows in its place. */
 li[data-flip-drag] [data-rank] {
   opacity: 0;

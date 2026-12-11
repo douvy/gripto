@@ -20,6 +20,12 @@ export function cap(v: number): string {
   return v.toLocaleString('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 })
 }
 
+/** A count of coins, compact: 20.12M. Thousands and below are written out: 1,900. */
+export function amount(v: number): string {
+  if (v < 100_000) return Math.round(v).toLocaleString('en-US')
+  return v.toLocaleString('en-US', { notation: 'compact', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
 // CoinMarketCap's name, where it is not what people call the coin.
 const NAMES: Record<string, string> = {
   'UNUS SED LEO': 'LEO',

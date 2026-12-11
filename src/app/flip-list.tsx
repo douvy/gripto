@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 
+import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
 import { price } from '@/lib/format'
 
@@ -28,6 +29,103 @@ const TILT = 0.0011
 const MAX_TILT = 1.3
 // Past the first or last row the card follows at a quarter of the pointer's travel.
 const RUBBER = 0.25
+
+// The small chart in an open row. CoinMarketCap publishes each coin's sparkline as an SVG file
+// of short straight lines (the same host family as the logos; any origin may read it; 2781 is
+// its id for the dollar). Only the points are taken from it: the chart is drawn here, so its
+// colour, its fade and the coin on its tip are the page's own. The address is not part of
+// their API and could change: then the slot stays empty.
+const SPARK = 'https://s3.coinmarketcap.com/generated/sparklines/web'
+const SPARK_H = 64
+const SPARK_PAD = 7 // room for the coin at the ends, and above and below
+const sparks = new Map<string, Promise<[number, number][]>>()
+// The span every chart opens on: a day, until a chip is pressed. Then that one, for every row
+// opened after, until the page is left.
+let range = '1d'
+
+/** A coin's price over the past year from this site's own route, as points like the files'. */
+const yearPoints = (id: string): Promise<[number, number][]> =>
+  fetch(`/api/history/${id}`)
+    .then((r) => (r.ok ? (r.json() as Promise<[number, number][]>) : Promise.reject(new Error(String(r.status)))))
+    .then((rows) => {
+      if (rows.length < 2) throw new Error('no points')
+      return rows.map(([ms, usd]): [number, number] => [ms, -usd]) // y runs downward, as in the files
+    })
+
+/** The points of a coin's chart for a span, y running downward. Kept for the page's life. */
+function sparkPoints(file: string, id: string): Promise<[number, number][]> {
+  const key = `${file}/${id}`
+  let got = sparks.get(key)
+  if (!got && file === '1y') got = yearPoints(id)
+  if (!got) {
+    got = fetch(`${SPARK}/${file}/2781/${id}.svg`)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then((svg) => {
+        const pts: [number, number][] = []
+        for (const [line] of svg.matchAll(/<line\b[^>]*>/g)) {
+          const at = (name: string) => Number(line.match(new RegExp(`\\b${name}="([^"]+)"`))?.[1])
+          if (!pts.length) pts.push([at('x1'), at('y1')])
+          pts.push([at('x2'), at('y2')])
+        }
+        if (pts.length < 2 || pts.some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y))) throw new Error('no points')
+        return pts
+      })
+    sparks.set(key, got)
+    got.catch(() => sparks.delete(key)) // a failure is not kept: the next opening tries again
+  }
+  return got
+}
+
+/**
+ * Draw the chart into its slot, at the slot's own size in px (so nothing is stretched), and
+ * play it in: the line runs left to right over 750ms with a gold coin riding its tip, the way
+ * the logo carries one. Green if the period ended higher than it began, red if lower, fading
+ * out towards the past. `still`: no motion, the finished chart at once.
+ */
+function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean) {
+  const w = box.clientWidth
+  if (!w) return
+  const xs = pts.map((p) => p[0])
+  const ys = pts.map((p) => p[1])
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const px = (x: number) => SPARK_PAD + ((x - x0) / (x1 - x0 || 1)) * (w - 2 * SPARK_PAD)
+  const py = (y: number) => SPARK_PAD + ((y - y0) / (y1 - y0 || 1)) * (SPARK_H - 2 * SPARK_PAD)
+  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join('')
+  // The file's y runs downward, like the screen's: a smaller y at the end is a higher price.
+  const colour = pts[pts.length - 1][1] <= pts[0][1] ? '#62d67e' : '#f07b7a'
+  const id = `spark-${box.dataset.id}`
+  box.innerHTML = `<svg viewBox="0 0 ${w} ${SPARK_H}" width="${w}" height="${SPARK_H}" aria-hidden="true">
+    <defs>
+      <linearGradient id="${id}-l" gradientUnits="userSpaceOnUse" x1="0" x2="${w}" y1="0" y2="0"><stop offset="0" stop-color="${colour}" stop-opacity="0.2"/><stop offset="1" stop-color="${colour}"/></linearGradient>
+      <linearGradient id="${id}-a" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${SPARK_H}"><stop offset="0" stop-color="${colour}" stop-opacity="0.16"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></linearGradient>
+    </defs>
+    <path data-area d="${d}L${px(x1).toFixed(1)} ${SPARK_H}L${px(x0).toFixed(1)} ${SPARK_H}Z" fill="url(#${id}-a)"/>
+    <path data-line d="${d}" fill="none" stroke="url(#${id}-l)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <g data-coin><circle r="7.5" fill="#f1d894" opacity="0.14"/><circle r="3.4" fill="#f1d894" stroke="#d2a24c" stroke-width="1.2"/></g>
+  </svg>`
+  const line = box.querySelector<SVGPathElement>('[data-line]')
+  const area = box.querySelector<SVGPathElement>('[data-area]')
+  const coin = box.querySelector<SVGGElement>('[data-coin]')
+  if (!line || !area || !coin) return
+  const len = line.getTotalLength()
+  const set = (t: number) => {
+    line.style.strokeDasharray = `${len}`
+    line.style.strokeDashoffset = `${len * (1 - t)}`
+    area.style.opacity = `${t * t}`
+    const at = line.getPointAtLength(len * t)
+    coin.setAttribute('transform', `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`)
+  }
+  if (still) return set(1)
+  const start = performance.now()
+  const step = (now: number) => {
+    if (!line.isConnected) return // drawn again, or the row is gone
+    const t = Math.min(1, (now - start) / 750)
+    set(1 - (1 - t) ** 3) // fast, then easing in to the end
+    if (t < 1) requestAnimationFrame(step)
+  }
+  set(0)
+  requestAnimationFrame(step)
+}
 
 type Drag = {
   li: HTMLLIElement
@@ -63,6 +161,13 @@ type Drag = {
  * row's DOM directly (transform, price text), so a drag never re-renders React and the glass.
  * Hooks in the markup: `li[data-i]`, `[data-flip-price]`, `[data-flip-note]`.
  * Mouse and pen only: on touch a vertical drag is the page scroll.
+ *
+ * And press-to-open: a press that does not move (a click, a tap, Enter or Space on the row)
+ * opens that row's extra figures, and shuts whichever row was open. Also done on the DOM:
+ * `data-open` on the `li`, which the stylesheet turns into the panel's height (.detail).
+ * Hooks: `[data-row]` (the part that is pressed), `[data-detail]` (the panel; presses in it
+ * do not open or shut it, so its text can be selected), `[data-spark]` (the slot for the
+ * panel's chart, which names its coin), `[data-range]` (the chips that pick the chart's span).
  */
 export function FlipList({ coins, children }: { coins: FlipCoin[]; children: ReactNode }) {
   const ref = useRef<HTMLOListElement>(null)
@@ -73,6 +178,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
 
     let press: { li: HTMLLIElement; i: number; x: number; y: number } | null = null
     let drag: Drag | null = null
+    // The click that ends a drag lands on the row: it must not open it.
+    let dragged = false
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 
     const rows = () => Array.from(ol.querySelectorAll<HTMLLIElement>('li[data-i]'))
@@ -82,6 +189,41 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     // holds the glass: a scroll event on the list is that signal. Without it a row the held
     // card passed over keeps a ghost of it in its glass.
     const retake = () => ol.dispatchEvent(new Event('scroll'))
+
+    // Open `li`'s panel and shut the one that was open; `null`, or the open row itself, only shuts.
+    // The cards under it slide as it grows, and the glass on each is told nothing of a move
+    // that CSS makes: `followGlass` measures them every frame until they are at rest, and the
+    // pictures behind them are taken again once the 280ms is over.
+    // Fetch (once) and draw an open row's chart for the span in `range`, and mark that span's
+    // chip. Drawn only if, when the points arrive, the row is still open and still wants them.
+    const spark = (li: HTMLLIElement) => {
+      const box = li.querySelector<HTMLElement>('[data-spark]')
+      const id = box?.dataset.id
+      if (!box || !id) return
+      const file = range
+      box.dataset.want = file
+      for (const chip of li.querySelectorAll('[data-range]')) chip.setAttribute('aria-pressed', String(chip.getAttribute('data-range') === file))
+      sparkPoints(file, id).then(
+        (pts) => li.hasAttribute('data-open') && box.dataset.want === file && drawSpark(box, pts, still),
+        () => box.dataset.want === file && box.replaceChildren(),
+      )
+    }
+
+    const open = (li: HTMLLIElement | null) => {
+      const was = ol.querySelector<HTMLLIElement>('li[data-open]')
+      if (was) {
+        was.removeAttribute('data-open')
+        was.querySelector('[data-row]')?.setAttribute('aria-expanded', 'false')
+      }
+      if (li && li !== was) {
+        li.setAttribute('data-open', '')
+        li.querySelector('[data-row]')?.setAttribute('aria-expanded', 'true')
+        spark(li)
+      }
+      if (!was && !li) return
+      followGlass(ol)
+      setTimeout(retake, 320)
+    }
 
     const finish = (d: Drag) => {
       drag = null
@@ -145,6 +287,13 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     }
 
     const begin = (p: NonNullable<typeof press>) => {
+      // An open row is shut first, at once (`data-snap` switches the panel's transition off):
+      // the rows are measured on the next line, and must be where they will stay.
+      if (ol.querySelector('li[data-open]')) {
+        ol.setAttribute('data-snap', '')
+        open(null)
+        requestAnimationFrame(() => ol.removeAttribute('data-snap'))
+      }
       const all = rows()
       const priceEl = p.li.querySelector<HTMLElement>('[data-flip-price]')
       const noteEl = p.li.querySelector<HTMLElement>('[data-flip-note]')
@@ -195,6 +344,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       document.documentElement.removeAttribute('data-flipping')
       // The coin on the logo's head hops: it felt the drop.
       playCapy('land')
+      dragged = true
+      setTimeout(() => (dragged = false), 0)
       if (still) {
         d.y = d.vy = d.vs = 0
         d.s = 1
@@ -205,7 +356,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0 || e.pointerType === 'touch' || drag) return
       const li = (e.target as Element).closest<HTMLLIElement>('li[data-i]')
-      if (!li) return
+      if (!li || (e.target as Element).closest('[data-detail]')) return
       press = { li, i: Number(li.dataset.i), x: e.clientX, y: e.clientY }
     }
 
@@ -241,10 +392,34 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       release()
     }
 
+    const onClick = (e: MouseEvent) => {
+      if (dragged) return
+      const target = e.target as Element
+      const row = target.closest('[data-row]')
+      if (row) return open(row.closest<HTMLLIElement>('li[data-i]'))
+      // A chip in the panel: another span for the chart.
+      const chip = target.closest<HTMLElement>('[data-range]')
+      const li = chip?.closest<HTMLLIElement>('li[data-i]')
+      if (!chip?.dataset.range || !li) return
+      range = chip.dataset.range
+      spark(li)
+    }
+
+    // The row is a button to the keyboard too.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return
+      const row = (e.target as Element).closest('[data-row]')
+      if (!row) return
+      e.preventDefault() // Space would scroll the page
+      open(row.closest<HTMLLIElement>('li[data-i]'))
+    }
+
     // The coin's image starts a native drag of its URL on mouse move: not here.
     const onDragStart = (e: DragEvent) => e.preventDefault()
 
     ol.addEventListener('pointerdown', onDown)
+    ol.addEventListener('click', onClick)
+    ol.addEventListener('keydown', onKey)
     ol.addEventListener('dragstart', onDragStart)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
@@ -255,6 +430,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         finish(drag)
       }
       ol.removeEventListener('pointerdown', onDown)
+      ol.removeEventListener('click', onClick)
+      ol.removeEventListener('keydown', onKey)
       ol.removeEventListener('dragstart', onDragStart)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)

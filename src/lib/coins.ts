@@ -1,6 +1,6 @@
 import { cacheLife } from 'next/cache'
 
-import { fetchGlobal, fetchListings, type Global } from './cmc'
+import { fetchGlobal, fetchListings, fetchYear, type Global } from './cmc'
 import { topCaps, type RankedCoin } from './filter'
 
 export const MAX = 100
@@ -34,4 +34,16 @@ export async function getGlobal(): Promise<Global> {
   'use cache: remote'
   cacheLife({ stale: 900, revalidate: 900, expire: 3600 })
   return fetchGlobal()
+}
+
+/**
+ * One coin's price over the past year, weekly, cached for 3 days: a credit per coin each time.
+ * Fetched only when someone picks 1y on that coin's chart, so at worst (every coin's year
+ * asked for, all the time) 100 credits per 3 days, about 1,000 a month on top of the 11,900.
+ * A year of weekly points does not change in 3 days; the route adds the price now.
+ */
+export async function getYear(id: number): Promise<[number, number][]> {
+  'use cache: remote'
+  cacheLife({ stale: 259200, revalidate: 259200, expire: 604800 })
+  return fetchYear(id)
 }

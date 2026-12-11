@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { cap, displayName, price } from './format.ts'
+import { amount, cap, displayName, price } from './format.ts'
 
 test('prices of a dollar and up keep cents', () => {
   assert.equal(price(46711.17), '$46,711.17')
@@ -30,6 +30,13 @@ test('caps keep two decimals when they end in zero', () => {
   assert.equal(cap(34_200_000_000), '$34.20B')
   assert.equal(cap(160_000_000), '$160.00M')
   assert.equal(cap(1_000_000_000_000), '$1.00T')
+})
+
+test('amounts are compact from a hundred thousand up', () => {
+  assert.equal(amount(20_119_925), '20.12M')
+  assert.equal(amount(21_000_000), '21.00M')
+  assert.equal(amount(420_690_000_000_000), '420.69T')
+  assert.equal(amount(1_900.4), '1,900')
 })
 
 test('display names shorten the long official ones', () => {
