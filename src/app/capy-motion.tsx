@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 
 // The capy's set pieces (globals.css, "The capy"). Each is a set of CSS animations keyed on
 // `data-capy` on the logo's <svg>:
@@ -41,30 +41,48 @@ export function CapyToss() {
   return null
 }
 
+// The coin on the capy's head. Gold, unless a coin has a claim on it: the row that is open
+// (flip-list.tsx), or else the coin search found, shown above the list (CapyCoin). Then it is
+// that coin's logo, laid over the gold one. When it changes the capy tosses the coin it has
+// and catches the new one.
+let found: number | null = null
+let opened: number | null = null
+let held: number | null | undefined // what the coin is now; undefined before the first
+let swap: ReturnType<typeof setTimeout> | undefined
+
+function hold() {
+  const id = opened ?? found
+  if (id === held) return
+  const first = held === undefined
+  held = id
+  const logo = document.querySelector<SVGImageElement>('[data-capy-logo]')
+  if (!logo) return
+  const set = () => {
+    if (id) logo.setAttribute('href', `https://s2.coinmarketcap.com/static/img/coins/64x64/${id}.png`)
+    logo.style.display = id ? '' : 'none'
+  }
+  clearTimeout(swap)
+  // On page load there is no toss: the right coin drops.
+  if (first) return set()
+  playCapy('toss')
+  // Swapped 302ms into the toss, when the turning coin is edge-on (42% of capy-toss).
+  swap = setTimeout(set, 302)
+}
+
+/** A row was opened (its coin's CoinMarketCap id), or the open one was shut (null). */
+export function capyHolds(id: number | null) {
+  opened = id
+  hold()
+}
+
 /**
- * The coin on the capy's head is the coin search found, while one is shown above the list
- * (`id`: CoinMarketCap's, or null for none): its logo in place of the gold coin. Rendered
- * with the list, which knows. When the coin changes the capy tosses the one it has and
- * catches the new one; on page load there is no toss, the right coin drops.
+ * Tells the capy which coin search found (`id`: CoinMarketCap's, or null for none). Rendered
+ * with the list, which knows.
  */
 export function CapyCoin({ id }: { id: number | null }) {
-  // The coin last shown; undefined before the first. (Not a "have I run" flag: in development
-  // React runs an effect twice on mount, and the second run would toss on page load.)
-  const shown = useRef<number | null | undefined>(undefined)
   useEffect(() => {
-    const logo = document.querySelector<SVGImageElement>('[data-capy-logo]')
-    if (!logo || shown.current === id) return
-    const set = () => {
-      if (id) logo.setAttribute('href', `https://s2.coinmarketcap.com/static/img/coins/64x64/${id}.png`)
-      logo.style.display = id ? '' : 'none'
-    }
-    const first = shown.current === undefined
-    shown.current = id
-    if (first) return set()
-    playCapy('toss')
-    // Swapped 302ms into the toss, when the turning coin is edge-on (42% of capy-toss).
-    const swap = setTimeout(set, 302)
-    return () => clearTimeout(swap)
+    found = id
+    hold()
   }, [id])
   return null
 }

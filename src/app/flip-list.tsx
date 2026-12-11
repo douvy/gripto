@@ -7,7 +7,7 @@ import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
 import { price } from '@/lib/format'
 
-import { playCapy } from './capy-motion'
+import { capyHolds, playCapy } from './capy-motion'
 
 export type FlipCoin = {
   symbol: string
@@ -308,6 +308,9 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         spark(li)
       }
       if (!was && !li) return
+      // The coin on the logo's head becomes the open row's coin, and goes back when it shuts.
+      const now = ol.querySelector<HTMLLIElement>('li[data-open]')
+      capyHolds(now ? Number(now.dataset.id) : null)
       followGlass(ol)
       setTimeout(retake, 320)
     }
