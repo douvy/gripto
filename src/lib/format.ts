@@ -38,6 +38,9 @@ export function amount(v: number): string {
 // CoinMarketCap's name, where it is not what people call the coin.
 const NAMES: Record<string, string> = {
   'UNUS SED LEO': 'LEO',
+  // The ticker is beside it on the card. Search still finds it by typing usdt (the symbol).
+  'Tether USDt': 'Tether',
+  'Ethena USDe': 'Ethena',
 }
 
 /**

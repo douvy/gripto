@@ -41,6 +41,8 @@ test('amounts are compact from a hundred thousand up', () => {
 
 test('display names shorten the long official ones', () => {
   assert.equal(displayName('UNUS SED LEO'), 'LEO')
+  assert.equal(displayName('Tether USDt'), 'Tether')
+  assert.equal(displayName('Ethena USDe'), 'Ethena')
   assert.equal(displayName('Bitcoin'), 'Bitcoin')
   // CoinMarketCap's notes in brackets after a name are dropped
   assert.equal(displayName('Gram (prev. Toncoin)'), 'Gram')
