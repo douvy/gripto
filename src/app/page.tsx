@@ -29,7 +29,8 @@ export default function Page({ searchParams }: PageProps<'/'>) {
           {/* Logo, then the total market cap once it has loaded (nothing holds its place: the
               chips are pinned to the right either way). */}
           <div className="flex min-w-0 items-center gap-2.5">
-            <Capy className="size-[34px] shrink-0" />
+            {/* 38px drawn in 34px of room (-my): bigger, and the header no taller. */}
+            <Capy className="-my-0.5 size-[38px] shrink-0" />
             <CapyToss />
             <Refresh />
             <Suspense>
