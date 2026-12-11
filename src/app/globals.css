@@ -23,7 +23,7 @@ body {
    near-black page. Same corners as the card. */
 .glow {
   background:
-    radial-gradient(42% 125% at 55% 112%, rgb(22 34 112 / 0.66) 0%, rgb(18 26 82 / 0.44) 36%, rgb(20 21 29 / 0) 100%),
+    radial-gradient(42% 125% at 55% 112%, rgb(22 34 112 / 0.46) 0%, rgb(18 26 82 / 0.3) 36%, rgb(20 21 29 / 0) 100%),
     #14151d;
   box-shadow: 0 0 36px rgb(26 44 160 / 0.07);
 }
