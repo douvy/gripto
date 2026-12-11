@@ -13,7 +13,7 @@ export async function GET() {
       id: c.id,
       name: listedName(c.name),
       symbol: c.symbol,
-      rank: c.rank,
+      rank: c.cmc_rank,
       price: c.quote.USD.price,
       change: c.quote.USD.percent_change_24h,
     }))

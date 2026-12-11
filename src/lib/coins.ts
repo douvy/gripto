@@ -1,51 +1,49 @@
 import { cacheLife } from 'next/cache'
 
-import { fetchGlobal, fetchListings, fetchYear, type Global } from './cmc'
-import { topCaps, type RankedCoin } from './filter'
+import { fetchGlobal, fetchListings, fetchYear, type Coin, type Global } from './cmc'
 
 const MAX = 100
 
 /**
- * The filtered top 100 (`coins`), and the coins after them in the same response (`rest`, about
- * 70, ranked on from 101: they are only found by search). Cached for 5 minutes: at most ~288
+ * CoinMarketCap's top 100 as it lists them, stablecoins and all (`coins`), and the next hundred
+ * from the same response (`rest`: they are only found by search). Cached for 5 minutes: at most ~288
  * CMC credits a day.
  *
  * `remote`, not plain `use cache`: the page reads `searchParams`, so this runs per request, and
  * the plain directive keeps entries in each server instance's own memory. On serverless every
  * cold start and every extra instance would make its own CMC call. The remote cache is shared.
  */
-export async function getTopCaps(): Promise<{ coins: RankedCoin[]; rest: RankedCoin[]; fetchedAt: string }> {
+export async function getTopCaps(): Promise<{ coins: Coin[]; rest: Coin[]; fetchedAt: string }> {
   'use cache: remote'
   cacheLife({ stale: 300, revalidate: 300, expire: 3600 })
-  // 200 unfiltered is the most one credit buys, and leaves well over 100 after the filter
-  // (15 of the top 100 are dropped today).
-  const all = topCaps(await fetchListings(200), 200)
+  // 200 is the most one credit buys.
+  const all = await fetchListings(200)
   return { coins: all.slice(0, MAX), rest: all.slice(MAX), fetchedAt: new Date().toISOString() }
 }
 
 /**
- * CoinMarketCap's ranks 201 to 500, filtered: the far end of what search can find. 2 credits,
+ * CoinMarketCap's ranks 201 to 500: the far end of what search can find. 2 credits,
  * cached for 2 hours: 24 a day, about 750 a month. So these prices can be 2 hours old.
  * Fetched only when someone searches or opens a coin from here.
  */
-async function getTail(): Promise<RankedCoin[]> {
+async function getTail(): Promise<Coin[]> {
   'use cache: remote'
   cacheLife({ stale: 7200, revalidate: 7200, expire: 14400 })
-  return topCaps(await fetchListings(300, 201), 300)
+  return fetchListings(300, 201)
 }
 
 /**
- * Every coin search can find (about 460), ranked from 1: the top 100, the rest of that
+ * Every coin search can find (500), in order of market cap: the top 100, the rest of that
  * response, then the tail. If the tail cannot be fetched, search covers what the list call brought.
  */
-export async function getAllCoins(): Promise<RankedCoin[]> {
+export async function getAllCoins(): Promise<Coin[]> {
   const top = await getTopCaps()
   const known = [...top.coins, ...top.rest]
-  const tail = await getTail().catch((): RankedCoin[] => [])
+  const tail = await getTail().catch((): Coin[] => [])
   // The two responses are minutes apart: a coin that crossed rank 200 between them is in both.
   const seen = new Set(known.map((c) => c.id))
   const extra = tail.filter((c) => !seen.has(c.id))
-  return [...known, ...extra.map((c, i) => ({ ...c, rank: known.length + i + 1 }))]
+  return [...known, ...extra]
 }
 
 /**

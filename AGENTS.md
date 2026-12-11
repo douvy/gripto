@@ -6,7 +6,7 @@
 - **Test:** `pnpm test` (node's test runner, `src/lib/*.test.ts`)
 - **Lint:** `pnpm lint`
 - **Typecheck:** `pnpm exec tsc --noEmit`
-- **The filtered list in the terminal:** `pnpm top`
+- **The list in the terminal:** `pnpm top`
 
 ## Directory Structure
 

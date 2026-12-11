@@ -227,7 +227,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                 style={arrive}
                 className="arrive-rank absolute top-2 left-4 z-10 font-mono text-[10px] leading-none font-medium text-white/50 tabular-nums transition-colors duration-200 sm:top-10 sm:right-full sm:left-auto sm:z-auto sm:mr-3 sm:-translate-y-1/2 sm:font-serif sm:text-[13px] sm:text-white/60 sm:group-hover:text-white/95"
               >
-                {c.rank}
+                {c.cmc_rank}
               </span>
               {/* The lip: the same shape 4px taller, behind the card, so a thicker edge shows along
                   the bottom like the side of a key cap. */}

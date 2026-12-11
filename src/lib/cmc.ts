@@ -44,7 +44,7 @@ async function get<T>(path: string, init?: RequestInit): Promise<T> {
   return body.data
 }
 
-/** `limit` coins by market cap from rank `start` (1 = the largest), unfiltered. 1 credit per 200 coins. */
+/** `limit` coins by market cap from rank `start` (1 = the largest). 1 credit per 200 coins. */
 export function fetchListings(limit = 200, start = 1, init?: RequestInit): Promise<Coin[]> {
   return get<Coin[]>(`/v1/cryptocurrency/listings/latest?start=${start}&limit=${limit}&convert=USD`, init)
 }

@@ -14,7 +14,7 @@
 
 ## about
 
-the top 100 coins by market cap, without stablecoins or tokenized gold.
+the top 100 coins by market cap.
 search reaches rank 500.
 
 - open a card for its chart and supply figures
@@ -29,13 +29,12 @@ no accounts, no ads. data from CoinMarketCap, refreshed every 5 minutes.
 pnpm install
 echo 'CMC_API_KEY=your-key' > .env.local
 pnpm dev        # the page, http://localhost:3000
-pnpm top        # the filtered list in the terminal, plus what was dropped and why
+pnpm top        # the list in the terminal
 pnpm test
 ```
 
 ## layout
 
-- `src/lib/filter.ts` — which coins are dropped (CMC tags, then a symbol list)
 - `src/lib/cmc.ts` — CoinMarketCap client, server-side only
 - `src/lib/coins.ts` — the cached top 100, the coins search reaches beyond it (to rank 500), market total and per-coin year of prices
 - `src/lib/search.ts` — how typed text is matched to coins
