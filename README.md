@@ -3,29 +3,27 @@
   <br>gripto
 </h1>
 <p align="center">
-  Crypto prices with zero bloat.
+  crypto prices with zero bloat.
   <br>
   <a href="https://gripto.io">gripto.io</a>
   ·
-  <a href="#run">Run</a>
+  <a href="#run">run</a>
   ·
-  <a href="#layout">Layout</a>
+  <a href="#layout">layout</a>
 </p>
 
-## About
+## about
 
-gripto lists the top 100 coins by market cap, without stablecoins or
-tokenized gold. Search reaches on to rank 500.
+the top 100 coins by market cap, without stablecoins or tokenized gold.
+search reaches rank 500.
 
-- Open a card for its price chart (24h, 1w, 1m, 1y) and supply figures.
-- Drag one coin onto another to see its price at that coin's market cap.
-- Hide a coin with the x beside its card. Hidden coins are kept in that
-  browser only, and are put back from the row above the list.
+- open a card for its chart and supply figures
+- drag one coin onto another to see its price at that market cap
+- hide the coins you don't want to see
 
-No accounts and no ads. Data is from the CoinMarketCap API, cached for 5
-minutes; an open page refreshes on the same interval.
+no accounts, no ads. data from CoinMarketCap, refreshed every 5 minutes.
 
-## Run
+## run
 
 ```sh
 pnpm install
@@ -35,7 +33,7 @@ pnpm top        # the filtered list in the terminal, plus what was dropped and w
 pnpm test
 ```
 
-## Layout
+## layout
 
 - `src/lib/filter.ts` — which coins are dropped (CMC tags, then a symbol list)
 - `src/lib/cmc.ts` — CoinMarketCap client, server-side only
@@ -46,6 +44,6 @@ pnpm test
 - `src/app/flip-list.tsx` — everything a card does in the browser: opening, the chart, drag to compare, hiding
 - `src/components/liquid-glass/` — vendored from liquidglass.onemorethink.dev (MIT), copied verbatim
 
-## License
+## license
 
-MIT. See [LICENSE](LICENSE).
+MIT. see [LICENSE](LICENSE).
