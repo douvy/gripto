@@ -43,7 +43,7 @@ function Arrow({ up }: { up: boolean }) {
 }
 
 /** The 1h / 24h / 7d chips. Small and quiet: only the current one has a fill and an edge, with a
- *  thicker bottom edge (a lip, like a key cap). The ticker labels have the same lip. */
+ *  thicker bottom edge (a lip, like a key cap). */
 export async function PeriodChips({ period }: { period: Promise<Period> }) {
   const current = await period
   return (
@@ -224,25 +224,28 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                     className="size-10 shrink-0 rounded-full brightness-90 saturate-[0.8] outline-1 -outline-offset-1 outline-[#15171c] transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[17px] leading-snug font-bold tracking-[-0.01em]">{displayName(c.name)}</span>
-                    {/* Second line: ticker, then cap. The ticker is left out when the name is the
-                        ticker (BNB, XRP). On a phone the rank leads the line; there is no gutter.
-                        A flex row, so the boxed label, the figure and the word share one centre
-                        line: as inline text their different fonts and sizes sat at different heights.
-                        Fixed height, the label's own: without it rows with a label were 3px taller
-                        than rows without one (BNB, XRP). */}
-                    <span className="mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
-                      <span className="sm:hidden">#{c.rank} ·</span>
-                      {/* The ticker, as a small boxed label (square-ish corners, not a pill). */}
+                    {/* First line: the name, and after it the ticker as a tag: mono capitals in a
+                        hairline box a shade darker than the card, the way an editor sets a key
+                        beside a command. No lip and no fill of its own, so it does not look like
+                        the period chips, which are pressed. It is part of what the coin is called,
+                        not of the money under it. Left out when the name is the ticker (BNB, XRP).
+                        A long name is cut short; the tag is always whole. As tall as the name's
+                        capitals and level with them: its top at their top (5px down the line), its
+                        bottom on the baseline. */}
+                    <span className="flex items-start gap-2 leading-snug">
+                      <span className="truncate text-[17px] font-bold tracking-[-0.01em]">{displayName(c.name)}</span>
                       {c.symbol.toUpperCase() !== displayName(c.name).toUpperCase() && (
-                        <span className="rounded-[5px] border border-b-2 border-white/12 bg-white/4 px-1.5 font-serif text-[11px] leading-[17px] font-medium tracking-wide text-[#9a9da8]">
+                        <span className="mt-[5px] shrink-0 rounded-[4px] border border-white/9 bg-black/25 px-1 font-mono text-[9.5px] leading-[11px] font-medium tracking-[0.08em] text-white/45">
                           {c.symbol}
                         </span>
                       )}
-                      {/* A notch brighter than the ticker, so the caps read straight down the list
-                          whether or not a row has a ticker in front. */}
-                      {/* The figure and the word "cap" sit on a shared baseline, like one phrase; only
-                          the boxed label is centred. Centring the small word made it float high. */}
+                    </span>
+                    {/* Second line: the cap alone, so it starts at the same place on every row.
+                        On a phone the rank leads the line; there is no gutter. Fixed height, so
+                        every row is as tall as when this line held a boxed label. */}
+                    <span className="mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
+                      <span className="sm:hidden">#{c.rank} ·</span>
+                      {/* The figure and the word "cap" sit on a shared baseline, like one phrase. */}
                       <span className="flex items-baseline gap-1.5">
                         <span className="font-sans text-[13px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
                         {/* No room for the word on a phone; the rank in front says what the line is. */}
