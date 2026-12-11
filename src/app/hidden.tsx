@@ -93,15 +93,16 @@ export function HiddenShelf() {
     setHidden([])
   }
   return (
-    // Pulled in (-mt, -mb): the logos are 22px in a 30px row, so the gaps as seen are 20px
-    // under the header and 16px over the list, which the row belongs to.
+    // Pulled in (-mt, -mb): the logos are 18px in a 30px row, so the gaps as seen are 22px
+    // under the header and 18px over the list, which the row belongs to.
     // Always in the page, and shown by the rule that hides the cards (hiddenCss): the room
     // for it is there before paint, and before this has the coins to draw.
     <div className={`${HIDDEN_SHELF} -mt-2 -mb-3 hidden min-h-[30px] items-center gap-3 px-1`}>
       <span className="shrink-0 font-mono text-[10px] tracking-[0.08em] text-white/40 uppercase">Hidden</span>
       {/* A stack: each coin half over the one before, ringed in the page's own colour so their
-          edges stay apart. On a phone, where nothing hovers to bring one up, they are smaller,
-          grey and faint: hidden coins are not for looking at. One line however many there are: it scrolls sideways when full.
+          edges stay apart. Small, grey and faint: hidden coins are not for looking at, and
+          in colour the row was louder than the list. The one under the pointer gets its
+          colour back. One line however many there are: it scrolls sideways when full.
           The padding is room for the ring and for a hovered coin to rise into. */}
       <ul className="flex min-w-0 flex-1 items-center overflow-x-auto py-1.5 pl-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {hidden.map((id) => {
@@ -114,9 +115,9 @@ export function HiddenShelf() {
                 onClick={() => putBack(id)}
                 title={name ? `Show ${name}` : 'Show'}
                 aria-label={name ? `Show ${name}` : 'Show hidden coin'}
-                className="block cursor-pointer rounded-full bg-[#07080c] ring-2 ring-[#07080c] transition-transform duration-150 hover:-translate-y-0.5 [&>img]:opacity-70 [&>img]:saturate-[0.7] max-sm:[&>img]:opacity-35 max-sm:[&>img]:grayscale [&>img]:transition-[opacity,filter] [&>img]:duration-150 hover:[&>img]:opacity-100 hover:[&>img]:saturate-100"
+                className="block cursor-pointer rounded-full bg-[#07080c] ring-2 ring-[#07080c] transition-transform duration-150 hover:-translate-y-0.5 [&>img]:opacity-35 [&>img]:grayscale [&>img]:transition-[opacity,filter] [&>img]:duration-150 hover:[&>img]:opacity-100 hover:[&>img]:grayscale-0"
               >
-                <Image src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${id}.png`} alt="" width={22} height={22} unoptimized className="size-[18px] rounded-full sm:size-[22px]" />
+                <Image src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${id}.png`} alt="" width={18} height={18} unoptimized className="size-[18px] rounded-full" />
               </button>
             </li>
           )
