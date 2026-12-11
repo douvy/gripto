@@ -42,4 +42,12 @@ test('amounts are compact from a hundred thousand up', () => {
 test('display names shorten the long official ones', () => {
   assert.equal(displayName('UNUS SED LEO'), 'LEO')
   assert.equal(displayName('Bitcoin'), 'Bitcoin')
+  // CoinMarketCap's notes in brackets after a name are dropped
+  assert.equal(displayName('Gram (prev. Toncoin)'), 'Gram')
+  assert.equal(displayName('Polygon (prev. MATIC)'), 'Polygon')
+  assert.equal(displayName('BitTorrent [New]'), 'BitTorrent')
+  assert.equal(displayName('Moo Deng (moodengsol.com)'), 'Moo Deng')
+  // unless nothing a reader of English could say would be left
+  assert.equal(displayName('牛来 (Niu Lai)'), '牛来 (Niu Lai)')
+  assert.equal(displayName('(Wrapped)'), '(Wrapped)')
 })
