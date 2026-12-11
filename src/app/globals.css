@@ -10,7 +10,7 @@
 
 html {
   color-scheme: dark;
-  background: #3b57ba;
+  background: #2a3f94;
 }
 
 body {
@@ -26,10 +26,10 @@ body {
   inset: 0;
   z-index: -10;
   background:
-    radial-gradient(55% 50% at 8% 6%, #6a93f2 0%, rgb(106 147 242 / 0.55) 35%, transparent 75%),
-    radial-gradient(50% 42% at 96% 0%, #1b2e7c 0%, transparent 75%),
-    radial-gradient(42% 46% at 4% 90%, #162a72 0%, transparent 75%),
-    radial-gradient(24% 24% at 102% 42%, rgb(79 179 217 / 0.75) 0%, transparent 78%),
-    radial-gradient(40% 46% at 98% 100%, #0f7389 0%, rgb(15 115 137 / 0.55) 40%, transparent 78%),
-    #3b57ba;
+    radial-gradient(55% 50% at 8% 6%, #4f76d6 0%, rgb(79 118 214 / 0.55) 35%, transparent 75%),
+    radial-gradient(50% 42% at 96% 0%, #121f5a 0%, transparent 75%),
+    radial-gradient(42% 46% at 4% 90%, #0f1d54 0%, transparent 75%),
+    radial-gradient(24% 24% at 102% 42%, rgb(52 140 180 / 0.7) 0%, transparent 78%),
+    radial-gradient(40% 46% at 98% 100%, #0b566a 0%, rgb(11 86 106 / 0.55) 40%, transparent 78%),
+    #2a3f94;
 }
