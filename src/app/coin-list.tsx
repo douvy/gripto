@@ -235,7 +235,7 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                     <span className="flex items-start gap-2 leading-snug">
                       <span className="truncate text-[17px] font-bold tracking-[-0.01em]">{displayName(c.name)}</span>
                       {c.symbol.toUpperCase() !== displayName(c.name).toUpperCase() && (
-                        <span className="mt-[5px] shrink-0 rounded-[3px] bg-[#7d95ff]/13 px-[5px] font-mono text-[9.5px] leading-[13px] font-medium tracking-[0.08em] text-[#c5cff5]/85">
+                        <span className="mt-[5px] shrink-0 rounded-[3px] bg-[#232c48] px-[5px] font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#eef1fa]">
                           {c.symbol}
                         </span>
                       )}
