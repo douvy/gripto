@@ -3,14 +3,10 @@ import Link from 'next/link'
 
 import { GlassCard } from '@/components/liquid-glass'
 import { getTopCaps, MAX } from '@/lib/coins'
+import { cap, price } from '@/lib/format'
 
 export const SIZES = [10, 25, MAX]
 export const DEFAULT = 25
-
-const price = (v: number) =>
-  v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: v < 1 ? 4 : undefined })
-const cap = (v: number) =>
-  v.toLocaleString('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 })
 
 // Each coin is its own sheet of glass on a near-black page. Thin tint, so the blue glow
 // behind each row (the `glow` layer below) is what colours it. `light: 1` turns the kit's
@@ -74,7 +70,7 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                   href={`https://coinmarketcap.com/currencies/${c.slug}/`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-4 px-5 py-4 tabular-nums"
+                  className="flex items-center gap-3 px-4 py-4 tabular-nums sm:gap-4 sm:px-5"
                 >
                   <Image
                     src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${c.id}.png`}
@@ -85,13 +81,17 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                     className="size-10 shrink-0 rounded-full"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[17px] leading-snug font-semibold">{c.name}</span>
+                    <span className="block truncate text-[17px] leading-snug font-semibold tracking-[-0.01em]">{c.name}</span>
                     {/* Second line: ticker, then cap. The ticker is left out when the name is the
                         ticker (BNB, XRP). On a phone the rank leads the line; there is no gutter. */}
-                    <span className="block truncate text-[15px] leading-snug text-[#8d909b]">
+                    <span className="block truncate text-[15px] leading-snug text-[#7f828d]">
                       <span className="sm:hidden">#{c.rank} · </span>
                       {c.symbol.toUpperCase() !== c.name.toUpperCase() && <>{c.symbol} · </>}
-                      {cap(q.market_cap)} <span className="text-[11px] tracking-wide text-white/35">cap</span>
+                      {/* A notch brighter than the ticker, so the caps read straight down the list
+                          whether or not a row has a ticker in front. */}
+                      <span className="text-[#b3b6c1]">{cap(q.market_cap)}</span>
+                      {/* No room for the word on a phone; the rank in front says what the line is. */}
+                      <span className="hidden text-[11px] tracking-wide text-white/35 sm:inline"> cap</span>
                     </span>
                   </span>
                   <span className="text-right">

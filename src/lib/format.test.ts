@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { cap, price } from './format.ts'
+
+test('prices of a dollar and up keep cents', () => {
+  assert.equal(price(46711.17), '$46,711.17')
+  assert.equal(price(9.31), '$9.31')
+})
+
+test('prices under a dollar keep four significant digits', () => {
+  assert.equal(price(0.7831), '$0.7831')
+  assert.equal(price(0.04665), '$0.04665')
+  assert.equal(price(0.0001234), '$0.0001234')
+})
+
+test('tiny prices count their zeros', () => {
+  assert.equal(price(0.000003243), '$0.0₅3243')
+  assert.equal(price(0.00003687), '$0.0₄3687')
+  // Rounds up into the next power of ten: one zero fewer, not a five-digit tail.
+  assert.equal(price(0.0000099996), '$0.0₄1000')
+})
+
+test('caps are compact', () => {
+  assert.equal(cap(939_830_000_000), '$939.83B')
+  assert.equal(cap(905_820_000), '$905.82M')
+})
