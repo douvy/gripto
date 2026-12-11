@@ -21,9 +21,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Share links (iMessage, X, Slack) need absolute image URLs. On Vercel the production
+// hostname comes from a system variable; locally it is the dev server.
+const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3001";
+
+const description = "Top 50 coins by market cap, without stablecoins.";
+
+// The preview image itself is app/opengraph-image.png and app/twitter-image.png.
 export const metadata: Metadata = {
+  metadataBase: new URL(site),
   title: "topcaps",
-  description: "Top crypto coins by market cap, without stablecoins.",
+  description,
+  openGraph: { title: "topcaps", description, type: "website", siteName: "topcaps", url: "/" },
+  twitter: { card: "summary_large_image", title: "topcaps", description },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
