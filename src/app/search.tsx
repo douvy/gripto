@@ -174,6 +174,8 @@ export function Search() {
                 aria-controls="search-results"
                 autoComplete="off"
                 autoCorrect="off"
+                autoCapitalize="none"
+                enterKeyHint="search"
                 spellCheck={false}
                 className="w-full shrink-0 border-b border-white/8 bg-transparent px-5 py-4 font-mono text-[16px] leading-none text-white/90 outline-none placeholder:text-white/30"
               />

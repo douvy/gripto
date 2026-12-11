@@ -1,5 +1,5 @@
 import { Analytics } from "@vercel/analytics/next";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist_Mono, IBM_Plex_Serif, Inter } from "next/font/google";
 import { HIDDEN_BOOT } from "@/lib/hidden";
 import "./globals.css";
@@ -31,6 +31,9 @@ const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
 const description = "Crypto prices";
 
 // The preview image itself is app/opengraph-image.png and app/twitter-image.png.
+// The page's own colour for the browser's bars (Safari on a phone tints them with it).
+export const viewport: Viewport = { themeColor: "#07080c", colorScheme: "dark" };
+
 export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: "gripto prices",

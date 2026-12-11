@@ -63,7 +63,8 @@ export async function PeriodChips({ period, found }: { period: Promise<Period>; 
           aria-current={p === current ? 'page' : undefined}
           // Switching the period must not jump the page back to the top.
           scroll={false}
-          className="rounded-md border border-b-[2.5px] border-transparent px-2 py-1 text-white/45 hover:text-white/80 aria-[current]:border-white/12 aria-[current]:bg-white/6 aria-[current]:text-white/90"
+          // On a phone each takes a touch 10px above and below what is drawn (`after:`): 46px tall.
+          className="relative rounded-md border border-b-[2.5px] border-transparent px-2 py-1 text-white/45 after:absolute after:-inset-x-0.5 after:-inset-y-2.5 hover:text-white/80 aria-[current]:border-white/12 aria-[current]:bg-white/6 aria-[current]:text-white/90 sm:after:hidden"
         >
           {p}
         </Link>
@@ -231,13 +232,14 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
               {/* Hide this coin without opening it (flip-list.tsx, `[data-hide]`): a small x that
                   mirrors the rank. In the gutter on the other side where there is one, shown
                   while the row is hovered (.hide-x); on a phone, always there, faint, in the
-                  card's top right corner. The button is 32px for a finger; the x is 9px, a thin line, and dim until pointed at. */}
+                  card's top right corner. The x is 9px, a thin line, and dim until pointed at. On a phone the button is the
+                  strip above the price and no taller (36 by 22px): a touch on the price opens the card. */}
               <button
                 type="button"
                 data-hide
                 data-glass-skip=""
                 aria-label={`Hide ${displayName(c.name)}`}
-                className="hide-x absolute top-0 right-1 z-10 flex size-8 cursor-pointer items-start justify-end pt-2 pr-3 sm:top-10 sm:right-auto sm:left-full sm:z-auto sm:-translate-y-1/2 sm:items-center sm:justify-start sm:p-0 sm:pl-3"
+                className="hide-x absolute top-0 right-1 z-10 flex h-[22px] w-9 cursor-pointer items-start justify-end pt-2 pr-3 sm:size-8 sm:top-10 sm:right-auto sm:left-full sm:z-auto sm:-translate-y-1/2 sm:items-center sm:justify-start sm:p-0 sm:pl-3"
               >
                 <svg viewBox="0 0 8 8" aria-hidden className="size-[9px]" fill="none" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round">
                   <path d="M1.25 1.25l5.5 5.5M6.75 1.25l-5.5 5.5" />
@@ -283,7 +285,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                     <span className="flex items-start gap-2 leading-snug">
                       <span className="truncate text-[17px] font-bold tracking-[-0.01em]">{displayName(c.name)}</span>
                       {c.symbol.toUpperCase() !== displayName(c.name).toUpperCase() && (
-                        <span className="mt-[5px] shrink-0 rounded-[3px] bg-[#232c48] px-[5px] font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#eef1fa]">
+                        <span className="mt-[5px] shrink-0 rounded-[3px] bg-[#232c48] px-[5px] max-[359px]:hidden font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#eef1fa]">
                           {c.symbol}
                         </span>
                       )}
@@ -339,7 +341,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           <span data-from className="font-sans text-[13px] text-white/85 tabular-nums" />
                         </span>
                         {RANGES.map(([file, label]) => (
-                          <button key={file} type="button" data-range={file} className="relative cursor-pointer rounded-md px-3 py-2 font-mono text-[13px] leading-none text-white/45 after:absolute after:inset-x-0 after:-inset-y-2 hover:text-white/70 aria-pressed:bg-white/8 aria-pressed:text-white/90 sm:px-1.5 sm:py-1 sm:text-[11px] sm:after:hidden">
+                          <button key={file} type="button" data-range={file} className="relative cursor-pointer rounded-md px-3 py-2 font-mono text-[13px] max-[359px]:px-2 leading-none text-white/45 after:absolute after:inset-x-0 after:-inset-y-2 hover:text-white/70 aria-pressed:bg-white/8 aria-pressed:text-white/90 sm:px-1.5 sm:py-1 sm:text-[11px] sm:after:hidden">
                             {label}
                           </button>
                         ))}
