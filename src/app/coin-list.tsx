@@ -258,7 +258,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       width={40}
                       height={40}
                       unoptimized
-                      className="size-10 rounded-full brightness-90 saturate-[0.8] outline-1 -outline-offset-1 outline-[#15171c] transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100 group-data-open:brightness-100 group-data-open:saturate-100"
+                      className="size-10 rounded-full brightness-90 saturate-[0.8] transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100 group-data-open:brightness-100 group-data-open:saturate-100"
                     />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -292,7 +292,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                   {/* As tall as the column on the left, line for line (the change is 20px high like
                       the cap), so the price sits level with the name and the change with the cap. */}
                   <span className="text-right">
-                    <span data-flip-price className="block text-[17px] leading-snug">{price(q.price)}</span>
+                    <span data-flip-price className="block text-[17px] leading-snug font-medium">{price(q.price)}</span>
                     <span data-flip-note className={`mt-1 block font-mono text-[12px] leading-5 opacity-85 ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
                       {/* What the change is over: the header's period, or, while the row is open,
                           its chart's span (flip-list.tsx rewrites the word and the figure, and
