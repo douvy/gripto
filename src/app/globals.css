@@ -112,3 +112,148 @@ html[data-flipping] {
   background: #07080c;
   border-bottom: 1px solid #15171c;
 }
+
+/* The capy (capy.tsx). It sits still, like the animal, apart from a few small movements.
+   The lengths are in the drawing's own units (a 200 box shown at 32px), so 6 is about 1px. */
+@media (prefers-reduced-motion: no-preference) {
+  /* The ear flicks back and returns, pivoting where it meets the head. Each of the two
+     groups flicks once per loop, at the very end of it (so not on page load), and the loops
+     are different lengths that do not divide into each other: the gaps between flicks run
+     from under a second (a double flick) to seven. */
+  .capy-ear-a,
+  .capy-ear-b {
+    transform-box: view-box;
+    transform-origin: 62px 74px;
+  }
+  .capy-ear-a {
+    animation: capy-flick 7.3s linear infinite;
+  }
+  .capy-ear-b {
+    animation: capy-flick 11.9s linear infinite;
+  }
+  /* A slow blink, once per loop, at its end: the lid slides down over the eye, rests, lifts. */
+  .capy-lid {
+    animation: capy-blink 23s linear infinite;
+  }
+  /* A dragged card is let go (`data-flipping` comes off; `data-flipped` is on from the first
+     drag, so none of this plays on page load). The coin hops and comes down at 322ms. On that
+     beat the head dips under it and the eye closes once, slowly: all the notice it takes.
+     The lid keeps its own blink in the list, so that one carries on (same name, same place). */
+  html[data-flipped]:not([data-flipping]) .capy-coin {
+    animation: capy-hop 460ms linear;
+  }
+  html[data-flipped]:not([data-flipping]) .capy-shadow {
+    animation: capy-shadow 460ms linear;
+  }
+  html[data-flipped]:not([data-flipping]) .capy-body {
+    animation: capy-dip 800ms linear;
+  }
+  html[data-flipped]:not([data-flipping]) .capy-lid {
+    animation:
+      capy-blink 23s linear infinite,
+      capy-land-blink 1000ms linear;
+  }
+}
+@keyframes capy-flick {
+  0%,
+  97% {
+    transform: rotate(0deg);
+    animation-timing-function: ease-out;
+  }
+  98.1% {
+    transform: rotate(-20deg);
+    animation-timing-function: ease-in-out;
+  }
+  99.2% {
+    transform: rotate(3deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+/* 9 units: short of the bottom of the eye, so a dark sliver stays under the lid's line. */
+@keyframes capy-blink {
+  0%,
+  97.2% {
+    transform: translateY(0);
+    animation-timing-function: ease-in;
+  }
+  98% {
+    transform: translateY(9px);
+  }
+  98.6% {
+    transform: translateY(9px);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes capy-hop {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  38% {
+    transform: translateY(-16px);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
+  }
+  70% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  84% {
+    transform: translateY(-4px);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+/* The shadow under the coin thins while the coin is in the air. Same beats as the hop. */
+@keyframes capy-shadow {
+  0%,
+  70%,
+  100% {
+    opacity: 0.3;
+  }
+  38% {
+    opacity: 0.08;
+  }
+  84% {
+    opacity: 0.22;
+  }
+}
+/* Still until the coin lands (322ms of 800), then down 6 units and back up, a little slower. */
+@keyframes capy-dip {
+  0%,
+  40% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  52% {
+    transform: translateY(6px);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+/* Open until the coin lands (322ms of 1000), then closes, rests shut, and opens slowly. */
+@keyframes capy-land-blink {
+  0%,
+  32% {
+    transform: translateY(0);
+    animation-timing-function: ease-in;
+  }
+  48% {
+    transform: translateY(9px);
+  }
+  64% {
+    transform: translateY(9px);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}

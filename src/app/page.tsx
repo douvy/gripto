@@ -1,8 +1,7 @@
-import Image from 'next/image'
 import { Suspense } from 'react'
 
+import { Capy } from './capy'
 import { CoinList, DEFAULT, PeriodChips, PERIODS, type Period } from './coin-list'
-import logo from './icon.svg'
 
 /** `?change=` as a period, falling back to 24h on anything unexpected. */
 function parsePeriod(value: string | string[] | undefined): Period {
@@ -21,8 +20,7 @@ export default function Page({ searchParams }: PageProps<'/'>) {
           that stays put while they move would be painted into it. */}
       <div data-glass-skip="" className="topbar sticky top-0 z-30 w-full">
         <header className="mx-auto flex w-full max-w-xl items-center justify-between px-4 py-2.5 sm:py-3">
-          {/* The same file is the favicon (app/icon.svg). */}
-          <Image src={logo} alt="" width={32} height={32} unoptimized className="size-8" />
+          <Capy className="size-10" />
           <h1 className="sr-only">gripto</h1>
           <Suspense>
             <PeriodChips period={period} />

@@ -176,6 +176,9 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       p.li.style.transition = 'none'
       p.li.setAttribute('data-flip-drag', '')
       document.documentElement.setAttribute('data-flipping', '')
+      // Stays on for good: the logo's coin hops when `data-flipping` comes off, and without
+      // this it would also hop on every page load (globals.css, "The capy").
+      document.documentElement.setAttribute('data-flipped', '')
       drag.raf = requestAnimationFrame(frame)
     }
 
