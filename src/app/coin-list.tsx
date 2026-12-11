@@ -8,6 +8,7 @@ import { amount, cap, displayName, price } from '@/lib/format'
 
 import { CapyCoin } from './capy-motion'
 import { FlipList } from './flip-list'
+import milady from './milady.png'
 
 // The window the change under each price covers. The list itself is always the top 100.
 export const PERIODS = ['1h', '24h', '7d'] as const
@@ -151,12 +152,11 @@ export function CoinListLoading() {
 }
 
 export async function CoinList({ period, found }: { period: Promise<Period>; found: Promise<number | null> }) {
-  const [{ coins: top, fetchedAt }, p, coin] = await Promise.all([getTopCaps(), period, found])
+  const [{ coins: top }, p, coin] = await Promise.all([getTopCaps(), period, found])
   // A coin found by search, from outside the top 100, goes above the list as a card like any
   // other (it opens, and it can be dragged onto the rest). One from the list is not repeated.
   const extra = coin && !top.some((c) => c.id === coin) ? (await getAllCoins()).find((c) => c.id === coin) : undefined
   const shown = extra ? [extra, ...top] : top
-  const time = new Date(fetchedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
   return (
     <>
       {/* The list is a client component only for drag-to-compare (see flip-list.tsx); the rows
@@ -358,13 +358,27 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
       <div className="pt-2 text-center font-serif text-[12px] leading-relaxed font-medium tabular-nums">
         {/* How a card is picked up: straight off with a mouse, by holding it on touch, where
             a drag is the page scroll. */}
-        <p className="hidden text-white/45 [@media(pointer:fine)]:block">Drag a coin up or down to see its price at another coin&apos;s market cap.</p>
-        <p className="hidden text-balance text-white/45 [@media(pointer:coarse)]:block">Hold a coin, then drag it up or down to see its price at another coin&apos;s market cap.</p>
+        <p className="hidden text-white/45 [@media(pointer:fine)]:block">Drag a coin up or down to see its price at another coin&apos;s market cap</p>
+        <p className="hidden text-balance text-white/45 [@media(pointer:coarse)]:block">Hold a coin, then drag it up or down to see its price at another coin&apos;s market cap</p>
         <p className="text-white/30">
+          Data from{' '}
           <a href="https://coinmarketcap.com/" target="_blank" rel="noreferrer" className="transition-colors hover:text-white/60">
             CoinMarketCap
-          </a>{' '}
-          · {time} UTC
+          </a>
+        </p>
+        {/* The source, with its author's picture. One link; the picture is dimmed like the
+            words until it is pointed at. The file is 96px and served as it is: the image
+            optimiser sent a 24px copy, soft on a phone's screen. */}
+        <p className="mt-3">
+          <a
+            href="https://github.com/douvy/gripto"
+            target="_blank"
+            rel="noreferrer"
+            className="group/star inline-flex items-center gap-2 text-white/30 transition-colors hover:text-white/60"
+          >
+            <Image src={milady} alt="" width={20} height={20} unoptimized className="size-5 rounded-full opacity-70 transition-opacity group-hover/star:opacity-100" />
+            <span className="underline decoration-white/25 decoration-1 underline-offset-[5px] transition-colors group-hover/star:decoration-white/50">Star on GitHub</span>
+          </a>
         </p>
       </div>
     </>
