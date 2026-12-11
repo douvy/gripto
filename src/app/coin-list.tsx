@@ -21,7 +21,7 @@ const OPTICS = { light: 1, rim: 0.5, rimWidth: 0.4, bevel: 0.3, inner: 0, refrac
 /** Up-right for a gain, down-right for a loss. */
 function Arrow({ up }: { up: boolean }) {
   return (
-    <svg viewBox="0 0 12 12" aria-hidden className={`inline size-[0.7em] ${up ? '' : 'rotate-90'}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 12 12" aria-hidden className={`mr-[0.35em] inline size-[0.75em] align-[-0.02em] ${up ? '' : 'rotate-90'}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d="M2.5 9.5l7-7M4 2.5h5.5v5.5" />
     </svg>
   )
@@ -110,8 +110,9 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                   </span>
                   <span className="text-right">
                     <span className="block text-[17px] leading-snug">{price(q.price)}</span>
-                    <span className={`mt-0.5 block font-mono text-[13px] leading-snug ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
-                      <Arrow up={up} /> {Math.abs(q.percent_change_24h).toFixed(2)}%
+                    <span className={`mt-1 block font-mono text-[12px] leading-snug opacity-85 ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
+                      <Arrow up={up} />
+                      {Math.abs(q.percent_change_24h).toFixed(2)}%
                     </span>
                   </span>
                 </a>
