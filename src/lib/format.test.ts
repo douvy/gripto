@@ -75,3 +75,10 @@ test('a change written as 0.00% is not shown as a fall', () => {
   assert.equal(rising(-0.006), false) // written 0.01%
   assert.equal(rising(-3), false)
 })
+
+test('a price a hair under a dollar is not rounded up to a dollar', () => {
+  assert.equal(price(0.99996), '$0.9999')
+  assert.equal(price(0.999999), '$0.9999')
+  assert.equal(price(0.9994), '$0.9994')
+  assert.equal(price(1), '$1.00')
+})

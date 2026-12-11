@@ -12,7 +12,9 @@ export function price(v: number): string {
     const sub = [...String(zeros)].map((d) => SUB[Number(d)]).join('')
     return `$0.0${sub}${mantissa.replace('.', '')}`
   }
-  return v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: v < 1 ? 4 : undefined })
+  const s = v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: v < 1 ? 4 : undefined })
+  // 0.99996 rounds to four figures as "1", which a stablecoin under its peg is not: cut, not rounded.
+  return s === '$1' ? '$0.9999' : s
 }
 
 /**
