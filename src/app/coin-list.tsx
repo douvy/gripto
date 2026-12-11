@@ -62,17 +62,17 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                   in front of the cap instead (below). Plex Serif, like the 10/25/50 chips: everything
                   outside the cards is one quiet layer. 2px below centre, because the lip makes the
                   card read 4px taller. Brightens while the row is hovered. */}
-              <span className="absolute top-[calc(50%+2px)] right-full mr-3.5 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block">
+              <span className="absolute top-[calc(50%+2px)] right-full mr-3 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block">
                 {c.rank}
               </span>
               {/* The lip: the same shape 4px taller, behind the card, so a thicker edge shows along
                   the bottom like the side of a key cap. */}
-              <div aria-hidden className="lip absolute inset-x-0 top-0 -bottom-1 rounded-[26px]" />
-              <div aria-hidden className="glow absolute inset-0 rounded-[26px]" />
+              <div aria-hidden className="lip absolute inset-x-0 top-0 -bottom-1 rounded-[20px]" />
+              <div aria-hidden className="glow absolute inset-0 rounded-[20px]" />
               {/* Before the glass has drawn (and where WebGL is off) the kit shows a charcoal panel
                   with a white border, which flashed on every load. Both are switched off here:
                   .glow and .rim already give the card its fill and edge. */}
-              <GlassCard tint={TINT} blur={0} optics={OPTICS} className="rounded-[26px] border-transparent! bg-transparent!">
+              <GlassCard tint={TINT} blur={0} optics={OPTICS} className="rounded-[20px] border-transparent! bg-transparent!">
                 {/* The whole row is the link. Name over market cap on the left; price over the
                     24h change on the right. */}
                 <a
@@ -129,7 +129,7 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                   round. `data-glass-skip` keeps it out of what the glass draws behind itself: the kit
                   does not read CSS masks, and would paint the whole gradient across the card. */}
               <span aria-hidden data-glass-skip="" className="rim-sides pointer-events-none absolute inset-0">
-                <span data-glass-skip="" className="rim absolute inset-0 rounded-[26px]" />
+                <span data-glass-skip="" className="rim absolute inset-0 rounded-[20px]" />
               </span>
             </li>
           )

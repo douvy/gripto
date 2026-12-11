@@ -42,11 +42,11 @@ body {
   mask-composite: exclude;
 }
 
-/* Wraps .rim and fades it out over the last 26px (the corner radius) at each end, so the
+/* Wraps .rim and fades it out over the last 20px (the corner radius) at each end, so the
    line runs along the top and bottom and is gone on the left and right sides. */
 .rim-sides {
-  -webkit-mask: linear-gradient(to right, transparent 0, #000 26px, #000 calc(100% - 26px), transparent 100%);
-  mask: linear-gradient(to right, transparent 0, #000 26px, #000 calc(100% - 26px), transparent 100%);
+  -webkit-mask: linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+  mask: linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
 }
 
 /* The strip under each card (see the lip in coin-list.tsx): a slate a step lighter than the
