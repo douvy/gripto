@@ -165,7 +165,7 @@ html[data-flipping] {
   .capy-ear-a,
   .capy-ear-b {
     transform-box: view-box;
-    transform-origin: 62px 74px;
+    transform-origin: 74px 68px;
   }
   .capy-ear-a {
     animation: capy-flick 7.3s linear infinite;
@@ -177,7 +177,7 @@ html[data-flipping] {
      (the pivot), rests shut as a dark sliver, and opens. */
   .capy-eye {
     transform-box: view-box;
-    transform-origin: 109px 101px;
+    transform-origin: 105px 97.5px;
     animation: capy-blink 23s linear infinite;
   }
   /* The coin turns over about its own middle (the toss). */
