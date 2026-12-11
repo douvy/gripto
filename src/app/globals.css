@@ -131,14 +131,17 @@ html[data-flipping] {
   .capy-ear-b {
     animation: capy-flick 11.9s linear infinite;
   }
-  /* A slow blink, once per loop, at its end: the lid slides down over the eye, rests, lifts. */
-  .capy-lid {
+  /* A slow blink, once per loop, at its end: the eye squashes down onto its own bottom edge
+     (the pivot), rests shut as a dark sliver, and opens. */
+  .capy-eye {
+    transform-box: view-box;
+    transform-origin: 109px 101px;
     animation: capy-blink 23s linear infinite;
   }
   /* A dragged card is let go (`data-flipping` comes off; `data-flipped` is on from the first
      drag, so none of this plays on page load). The coin hops and comes down at 322ms. On that
      beat the head dips under it and the eye closes once, slowly: all the notice it takes.
-     The lid keeps its own blink in the list, so that one carries on (same name, same place). */
+     The eye keeps its own blink in the list, so that one carries on (same name, same place). */
   html[data-flipped]:not([data-flipping]) .capy-coin {
     animation: capy-hop 460ms linear;
   }
@@ -148,7 +151,7 @@ html[data-flipping] {
   html[data-flipped]:not([data-flipping]) .capy-body {
     animation: capy-dip 800ms linear;
   }
-  html[data-flipped]:not([data-flipping]) .capy-lid {
+  html[data-flipped]:not([data-flipping]) .capy-eye {
     animation:
       capy-blink 23s linear infinite,
       capy-land-blink 1000ms linear;
@@ -171,22 +174,22 @@ html[data-flipping] {
     transform: rotate(0deg);
   }
 }
-/* 12 units: short of the bottom of the eye, so a dark sliver stays under the lid's line. */
+/* A fifth of its height: not to nothing, so a dark sliver stays as the closed eye. */
 @keyframes capy-blink {
   0%,
   97.2% {
-    transform: translateY(0);
+    transform: scaleY(1);
     animation-timing-function: ease-in;
   }
   98% {
-    transform: translateY(12px);
+    transform: scaleY(0.2);
   }
   98.6% {
-    transform: translateY(12px);
+    transform: scaleY(0.2);
     animation-timing-function: ease-out;
   }
   100% {
-    transform: translateY(0);
+    transform: scaleY(1);
   }
 }
 @keyframes capy-hop {
@@ -243,17 +246,17 @@ html[data-flipping] {
 @keyframes capy-land-blink {
   0%,
   32% {
-    transform: translateY(0);
+    transform: scaleY(1);
     animation-timing-function: ease-in;
   }
   48% {
-    transform: translateY(12px);
+    transform: scaleY(0.2);
   }
   64% {
-    transform: translateY(12px);
+    transform: scaleY(0.2);
     animation-timing-function: ease-out;
   }
   100% {
-    transform: translateY(0);
+    transform: scaleY(1);
   }
 }

@@ -1,11 +1,12 @@
 /**
  * The logo in the header, drawn inline so parts of it can move (globals.css, "The capy"): the
- * ear flicks now and then, the heavy eyelid closes in a slow blink, and when a dragged card
+ * ear flicks now and then, the half-shut eye closes in a slow blink, and when a dragged card
  * is let go the coin hops, and on its landing the head dips and the eye blinks once.
  * Everything else stays still: a capybara sits motionless with things on its head.
  *
- * The same drawing as app/icon.svg, which stays a file because it is also the favicon. Change
- * one, change the other. The ids are prefixed: inline, they are ids of the whole page.
+ * The favicon (app/icon.svg) is this capy redrawn for 16px, on a tile; it uses the same head
+ * and ear outlines, so change them in both. The ids are prefixed: inline, they are ids of the
+ * whole page.
  * `overflow-visible`: the drawing reaches the bottom of its box, and the dip goes 6 units further.
  */
 export function Capy({ className }: { className?: string }) {
@@ -36,9 +37,11 @@ export function Capy({ className }: { className?: string }) {
         <clipPath id="capy-in">
           <use href="#capy-head" />
         </clipPath>
-        {/* The eye's own outline, a hair larger, so the lid covers the eye's soft edge too. */}
-        <clipPath id="capy-lidclip">
-          <ellipse cx="108" cy="82" rx="10.7" ry="13.3" transform="rotate(-8 108 82)" />
+        {/* What the heavy upper lid leaves open: everything under a line across the top third
+            of the eye, tipped up towards the nose (tipped down, it is a frown). The eye is cut
+            to this. No lid is painted: the head shows above the line. */}
+        <clipPath id="capy-open">
+          <rect x="78" y="77" width="60" height="40" transform="rotate(-8 108 84)" />
         </clipPath>
       </defs>
       {/* Everything, so the whole head can dip when the coin lands on it. */}
@@ -55,34 +58,26 @@ export function Capy({ className }: { className?: string }) {
         <use href="#capy-head" fill="url(#capy-shade)" />
         <use href="#capy-head" fill="url(#capy-shine)" />
         <g clipPath="url(#capy-in)">
-          <path d="M206 120c-16 13-40 15-58 8-10 9-14 22-12 48h76z" fill="#fff" opacity="0.18" />
-          <path d="M200 122c-12 10-32 12-50 6" fill="none" stroke="#0a1048" strokeOpacity="0.55" strokeWidth="4" strokeLinecap="round" />
+          <path d="M206 118c-18 15-46 18-72 9-10 9-13 22-11 50h83z" fill="#fff" opacity="0.18" />
+          <path d="M200 120c-14 12-40 15-64 7" fill="none" stroke="#0a1048" strokeOpacity="0.65" strokeWidth="7.5" strokeLinecap="round" />
           {/* The coin's shadow on the skull: what makes it sit there, not hover. */}
-          <ellipse className="capy-shadow" cx="120" cy="49" rx="9" ry="2.5" fill="#0a1048" opacity="0.3" />
+          <ellipse className="capy-shadow" cx="120" cy="49.5" rx="11" ry="3" fill="#0a1048" opacity="0.3" />
         </g>
-        <ellipse cx="108" cy="82" rx="9.75" ry="12.35" transform="rotate(-8 108 82)" fill="url(#capy-eye)" />
-        {/* The glint sits low, in the part of the eye the lid leaves open. */}
-        <ellipse cx="104.4" cy="84.6" rx="2.9" ry="3.4" fill="#fff" opacity="0.4" />
-        {/* The upper lid, down over the top third of the eye: half asleep. It is the head's own
-            paint again (same gradients), cut to the eye's outline, with a dark line along its edge:
-            no darker than the skin, or it reads as a patch. The line tips up towards the nose
-            (the rotate): tipped down, it is a frown. A blink slides the lid down 12 units and
-            stops short of the bottom: the line and the sliver of eye left under it are the closed
-            eye. All the way down, the eye just vanished. */}
-        <g clipPath="url(#capy-lidclip)">
-          <g transform="rotate(-8 108 82)">
-            <g className="capy-lid">
-              <rect x="87" y="45" width="42" height="33.75" fill="url(#capy-g)" />
-              <rect x="87" y="45" width="42" height="33.75" fill="url(#capy-shine)" />
-              <path d="M87 78.75h42" stroke="#0a1048" strokeOpacity="0.6" strokeWidth="2.8" />
-            </g>
+        {/* The eye: big enough to be seen at the size the header shows it (40px, a fifth of
+            these units). A blink squashes this group down onto the eye's bottom edge, so the
+            lid's line comes down and a dark sliver is left: the closed eye. */}
+        <g className="capy-eye">
+          <g clipPath="url(#capy-open)">
+            <ellipse cx="108" cy="84" rx="14" ry="17.5" transform="rotate(-8 108 84)" fill="url(#capy-eye)" />
           </g>
+          <ellipse cx="103" cy="88.5" rx="4" ry="4.8" fill="#fff" opacity="0.45" />
+          <path d="M94 77h29" transform="rotate(-8 108 84)" fill="none" stroke="#0a1048" strokeOpacity="0.7" strokeWidth="4.5" strokeLinecap="round" />
         </g>
-        <ellipse cx="180" cy="72" rx="3.2" ry="5" transform="rotate(18 180 72)" fill="#0a1048" opacity="0.6" />
+        <ellipse cx="180" cy="73" rx="4.6" ry="6.8" transform="rotate(18 180 73)" fill="#0a1048" opacity="0.65" />
         <g className="capy-coin">
-          <circle cx="120" cy="35.5" r="12" fill="#f1d894" />
-          <circle cx="120" cy="35.5" r="11" fill="none" stroke="#d2a24c" strokeOpacity="0.8" strokeWidth="2" />
-          <circle cx="120" cy="35.5" r="6" fill="none" stroke="#d2a24c" strokeOpacity="0.45" strokeWidth="1.5" />
+          <circle cx="120" cy="32.5" r="15" fill="#f1d894" />
+          <circle cx="120" cy="32.5" r="13.7" fill="none" stroke="#d2a24c" strokeOpacity="0.85" strokeWidth="2.6" />
+          <circle cx="120" cy="32.5" r="7.5" fill="none" stroke="#d2a24c" strokeOpacity="0.5" strokeWidth="2" />
         </g>
       </g>
     </svg>
