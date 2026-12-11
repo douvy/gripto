@@ -55,3 +55,43 @@ body {
   background: #1f2231;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 }
+
+/* Drag-to-compare (flip-list.tsx). The held card rides above the others with a shadow under
+   it and a stronger haze, both faded in and out; the row it is over sinks a little and gets
+   a blue ring. The card's own movement is a spring run in script, not a transition. */
+li[data-i] {
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+li[data-i] .lip,
+li[data-i] .glow {
+  transition: box-shadow 260ms ease;
+}
+li[data-flip-drag] {
+  z-index: 20;
+  cursor: grabbing;
+}
+/* The held card's own rank is hidden: the rank of the row it is over shows in its place. */
+li[data-flip-drag] [data-rank] {
+  opacity: 0;
+}
+html[data-flipping] li[data-flip-drag] .lip {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 22px 44px rgb(0 0 0 / 0.62);
+}
+html[data-flipping] li[data-flip-drag] .glow {
+  box-shadow: 0 0 60px rgb(40 70 220 / 0.32);
+}
+li[data-flip-target] {
+  transform: scale(0.985);
+}
+li[data-flip-target] .glow {
+  box-shadow:
+    0 0 0 1.5px rgb(110 140 255 / 0.55),
+    0 0 34px rgb(50 80 240 / 0.3);
+}
+html[data-flipping] {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grabbing;
+}

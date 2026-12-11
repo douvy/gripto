@@ -5,6 +5,8 @@ import { GlassCard } from '@/components/liquid-glass'
 import { getTopCaps, MAX } from '@/lib/coins'
 import { cap, displayName, price } from '@/lib/format'
 
+import { FlipList } from './flip-list'
+
 export const SIZES = [10, 25, MAX]
 export const DEFAULT = 25
 
@@ -49,20 +51,23 @@ export async function SizeChips({ count }: { count: Promise<number> }) {
 
 export async function CoinList({ count }: { count: Promise<number> }) {
   const [{ coins, fetchedAt }, n] = await Promise.all([getTopCaps(), count])
+  const shown = coins.slice(0, n)
   const time = new Date(fetchedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
   return (
     <>
-      <ol className="flex flex-col gap-4">
-        {coins.slice(0, n).map((c) => {
+      {/* The list is a client component only for drag-to-compare (see flip-list.tsx); the rows
+          below are still rendered here. It gets each row's price and cap for the arithmetic. */}
+      <FlipList coins={shown.map((c) => ({ symbol: c.symbol, price: c.quote.USD.price, cap: c.quote.USD.market_cap }))}>
+        {shown.map((c, i) => {
           const q = c.quote.USD
           const up = q.percent_change_24h >= 0
           return (
-            <li key={c.id} className="group relative">
+            <li key={c.id} data-i={i} className="group relative">
               {/* Rank, in the gutter left of the card. On a phone there is no gutter, so it goes
                   in front of the cap instead (below). Plex Serif, like the 10/25/50 chips: everything
                   outside the cards is one quiet layer. 2px below centre, because the lip makes the
                   card read 4px taller. Brightens while the row is hovered. */}
-              <span className="absolute top-[calc(50%+2px)] right-full mr-3 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block">
+              <span data-rank className="absolute top-[calc(50%+2px)] right-full mr-3 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block">
                 {c.rank}
               </span>
               {/* The lip: the same shape 4px taller, behind the card, so a thicker edge shows along
@@ -117,8 +122,8 @@ export async function CoinList({ count }: { count: Promise<number> }) {
                     </span>
                   </span>
                   <span className="text-right">
-                    <span className="block text-[17px] leading-snug">{price(q.price)}</span>
-                    <span className={`mt-1 block font-mono text-[12px] leading-snug opacity-85 ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
+                    <span data-flip-price className="block text-[17px] leading-snug">{price(q.price)}</span>
+                    <span data-flip-note className={`mt-1 block font-mono text-[12px] leading-snug opacity-85 ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
                       <Arrow up={up} />
                       {Math.abs(q.percent_change_24h).toFixed(2)}%
                     </span>
@@ -134,8 +139,12 @@ export async function CoinList({ count }: { count: Promise<number> }) {
             </li>
           )
         })}
-      </ol>
-      <p className="pt-2 text-center text-xs text-white/35">CoinMarketCap data, {time} UTC</p>
+      </FlipList>
+      <p className="pt-2 text-center text-xs text-white/35">
+        CoinMarketCap data, {time} UTC
+        {/* Only where there is a mouse: on touch the drag is the page scroll. */}
+        <span className="hidden [@media(pointer:fine)]:inline"> · drag a coin onto another to price it at that cap</span>
+      </p>
     </>
   )
 }
