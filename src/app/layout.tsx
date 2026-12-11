@@ -36,10 +36,10 @@ export const viewport: Viewport = { themeColor: "#07080c", colorScheme: "dark" }
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: "gripto prices",
+  title: "gripto",
   description,
-  openGraph: { title: "gripto prices", description, type: "website", siteName: "gripto", url: "/" },
-  twitter: { card: "summary_large_image", title: "gripto prices", description },
+  openGraph: { title: "gripto", description, type: "website", siteName: "gripto", url: "/" },
+  twitter: { card: "summary_large_image", title: "gripto", description },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
