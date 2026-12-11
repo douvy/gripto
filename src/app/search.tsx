@@ -148,8 +148,10 @@ export function Search() {
         </svg>
         {/* The shortcut, where there is a keyboard. */}
         {/* One box, the keys set apart inside it, a size up from the keys in the box's footer:
-            this one has to be found. */}
-        <kbd className="hidden items-center gap-1.5 rounded-md border border-white/8 bg-white/3 px-2 py-[5px] font-sans text-[12px] leading-none font-medium text-white/60 [@media(pointer:fine)]:flex">
+            this one has to be found. Cut like the current period chip two places along
+            (PeriodChips in coin-list.tsx): its height, its corner, its edge and its thicker bottom
+            edge, so the header's two boxes are one make. A fainter fill: it is not a choice. */}
+        <kbd className="hidden h-[29px] items-center gap-1.5 rounded-md border border-b-[2.5px] border-white/12 bg-white/3 px-2 font-sans text-[12px] leading-none font-medium text-white/60 [@media(pointer:fine)]:flex">
           <span className={apple ? 'text-[13px]' : ''}>{apple ? '⌘' : 'Ctrl'}</span>
           <span>K</span>
         </kbd>
