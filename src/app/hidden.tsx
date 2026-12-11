@@ -93,9 +93,11 @@ export function HiddenShelf() {
     setHidden([])
   }
   return (
+    // Pulled in (-mt, -mb): the logos are 22px in a 30px row, so the gaps as seen are 20px
+    // under the header and 16px over the list, which the row belongs to.
     // Always in the page, and shown by the rule that hides the cards (hiddenCss): the room
     // for it is there before paint, and before this has the coins to draw.
-    <div className={`${HIDDEN_SHELF} -mb-1 hidden min-h-[30px] items-center gap-3 px-1`}>
+    <div className={`${HIDDEN_SHELF} -mt-2 -mb-3 hidden min-h-[30px] items-center gap-3 px-1`}>
       <span className="shrink-0 font-mono text-[10px] tracking-[0.08em] text-white/40 uppercase">Hidden</span>
       {/* A stack: each coin half over the one before, ringed in the page's own colour so their
           edges stay apart. One line however many there are: it scrolls sideways when full.
