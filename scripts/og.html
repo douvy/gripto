@@ -1,40 +1,19 @@
 <!doctype html><html><head><meta charset="utf-8">
-<!-- Source of the share image (src/app/opengraph-image.png and twitter-image.png): the site's
-     own row design with topcaps as rank 1. To change the image, edit this, open it in Chrome
-     at a 1200x630 viewport, 2x, screenshot, and replace both PNGs. -->
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=IBM+Plex+Serif:wght@500&family=Geist+Mono:wght@400&display=block" rel="stylesheet">
+<!-- Source of the share image (src/app/opengraph-image.png and twitter-image.png): the logo,
+     the name and one line, centred. To change the image, edit this, open it in Chrome at a
+     1200x630 viewport, 2x, screenshot, and replace both PNGs. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=block" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
 html,body{width:1200px;height:630px;overflow:hidden;background:#07080c;font-family:Inter,sans-serif;color:#f5f5f7}
-.stage{position:absolute;inset:0}
-/* A soft blue haze behind the stack, low and right of centre like the cards' own glow. */
-.stage::before{content:"";position:absolute;inset:0;background:radial-gradient(52% 60% at 56% 62%,rgb(30 48 170 / .22),rgb(7 8 12 / 0) 100%)}
-.row{position:absolute;left:150px;right:118px}
-.rank{position:absolute;right:100%;top:calc(50% + 4px);transform:translateY(-50%);margin-right:30px;font-family:"IBM Plex Serif",serif;font-weight:500;font-size:30px;line-height:1;color:rgb(255 255 255 / .6)}
-.lip{position:absolute;inset:0 0 -9px 0;border-radius:44px;background:#1f2231;box-shadow:inset 0 0 0 2px rgb(255 255 255 / .06)}
-.card{position:relative;border-radius:44px;display:flex;align-items:center;gap:36px;padding:0 46px;height:206px;
- background:radial-gradient(42% 125% at 55% 112%,rgb(22 34 112 / .5) 0%,rgb(18 26 82 / .32) 36%,rgb(20 21 29 / 0) 100%),#14151d;
- box-shadow:0 0 90px rgb(26 44 160 / .10)}
-/* The lit edge: bright at the top left and bottom right, gone on the sides, as on the site. */
-.rim{position:absolute;inset:0;-webkit-mask:linear-gradient(to right,transparent 0,#000 44px,#000 calc(100% - 44px),transparent 100%)}
-.rim i{position:absolute;inset:0;border-radius:44px;padding:2px;background:linear-gradient(135deg,rgb(255 255 255 / .62) 0%,rgb(255 255 255 / .1) 26%,rgb(255 255 255 / .05) 72%,rgb(255 255 255 / .5) 100%);
- -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor}
-.ghost{opacity:.45}
-.far{opacity:.2}
-.logo{width:112px;height:112px;flex:none}
-.name{font-weight:700;font-size:58px;letter-spacing:-.02em;line-height:1.1}
-.sub{margin-top:12px;display:flex;align-items:center;gap:14px;font-family:"Geist Mono",monospace;font-size:26px;color:#b3b6c1}
-.tag{font-family:"IBM Plex Serif",serif;font-weight:500;font-size:22px;letter-spacing:.03em;line-height:36px;padding:0 12px;border-radius:10px;border:2px solid rgb(255 255 255 / .12);border-bottom-width:4px;background:rgb(255 255 255 / .04);color:#9a9da8}
-.right{margin-left:auto;text-align:right}
-.big{font-size:44px;line-height:1.15}
-.note{margin-top:14px;font-family:"Geist Mono",monospace;font-size:24px;color:#62d67e;opacity:.9}
-.note svg{width:.75em;height:.75em;margin-right:.35em}
+/* A faint blue haze behind the logo, the same blue as the cards' glow. */
+.stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:radial-gradient(46% 62% at 50% 44%,rgb(30 48 170 / .22),rgb(7 8 12 / 0) 100%)}
+.logo{width:190px;height:190px}
+.name{margin-top:14px;font-weight:700;font-size:92px;letter-spacing:-.03em;line-height:1.05}
+.sub{margin-top:18px;font-size:34px;color:#8d909b}
 </style></head><body><div class="stage">
-<div class="row" style="top:104px"><span class="rank">1</span><div class="lip"></div>
- <div class="card"><img class="logo" src="../src/app/icon.svg">
-  <div><div class="name">topcaps</div><div class="sub"><span class="tag">TOP 50</span>by market cap</div></div>
-  <div class="right"><div class="big">Coins only</div><div class="note"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.5l7-7M4 2.5h5.5v5.5"/></svg>no stablecoins</div></div>
- </div><div class="rim"><i></i></div></div>
-<div class="row ghost" style="top:350px"><span class="rank">2</span><div class="lip"></div><div class="card"></div><div class="rim"><i></i></div></div>
-<div class="row ghost far" style="top:596px"><span class="rank">3</span><div class="lip"></div><div class="card"></div><div class="rim"><i></i></div></div>
+<img class="logo" src="../src/app/icon.svg">
+<div class="name">topcaps</div>
+<div class="sub">crypto market caps</div>
 </div></body></html>
