@@ -224,10 +224,10 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                     className="size-10 shrink-0 rounded-full brightness-90 saturate-[0.8] outline-1 -outline-offset-1 outline-[#15171c] transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100"
                   />
                   <span className="min-w-0 flex-1">
-                    {/* First line: the name, and after it the ticker as a tag: mono capitals in a
-                        hairline box a shade darker than the card, the way an editor sets a key
-                        beside a command. No lip and no fill of its own, so it does not look like
-                        the period chips, which are pressed. It is part of what the coin is called,
+                    {/* First line: the name, and after it the ticker as a tag: mono capitals on a
+                        flat patch of the card's own blue, with no edge, the way an editor marks a
+                        command. No border and no lip, so it does not look like the period chips,
+                        which are pressed. It is part of what the coin is called,
                         not of the money under it. Left out when the name is the ticker (BNB, XRP).
                         A long name is cut short; the tag is always whole. As tall as the name's
                         capitals and level with them: its top at their top (5px down the line), its
@@ -235,7 +235,7 @@ export async function CoinList({ period }: { period: Promise<Period> }) {
                     <span className="flex items-start gap-2 leading-snug">
                       <span className="truncate text-[17px] font-bold tracking-[-0.01em]">{displayName(c.name)}</span>
                       {c.symbol.toUpperCase() !== displayName(c.name).toUpperCase() && (
-                        <span className="mt-[5px] shrink-0 rounded-[4px] border border-white/9 bg-black/25 px-1 font-mono text-[9.5px] leading-[11px] font-medium tracking-[0.08em] text-white/45">
+                        <span className="mt-[5px] shrink-0 rounded-[3px] bg-[#7d95ff]/13 px-[5px] font-mono text-[9.5px] leading-[13px] font-medium tracking-[0.08em] text-[#c5cff5]/85">
                           {c.symbol}
                         </span>
                       )}
