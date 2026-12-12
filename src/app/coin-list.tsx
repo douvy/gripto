@@ -283,7 +283,8 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       128px source: 64 was soft at 40px on a 2x screen. */}
                   {/* A little light on the coin, as on a glass bead: a soft highlight from the upper
                       left and a shade at the foot (.coin, drawn over the picture). */}
-                  <span className="coin relative size-10 shrink-0 rounded-full">
+                  {/* A sideways flick across it spins it (flip-list.tsx, `[data-coin]`). */}
+                  <span data-coin className="coin relative size-10 shrink-0 rounded-full">
                     <Image
                       src={`https://s2.coinmarketcap.com/static/img/coins/128x128/${c.id}.png`}
                       alt=""

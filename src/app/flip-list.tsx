@@ -8,6 +8,7 @@ import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
 import { linePath, smoothPath } from '@/lib/chart'
 import { cap, percent, price, rising } from '@/lib/format'
+import { BACK, DEG_PER_PX, at, plan, speed } from '@/lib/spin'
 
 import { capyCatches, capyHolds, playCapy } from './capy-motion'
 import { HIDDEN_EVENT, hide } from './hidden'
@@ -93,6 +94,38 @@ const TAG_CH = 6.6
 const TAG_GAP = 14
 // One span's chart fading into the next (ms).
 const SWAP = 200
+
+// The coins that are spinning (lib/spin.ts): the angle each is at and its next frame. Kept
+// outside the list's effect, which runs again with every refresh while a coin may be turning.
+const spins = new WeakMap<HTMLElement, { a: number; raf: number }>()
+
+/** Turns a coin's logo to `a` degrees, with the band of light where that angle puts it. */
+function face(coin: HTMLElement, a: number) {
+  coin.style.transform = `perspective(240px) rotateY(${a.toFixed(2)}deg)`
+  coin.style.setProperty('--sheen', String(((((a + 45) % 180) + 180) % 180) / 180))
+}
+
+/** Lets go of a coin at angle `a` and speed `v` (deg/ms): it spins down and ends face-on. */
+function spin(coin: HTMLElement, a: number, v: number) {
+  const s = plan(a, v)
+  const from = performance.now()
+  const state = { a, raf: 0 }
+  spins.set(coin, state)
+  coin.setAttribute('data-spin', '')
+  const tick = (now: number) => {
+    const t = now - from
+    if (t >= s.ms + BACK) {
+      // Face-on is no turn at all: nothing is left on the element.
+      spins.delete(coin)
+      coin.style.transform = ''
+      coin.style.removeProperty('--sheen')
+      return coin.removeAttribute('data-spin')
+    }
+    face(coin, (state.a = at(s, t)))
+    state.raf = requestAnimationFrame(tick)
+  }
+  state.raf = requestAnimationFrame(tick)
+}
 let drawn = 0
 const sparks = new Map<string, Promise<[number, number][]>>()
 // The span every chart opens on: a day, until a chip is pressed. Then that one, for every row
@@ -352,7 +385,17 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     const ol = ref.current
     if (!ol) return
 
-    let press: { li: HTMLLIElement; i: number; x: number; y: number; touch: boolean } | null = null
+    // `coin`: the press began on the coin's logo, which a sideways move spins. `turn`: it is
+    // being turned, from angle `from` when the pointer was at `x`, and is at `a` now.
+    let press: {
+      li: HTMLLIElement
+      i: number
+      x: number
+      y: number
+      touch: boolean
+      coin: HTMLElement | null
+      turn: { from: number; x: number; a: number; moves: { t: number; x: number }[] } | null
+    } | null = null
     let hold = 0 // the timer of a touch that may become a pick-up
     let drag: Drag | null = null
     let closing = 0 // the timer of a list closing over a card that is leaving it
@@ -723,8 +766,18 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       if (e.button !== 0 || !e.isPrimary || drag || leaving || sorted) return
       const li = (e.target as Element).closest<HTMLLIElement>('li[data-i]')
       if (!li || (e.target as Element).closest('[data-detail]')) return
-      press = { li, i: Number(li.dataset.i), x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }
+      // Reduced motion: the logo is part of the card, as it was.
+      const coin = still ? null : (e.target as Element).closest<HTMLElement>('[data-coin]')
+      press = { li, i: Number(li.dataset.i), x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', coin, turn: null }
       clearTimeout(hold)
+      // A press on a coin that is spinning catches it, at the angle it had: from here it
+      // turns with the pointer. Not a pick-up, and when let go not a click.
+      const going = coin && spins.get(coin)
+      if (coin && going) {
+        cancelAnimationFrame(going.raf)
+        press.turn = { from: going.a, x: e.clientX, a: going.a, moves: [] }
+        return
+      }
       if (!press.touch) return
       // Touch: the card is picked up if the finger is still resting on it after HOLD.
       hold = window.setTimeout(() => {
@@ -760,6 +813,25 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
 
     const onMove = (e: PointerEvent) => {
       const p = press
+      if (p?.coin && p.turn) {
+        const turn = p.turn
+        turn.moves.push({ t: e.timeStamp, x: e.clientX })
+        if (turn.moves.length > 12) turn.moves.shift()
+        turn.a = turn.from + (e.clientX - turn.x) * DEG_PER_PX
+        return face(p.coin, turn.a)
+      }
+      // On the logo, a move that is more sideways than up or down turns the coin. One that
+      // is more up or down is what it is anywhere on the card: a drag, or on touch a scroll.
+      if (p?.coin && !drag) {
+        const dx = Math.abs(e.clientX - p.x)
+        if (dx > (p.touch ? SLOP : THRESHOLD) && dx >= Math.abs(e.clientY - p.y)) {
+          clearTimeout(hold)
+          // From where the pointer is now, so the coin does not jump the slop.
+          p.turn = { from: 0, x: e.clientX, a: 0, moves: [{ t: e.timeStamp, x: e.clientX }] }
+          p.coin.setAttribute('data-spin', '')
+          return
+        }
+      }
       if (p && !drag) {
         if (p.touch) {
           // A finger that moves before the card is up is scrolling the page.
@@ -777,8 +849,16 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       aim(drag)
     }
 
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
       clearTimeout(hold)
+      if (press?.coin && press.turn) {
+        // Let go: the coin keeps the pointer's speed (none, if the browser took the touch).
+        const v = e.type === 'pointerup' ? speed(press.turn.moves, e.timeStamp) * DEG_PER_PX : 0
+        spin(press.coin, press.turn.a, v)
+        // The click that follows is the end of the flick, not a press on the row.
+        dragged = true
+        setTimeout(() => (dragged = false), 0)
+      }
       press = null
       release()
     }
@@ -787,7 +867,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     // it is read when the finger lands, before anyone knows this is a pick-up. Cancelling
     // the touch's moves does it (the listener is not passive).
     const onTouchMove = (e: TouchEvent) => {
-      if (drag && !drag.released && e.cancelable) e.preventDefault()
+      if (((drag && !drag.released) || press?.turn) && e.cancelable) e.preventDefault()
     }
     // A long press is also how a phone opens its menu for the image under the finger.
     const onMenu = (e: MouseEvent) => {

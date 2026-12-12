@@ -606,6 +606,28 @@ html[data-flipping] {
    A polished bead: a small bright spot at the upper left, a wider soft sheen under it, and a shade
    at the foot. No line around the edge: it read as a border. Kept low enough to sit
    on logos of every colour, white ones included. */
+/* The coin can be spun by a sideways flick (flip-list.tsx). A finger moving sideways on it is
+   the page's to hear of; one moving up or down still scrolls. */
+[data-coin] {
+  touch-action: pan-y;
+}
+/* While it turns, a band of light crosses its face once each half turn: flip-list.tsx sets
+   `--sheen`, 0 to 1, from the angle. */
+.coin::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.36) 50%, transparent 62%) no-repeat;
+  background-size: 300% 100%;
+  background-position: calc(var(--sheen, 0) * 100%) 0;
+}
+.coin[data-spin]::before {
+  opacity: 1;
+}
 .coin::after {
   content: '';
   position: absolute;
