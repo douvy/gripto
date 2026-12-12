@@ -27,6 +27,24 @@ export function moved(before: number, after: number): 'up' | 'down' | null {
 }
 
 /**
+ * Which characters of a newly written price turn over, like the wheels of a counter, when it
+ * replaces `before`: for each character of `after`, the one it takes the place of, or null if
+ * it stays as it is. $48,094.59 to $48,096.32 turns three wheels (4, 5 and 9); the rest,
+ * the point among them, do not move.
+ * When the two are not the same length ($9.98 to $10.02) the places no longer line up from
+ * the left: every digit turns, each taking the place of the one as far from the right ('' if
+ * there was none).
+ */
+export function rolled(before: string, after: string): (string | null)[] {
+  const was = [...before]
+  const now = [...after]
+  if (was.length === now.length) return now.map((ch, i) => (ch === was[i] ? null : was[i]))
+  const shift = was.length - now.length
+  const digit = /\d/
+  return now.map((ch, i) => (digit.test(ch) ? (digit.test(was[i + shift] ?? '') ? was[i + shift] : '') : null))
+}
+
+/**
  * Whether a change in percent is shown as a rise (green, arrow up). A fall too small to be
  * written, -0.004% as "0.00%", is not shown as a fall: a red 0.00% reads as a mistake.
  */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { amount, cap, displayName, listedName, moved, percent, price, rising } from './format.ts'
+import { amount, cap, displayName, listedName, moved, percent, price, rising, rolled } from './format.ts'
 
 test('prices of a dollar and up keep cents', () => {
   assert.equal(price(46711.17), '$46,711.17')
@@ -97,4 +97,18 @@ test('prices and caps at the ends of the range', () => {
   assert.equal(price(123456.789), '$123,456.79')
   assert.equal(cap(1.72e12), '$1.72T')
   assert.equal(cap(984e6), '$984.00M')
+})
+
+test('rolled turns only the characters that changed', () => {
+  assert.deepEqual(rolled('$48,094.59', '$48,096.32'), [null, null, null, null, null, null, '4', null, '5', '9'])
+  assert.deepEqual(rolled('$1.45', '$1.45'), [null, null, null, null, null])
+})
+
+test('rolled turns every digit when the length changes, matched from the right', () => {
+  assert.deepEqual(rolled('$9.98', '$10.02'), [null, '', '9', null, '9', '8'])
+  assert.deepEqual(rolled('$10.02', '$9.98'), [null, '0', null, '0', '2'])
+})
+
+test('rolled reads a counted run of zeros as one character', () => {
+  assert.deepEqual(rolled('$0.0₅3244', '$0.0₅3251'), [null, null, null, null, null, null, null, '4', '4'])
 })
