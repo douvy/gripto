@@ -98,7 +98,7 @@ export async function MarketTotal() {
       </span>
       <span aria-hidden className="mt-[5px] flex items-center gap-1 text-[11px] whitespace-nowrap text-white/40">
         24h
-        <span className={`opacity-80 ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
+        <span className={`opacity-[0.88] ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
           <Arrow up={up} />
           {change}
         </span>
@@ -285,7 +285,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       {/* The figure and the word "cap" sit on a shared baseline, like one phrase. */}
                       <span className="flex items-baseline gap-1.5">
                         {/* `data-flip-cap`: a pegged coin's drag is shown here (flip-list.tsx). */}
-                        <span data-flip-cap className="font-sans text-[13px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
+                        <span data-flip-cap className="font-sans text-[13px] text-[#c3c6d0]">{cap(q.market_cap)}</span>
                         {/* Left out on the narrowest phones, like the ticker: beside a six-figure price the
                             line had room for half the word. */}
                         <span className="text-[11px] tracking-wide text-white/45 max-[359px]:hidden">cap</span>
@@ -296,16 +296,17 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       the cap), so the price sits level with the name and the change with the cap. */}
                   <span className="text-right">
                     <span data-flip-price className="block text-[17px] leading-snug font-medium">{price(q.price)}</span>
-                    <span data-flip-note className={`mt-1 block font-mono text-[12px] leading-5 opacity-85 ${change === null ? 'text-white/45' : up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
+                    <span data-flip-note className={`mt-1 block font-mono text-[12px] leading-5 opacity-[0.94] ${change === null ? 'text-white/45' : up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
                       {/* What the change is over: the header's period, or, while the row is open,
                           its chart's span (flip-list.tsx rewrites the word and the figure, and
-                          turns the arrow). Each is one string, so React and that code both set it
+                          turns the arrow). The word shows only on an open row (globals.css): on
+                          the others it would repeat the chip in the header, which stays in view. Each is one string, so React and that code both set it
                           as the element's text. */}
                       <span className={change === null ? 'hidden' : undefined}>
                         <Arrow up={up} />
                       </span>
                       <span data-change>{percent(change)}</span>
-                      {/* white/60, under the line's 85%: 5.3 to 1 on the card. At /45 it measured 3.6. */}
+                      {/* white/60, under the line's 94%. At /45 under 85% it measured 3.6 to 1 on the card. */}
                       <span data-change-over className="ml-[0.6em] text-[11px] text-white/60">{p}</span>
                     </span>
                   </span>

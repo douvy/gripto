@@ -59,6 +59,15 @@ body {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 }
 
+/* The word after a row's change ("24h"): shown only while the row is open, when its chart's
+   span can differ from the header's period. On a shut row the header's chip already says it. */
+[data-change-over] {
+  display: none;
+}
+li[data-open] [data-change-over] {
+  display: inline;
+}
+
 /* Drag-to-compare (flip-list.tsx). The held card rides above the others with a shadow under
    it and a stronger haze, both faded in and out; the row it is over sinks a little and gets
    a blue ring. The card's own movement is a spring run in script, not a transition. */
