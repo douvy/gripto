@@ -47,7 +47,7 @@ export const viewport: Viewport = { themeColor: "#07080c", colorScheme: "dark" }
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: "gripto",
+  title: "Gripto",
   description,
   alternates: { canonical: "/" },
   openGraph: { title: "gripto", description, type: "website", siteName: "gripto", url: "/" },
