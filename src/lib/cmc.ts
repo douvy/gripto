@@ -19,10 +19,11 @@ export type Coin = {
       market_cap: number
       fully_diluted_market_cap: number
       volume_24h: number
-      percent_change_1h: number
-      percent_change_24h: number
-      percent_change_7d: number
-      percent_change_30d: number
+      /** The changes are null for a coin listed for less than the period. */
+      percent_change_1h: number | null
+      percent_change_24h: number | null
+      percent_change_7d: number | null
+      percent_change_30d: number | null
       /** When CoinMarketCap last updated this quote, ISO 8601. */
       last_updated: string
     }

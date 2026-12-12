@@ -5,7 +5,7 @@ import { connection } from 'next/server'
 import { GlassCard } from '@/components/liquid-glass'
 import { getAllCoins, getGlobal, getTopCaps } from '@/lib/coins'
 import { pegged } from '@/lib/flip'
-import { amount, cap, displayName, price, rising } from '@/lib/format'
+import { amount, cap, displayName, percent, price, rising } from '@/lib/format'
 
 import { CapyCoin } from './capy-motion'
 import { FlipList } from './flip-list'
@@ -172,7 +172,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
             cap: q.market_cap,
             pegged: pegged(c.tags),
             // The change the row shows shut, and the ones it shows open, by the chart's span.
-            home: [p, p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h] as [string, number],
+            home: [p, p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h] as [string, number | null],
             changes: { '1d': q.percent_change_24h, '7d': q.percent_change_7d, '30d': q.percent_change_30d },
           }
         })}
@@ -180,7 +180,8 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
         {shown.map((c, i) => {
           const q = c.quote.USD
           const change = p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h
-          const up = rising(change)
+          // No figure (null): a dash, in neither green nor red, with no arrow.
+          const up = change === null || rising(change)
           // The figures a pressed row opens to show. All from the same response as the row:
           // no further request. A dash where CoinMarketCap has no figure. The market cap is not
           // repeated (it is on the row); the share of it that traded in the day is here instead.
@@ -285,7 +286,9 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       <span className="flex items-baseline gap-1.5">
                         {/* `data-flip-cap`: a pegged coin's drag is shown here (flip-list.tsx). */}
                         <span data-flip-cap className="font-sans text-[13px] text-[#b3b6c1]">{cap(q.market_cap)}</span>
-                        <span className="text-[11px] tracking-wide text-white/45">cap</span>
+                        {/* Left out on the narrowest phones, like the ticker: beside a six-figure price the
+                            line had room for half the word. */}
+                        <span className="text-[11px] tracking-wide text-white/45 max-[359px]:hidden">cap</span>
                       </span>
                     </span>
                   </span>
@@ -293,14 +296,17 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       the cap), so the price sits level with the name and the change with the cap. */}
                   <span className="text-right">
                     <span data-flip-price className="block text-[17px] leading-snug font-medium">{price(q.price)}</span>
-                    <span data-flip-note className={`mt-1 block font-mono text-[12px] leading-5 opacity-85 ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
+                    <span data-flip-note className={`mt-1 block font-mono text-[12px] leading-5 opacity-85 ${change === null ? 'text-white/45' : up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
                       {/* What the change is over: the header's period, or, while the row is open,
                           its chart's span (flip-list.tsx rewrites the word and the figure, and
                           turns the arrow). Each is one string, so React and that code both set it
                           as the element's text. */}
-                      <Arrow up={up} />
-                      <span data-change>{`${Math.abs(change).toFixed(2)}%`}</span>
-                      <span data-change-over className="ml-[0.6em] text-[11px] text-white/45">{p}</span>
+                      <span className={change === null ? 'hidden' : undefined}>
+                        <Arrow up={up} />
+                      </span>
+                      <span data-change>{percent(change)}</span>
+                      {/* white/60, under the line's 85%: 5.3 to 1 on the card. At /45 it measured 3.6. */}
+                      <span data-change-over className="ml-[0.6em] text-[11px] text-white/60">{p}</span>
                     </span>
                   </span>
                 </div>

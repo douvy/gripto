@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { LIGHT } from '@/components/liquid-glass/engine'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
-import { cap, price, rising } from '@/lib/format'
+import { cap, percent, price, rising } from '@/lib/format'
 
 import { capyCatches, capyHolds, playCapy } from './capy-motion'
 import { HIDDEN_EVENT, hide } from './hidden'
@@ -17,9 +17,9 @@ export type FlipCoin = {
   /** Its price is tied to a dollar or to gold: a drag changes its cap, not its price. */
   pegged: boolean
   /** The change a shut row shows: what it is over ("24h"), and the percent. */
-  home: [string, number]
+  home: [string, number | null]
   /** The percent change over each chart span the list has a figure for. */
-  changes: Record<string, number>
+  changes: Record<string, number | null>
 }
 
 // The chart spans' names on the page, for the word beside a row's change.
@@ -272,15 +272,19 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     // Fetch (once) and draw an open row's chart for the span in `range`, and mark that span's
     // chip. Drawn only if, when the points arrive, the row is still open and still wants them.
     // Write a row's change: what it is over, the percent, the arrow's turn and the colour.
-    const setChange = (li: HTMLLIElement, over: string, pct: number) => {
+    const setChange = (li: HTMLLIElement, over: string, pct: number | null) => {
       const note = li.querySelector<HTMLElement>('[data-flip-note]')
       const word = note?.querySelector('[data-change-over]')
       const figure = note?.querySelector('[data-change]')
       if (!note || !word || !figure) return
       word.textContent = over
-      figure.textContent = `${Math.abs(pct).toFixed(2)}%`
-      note.querySelector('svg')?.classList.toggle('rotate-90', !rising(pct))
-      note.style.color = rising(pct) ? '#62d67e' : '#f07b7a'
+      figure.textContent = percent(pct)
+      // No figure: the dash alone, in the label's grey.
+      const up = pct === null || rising(pct)
+      const arrow = note.querySelector('svg')
+      arrow?.classList.toggle('rotate-90', !up)
+      arrow?.parentElement?.classList.toggle('hidden', pct === null)
+      note.style.color = pct === null ? 'rgb(255 255 255 / 0.45)' : up ? '#62d67e' : '#f07b7a'
     }
     /** Back to the change the row shows shut. */
     const homeChange = (li: HTMLLIElement) => {
@@ -297,7 +301,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       // The row's change goes with its chart. The list has no figure for a year: that one is
       // worked out from the chart's own points when they arrive (y is minus the price).
       const coin = coins[Number(li.dataset.i)]
-      const pct = coin?.changes[file]
+      // (No figure in the list, null, is treated the same way.)
+      const pct = coin?.changes[file] ?? undefined
       // The change over the span, and beside the chips the price the span began at: today's
       // price with the change undone.
       const show = (pct: number) => {

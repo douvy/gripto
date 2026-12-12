@@ -34,6 +34,16 @@ export function rising(pct: number): boolean {
   return pct.toFixed(2) === '-0.00' || pct >= 0
 }
 
+/**
+ * A change in percent, without its sign (the arrow and the colour say which way): 1.23%. A
+ * dash where there is no figure (a coin listed for less than the period has none): written
+ * as 0.00% it would read as a coin that did not move.
+ */
+export function percent(pct: number | null): string {
+  if (pct === null || !Number.isFinite(pct)) return '—'
+  return `${Math.abs(pct).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
+}
+
 /** A market cap, compact: $939.83B. */
 export function cap(v: number): string {
   // The minimum is spelled out: left to the default, the server's Node dropped a trailing zero

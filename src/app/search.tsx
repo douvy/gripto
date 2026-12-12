@@ -51,6 +51,7 @@ export function Search() {
   const apple = useSyncExternalStore(noStore, isApple, () => true)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
 
   // ⌘K / Ctrl K anywhere; `/` when not typing somewhere.
   useEffect(() => {
@@ -99,6 +100,9 @@ export function Search() {
     setOpen(false)
     setTyped('')
     setActive(0)
+    // Back to the button that opens it: left alone, focus fell to the page, and the next Tab
+    // started from the top.
+    trigger.current?.focus()
   }
 
   const hits = Array.isArray(coins) ? search(coins, typed) : []
@@ -136,6 +140,7 @@ export function Search() {
   return (
     <>
       <button
+        ref={trigger}
         type="button"
         aria-label="Search coins"
         onClick={() => setOpen(true)}

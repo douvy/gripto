@@ -6,7 +6,7 @@ export type Hit = {
   rank: number
   price: number
   /** Its change over 24 hours, in percent. */
-  change: number
+  change: number | null
 }
 
 /**

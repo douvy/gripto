@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { amount, cap, displayName, listedName, moved, price, rising } from './format.ts'
+import { amount, cap, displayName, listedName, moved, percent, price, rising } from './format.ts'
 
 test('prices of a dollar and up keep cents', () => {
   assert.equal(price(46711.17), '$46,711.17')
@@ -81,4 +81,20 @@ test('a price a hair under a dollar is not rounded up to a dollar', () => {
   assert.equal(price(0.999999), '$0.9999')
   assert.equal(price(0.9994), '$0.9994')
   assert.equal(price(1), '$1.00')
+})
+
+test('a change is written without its sign, and a missing one as a dash, not as 0.00%', () => {
+  assert.equal(percent(1.234), '1.23%')
+  assert.equal(percent(-42.1), '42.10%')
+  assert.equal(percent(1245.5), '1,245.50%')
+  assert.equal(percent(0), '0.00%')
+  assert.equal(percent(null), '—')
+  assert.equal(percent(NaN), '—')
+})
+
+test('prices and caps at the ends of the range', () => {
+  assert.equal(price(0.00001234), '$0.0₄1234')
+  assert.equal(price(123456.789), '$123,456.79')
+  assert.equal(cap(1.72e12), '$1.72T')
+  assert.equal(cap(984e6), '$984.00M')
 })
