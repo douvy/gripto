@@ -10,7 +10,7 @@
  * paint, and the coin is never seen sitting there first.
  *
  * The favicon (app/icon.svg) is this drawing, still, and the home-screen icon
- * (app/apple-icon.png) is the same drawing on a brown tile. Change the drawing here and it changes in
+ * (app/apple-icon.png) is the same drawing, paler, on a red, gold and green tile. Change the drawing here and it changes in
  * neither: redo both. The ids are prefixed: inline, they are ids of the whole page.
  * `overflow-visible`: the drawing reaches past the bottom of its box, and the dip goes further.
  */
@@ -18,44 +18,52 @@ export function Capy({ className }: { className?: string }) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden data-capy-root="" data-capy="drop" className={`overflow-visible ${className ?? ''}`}>
       <defs>
-        {/* A capybara's own brown: tan where the light falls at the nose end of the crown,
-            through copper, to a deep russet down the neck. Warm on the page's blues. The form comes from capy-vol and the shades below,
-            not from an outline. */}
-        <linearGradient id="capy-g" gradientUnits="userSpaceOnUse" x1="190" y1="44" x2="66" y2="190">
-          <stop offset="0" stopColor="#f2b278" />
-          <stop offset="0.5" stopColor="#cf733b" />
-          <stop offset="1" stopColor="#8c3819" />
+        {/* Not one colour but a run of them, hot at the nose and cooling down the neck: orange,
+            red, a wide band of brown, old gold, matcha green at the foot of the neck. The blurred patches in the head (below) break
+            the straight run up, so it reads as a blend and not as stripes. */}
+        <linearGradient id="capy-g" gradientUnits="userSpaceOnUse" x1="190" y1="50" x2="75" y2="195">
+          <stop offset="0" stopColor="#ff7a2e" />
+          <stop offset="0.16" stopColor="#ee4423" />
+          <stop offset="0.32" stopColor="#b25224" />
+          <stop offset="0.48" stopColor="#96552b" />
+          <stop offset="0.66" stopColor="#9b6030" />
+          <stop offset="0.82" stopColor="#aa8429" />
+          <stop offset="1" stopColor="#a3e635" />
+        </linearGradient>
+        {/* The front plane of the snout: a darker face with an edge of its own. */}
+        <linearGradient id="capy-snout" gradientUnits="userSpaceOnUse" x1="196" y1="48" x2="190" y2="150">
+          <stop offset="0" stopColor="#d8452a" />
+          <stop offset="0.5" stopColor="#a82e1a" />
+          <stop offset="1" stopColor="#6e1c10" />
         </linearGradient>
         <linearGradient id="capy-coin-edge" gradientUnits="userSpaceOnUse" x1="112" y1="16" x2="112" y2="47">
-          <stop offset="0" stopColor="#9aa3b2" />
-          <stop offset="1" stopColor="#6d7685" />
+          <stop offset="0" stopColor="#c3cad6" />
+          <stop offset="0.45" stopColor="#838c9b" />
+          <stop offset="1" stopColor="#59616f" />
         </linearGradient>
         <linearGradient id="capy-coin-face" gradientUnits="userSpaceOnUse" x1="130" y1="18" x2="112" y2="46">
-          <stop offset="0" stopColor="#fcfdff" />
-          <stop offset="0.5" stopColor="#e0e6ef" />
-          <stop offset="1" stopColor="#b8c1cf" />
+          <stop offset="0" stopColor="#f6f8fc" />
+          <stop offset="0.5" stopColor="#d9dfe9" />
+          <stop offset="1" stopColor="#b0b9c8" />
         </linearGradient>
-        <radialGradient id="capy-coin-halo" gradientUnits="userSpaceOnUse" cx="120" cy="31" r="30">
-          <stop offset="0.4" stopColor="#dfe8ff" stopOpacity="0.14" />
-          <stop offset="1" stopColor="#dfe8ff" stopOpacity="0" />
-        </radialGradient>
         {/* The coin's light on the forehead under it. */}
         <radialGradient id="capy-bounce" gradientUnits="userSpaceOnUse" cx="118" cy="46" r="34">
           <stop offset="0" stopColor="#fff1dc" />
           <stop offset="1" stopColor="#fff1dc" stopOpacity="0" />
         </radialGradient>
-        {/* A pale cool light inside the lower left edge, wide under the neck and chin and thinner up
-            the back of the head, and a fainter one inside the upper right: a sculpted form. */}
+        {/* A thin pale yellow line inside the lower left edge, under the neck and chin and up the back
+            of the head, and a soft light inside the upper right, along the crown: a sculpted
+            form. */}
         <filter id="capy-vol" x="-10%" y="-10%" width="120%" height="120%">
-          <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b1" />
-          <feOffset in="b1" dx="4" dy="-9" result="o" />
+          <feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="b1" />
+          <feOffset in="b1" dx="1.6" dy="-2.6" result="o" />
           <feComposite in="SourceAlpha" in2="o" operator="out" result="edge" />
-          <feFlood floodColor="#e4e2f0" floodOpacity="0.7" />
+          <feFlood floodColor="#ffeeb0" floodOpacity="0.75" />
           <feComposite in2="edge" operator="in" result="rimIn" />
           <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b" />
           <feOffset in="b" dx="-4" dy="5" result="o2" />
           <feComposite in="SourceAlpha" in2="o2" operator="out" result="edge2" />
-          <feFlood floodColor="#ffe4c2" floodOpacity="0.55" />
+          <feFlood floodColor="#ffd9a8" floodOpacity="0.4" />
           <feComposite in2="edge2" operator="in" result="lightIn" />
           <feMerge>
             <feMergeNode in="SourceGraphic" />
@@ -63,11 +71,11 @@ export function Capy({ className }: { className?: string }) {
             <feMergeNode in="rimIn" />
           </feMerge>
         </filter>
+        <filter id="capy-soft14" x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="14" />
+        </filter>
         <filter id="capy-soft8" x="-40%" y="-80%" width="180%" height="260%">
           <feGaussianBlur stdDeviation="8" />
-        </filter>
-        <filter id="capy-soft" x="-40%" y="-30%" width="180%" height="160%">
-          <feGaussianBlur stdDeviation="5" />
         </filter>
         {/* A long flat-topped head with a blunt muzzle, a nose bridge that bulges a little, a
             chin that tucks back, and a short neck. */}
@@ -105,23 +113,31 @@ export function Capy({ className }: { className?: string }) {
             </g>
             <use href="#capy-head" />
           </g>
-          <ellipse cx="69.5" cy="58.5" rx="4.6" ry="7" transform="rotate(-16 69.5 58.5)" fill="#6a2812" />
+          <ellipse cx="69.5" cy="58.5" rx="4.6" ry="7" transform="rotate(-16 69.5 58.5)" fill="#5a1c0e" />
           <g mask="url(#capy-mouth)">
             <g clipPath="url(#capy-in)">
               {/* The deep shade: the front plane of the snout, and the crease under the chin
                   where the neck begins. */}
-              <ellipse cx="208" cy="100" rx="31" ry="62" transform="rotate(-3 208 100)" fill="#4e1a0c" opacity="0.75" filter="url(#capy-soft)" />
-              <ellipse cx="132" cy="147" rx="52" ry="11" transform="rotate(-3 132 147)" fill="#74290f" opacity="0.6" filter="url(#capy-soft8)" />
+              <g filter="url(#capy-soft14)">
+                <circle cx="160" cy="62" r="22" fill="#ffb347" opacity="0.8" />
+                <circle cx="164" cy="112" r="20" fill="#d4283a" opacity="0.5" />
+                <circle cx="68" cy="100" r="24" fill="#84471f" opacity="0.5" />
+                <circle cx="118" cy="122" r="24" fill="#935227" opacity="0.6" />
+                <circle cx="90" cy="170" r="12" fill="#e3e23a" opacity="0.5" />
+              </g>
+              <ellipse cx="132" cy="147" rx="52" ry="11" transform="rotate(-3 132 147)" fill="#5a1a10" opacity="0.4" filter="url(#capy-soft8)" />
+              <ellipse cx="210" cy="99" rx="30" ry="63" transform="rotate(-3 210 99)" fill="url(#capy-snout)" />
               {/* The coin's light on the forehead under it. It comes and goes with the coin
                   (capy-shadow in globals.css), as the coin's shadow did. */}
               <ellipse className="capy-shadow" cx="118" cy="50" rx="34" ry="16" transform="rotate(-14 118 50)" fill="url(#capy-bounce)" opacity="0.3" />
-              <ellipse cx="200" cy="52" rx="14" ry="12.5" transform="rotate(20 200 52)" fill="#3a130a" />
+              <ellipse cx="200" cy="52" rx="14" ry="12.5" transform="rotate(20 200 52)" fill="#3a0f08" />
+              <ellipse cx="194" cy="56.5" rx="6.5" ry="5" transform="rotate(20 194 56.5)" fill="#7a2416" />
             </g>
             {/* The front edge of the snout: one thin lit line, so the dark plane and the nose
                 on it end at an edge and not in the page behind. */}
-            <path d="M186 45.6C196 50 200.4 62 201 76C203 98 203 116 200 131C199 139 195.6 146 190 151" fill="none" stroke="#e09566" strokeOpacity="0.6" strokeWidth="1.3" strokeLinecap="round" />
+            <path d="M186 45.6C196 50 200.4 62 201 76C203 98 203 116 200 131C199 139 195.6 146 190 151" fill="none" stroke="#ffb08a" strokeOpacity="0.6" strokeWidth="1.2" strokeLinecap="round" />
           </g>
-          <path d="M194 74C196.5 95 195 120 190 139.5" fill="none" stroke="#1a0906" strokeWidth="4" strokeLinecap="round" />
+          <path d="M194 74C196.5 95 195 120 190 139.5" fill="none" stroke="#1a0906" strokeWidth="3.2" strokeLinecap="round" />
           {/* The eye: the lower part of an oval under one flat lid bar. A blink squashes this
               group down onto the eye's bottom edge, so a dark sliver is left: the closed eye. */}
           <g className="capy-eye">
@@ -137,9 +153,10 @@ export function Capy({ className }: { className?: string }) {
             down. */}
         <g className="capy-coin">
           <g transform="translate(81.4 41.9) rotate(-27) scale(1.6) translate(-121.2 -46.6)">
-            <circle cx="120" cy="31" r="30" fill="url(#capy-coin-halo)" />
-            <ellipse cx="117.6" cy="31.2" rx="12.4" ry="15.4" fill="url(#capy-coin-edge)" />
-            <rect x="117.6" y="15.8" width="3.6" height="30.8" fill="url(#capy-coin-edge)" />
+            <ellipse cx="116" cy="31.2" rx="12.4" ry="15.4" fill="url(#capy-coin-edge)" />
+            <rect x="116" y="15.8" width="5.2" height="30.8" fill="url(#capy-coin-edge)" />
+            {/* The same green, caught on the low corner of the coin's edge. */}
+            <path d="M108.4 42.5A11.8 14.8 0 0 1 104.4 33.8" fill="none" stroke="#a3e635" strokeOpacity="0.9" strokeWidth="1.1" strokeLinecap="round" />
             <ellipse cx="121.2" cy="31.2" rx="12.4" ry="15.4" fill="url(#capy-coin-face)" />
             <ellipse cx="121.2" cy="31.2" rx="9.6" ry="12.4" fill="none" stroke="#7d8797" strokeOpacity="0.5" strokeWidth="1.5" />
             <g clipPath="url(#capy-coin-in)">
