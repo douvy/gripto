@@ -133,7 +133,7 @@ export function CoinListLoading() {
   return (
     <ol role="status" aria-label="Loading coins" className="ghosts flex flex-col gap-4">
       {GHOSTS.map(([name, cap], i) => (
-        <li key={i} aria-hidden className="relative h-[81px] sm:h-[77px]">
+        <li key={i} aria-hidden className="relative h-[77px]">
           <div className="lip absolute inset-x-0 top-0 -bottom-[3px] rounded-[20px]" />
           <div className="glow absolute inset-0 rounded-[20px]" />
           <div className="ghost absolute inset-0 flex items-center gap-3 px-4 sm:gap-4 sm:px-5" style={{ animationDelay: `${i * 110}ms` }}>
@@ -239,21 +239,17 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
               {/* Under the last kept coin: a faint line, halfway to the first card of the list,
                   so a #337 above #1 reads as kept and not as a list out of order. */}
               {c === lastKept && <div aria-hidden className="pointer-events-none absolute inset-x-5 top-full mt-[17px] h-px bg-white/9" />}
-              {/* Rank. Beside the card, in the gutter, where there is one: Plex Serif, like the
-                  period chips (everything outside the cards is one quiet layer), 40px down, a
-                  fixed distance and not half the card, so it stays beside the name when the card
-                  opens; it brightens while the row is hovered. On a phone there is no gutter,
-                  and it is a corner index instead, like the number in the corner of a playing
-                  card: small, in the card's top left, in the space the round logo leaves, its
-                  left edge on the logo's. In the mono of the ticker tag there: inside a card,
-                  small labels are mono.
-                  Above the card's layers there (z-10), and kept out of the picture the glass
-                  takes of what is behind it. */}
+              {/* Rank, where there is a gutter: beside the card, in Plex Serif, like the period
+                  chips (everything outside the cards is one quiet layer), 40px down, a fixed
+                  distance and not half the card, so it stays beside the name when the card
+                  opens; it brightens while the row is hovered. On a phone there is no gutter
+                  and the rank is a tag beside the cap, in the row (below).
+                  Kept out of the picture the glass takes of what is behind it. */}
               <span
                 data-rank
                 data-glass-skip=""
                 style={arrive}
-                className="arrive-rank absolute top-2 left-4 z-10 font-mono text-[10px] leading-none font-medium text-white/50 tabular-nums transition-colors duration-200 sm:top-10 sm:right-full sm:left-auto sm:z-auto sm:mr-3 sm:-translate-y-1/2 sm:font-serif sm:text-[13px] sm:text-white/60 sm:group-hover:text-white/95"
+                className="arrive-rank absolute top-10 right-full mr-3 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block"
               >
                 {c.cmc_rank}
               </span>
@@ -270,7 +266,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                     hid that. The source is linked once, under the list. */}
                 {/* A press that does not move opens the row's figures (below); one that moves is
                     the drag. flip-list.tsx does both, and keeps `aria-expanded` true to it. */}
-                <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive flex items-center gap-3 rounded-[20px] px-4 pt-[18px] pb-3.5 tabular-nums sm:pt-3.5 outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
+                <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive flex items-center gap-3 rounded-[20px] px-4 py-3.5 tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
                   {/* The logos are the only full-colour things on the page and were louder than the
                       names and prices, so at rest they are turned down a notch; the row under the
                       pointer, and the card being dragged, get theirs at full colour.
@@ -309,6 +305,15 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                     <span className="mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
                       {/* The figure and the word "cap" sit on a shared baseline, like one phrase. */}
                       <span className="flex items-baseline gap-1.5">
+                        {/* On a phone, where there is no gutter, the rank is here: it is the rank by
+                            market cap, so it leads the cap, in this group so all three sit on one
+                            baseline. A size under the cap figure, in the line's mono, dimmer, and
+                            11px from it (6px on the narrowest phones, where a six-figure price
+                            leaves no room): the quieter of the two figures. Lifted 1px off the
+                            baseline: its digits are 0.9px shorter than the cap's, and level tops
+                            read better than level feet, where it looked sunk. Not a tag: the ticker above is the row's one tag, and a second looked
+                            like something to press. `data-rank`: hidden while its card is dragged. */}
+                        <span data-rank className="relative -top-px mr-[5px] text-[12px] text-white/40 tabular-nums max-[359px]:mr-0 sm:hidden">#{c.cmc_rank}</span>
                         {/* `data-flip-cap`: a pegged coin's drag is shown here (flip-list.tsx). */}
                         <span data-flip-cap className="font-sans text-[13px] text-[#c3c6d0]">{cap(q.market_cap)}</span>
                         {/* Left out on the narrowest phones, like the ticker: beside a six-figure price the
