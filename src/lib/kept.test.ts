@@ -44,10 +44,6 @@ const coin = (id: number, cmc_rank: number) => ({ id, cmc_rank })
 const TOP = [coin(1, 1), coin(2, 2)]
 const ALL = [...TOP, coin(30, 150), coin(40, 337), coin(50, 420)]
 
-test('above puts kept coins from outside the list in the order they are kept in', () => {
-  assert.deepEqual(above(TOP, ALL, [50, 30], null), { found: undefined, kept: [coin(50, 420), coin(30, 150)] })
-})
-
 test('withMoved puts a coin where the one it was dropped on is', () => {
   assert.deepEqual(withMoved([1, 2, 3], 1, 3), [2, 3, 1])
   assert.deepEqual(withMoved([1, 2, 3], 3, 1), [3, 1, 2])
@@ -65,12 +61,30 @@ test('withMoved changes nothing for a coin that is not kept, or one dropped on i
   assert.deepEqual(withMoved([1, 2], 1, 1), [1, 2])
 })
 
-test('above puts a coin search found first, unless it is kept already or in the list', () => {
-  assert.deepEqual(above(TOP, ALL, [30], 40), { found: coin(40, 337), kept: [coin(30, 150)] })
-  assert.deepEqual(above(TOP, ALL, [40], 40), { found: undefined, kept: [coin(40, 337)] })
-  assert.deepEqual(above(TOP, ALL, [], 2), { found: undefined, kept: [] })
+test('above puts kept coins over the list in the order they are kept in', () => {
+  assert.deepEqual(above(TOP, ALL, [50, 30], null), { found: undefined, kept: [coin(50, 420), coin(30, 150)], rest: TOP })
 })
 
-test('above does not repeat a kept coin that is in the list, or show one that is no longer fetched', () => {
-  assert.deepEqual(above(TOP, ALL, [2, 999, 40], null), { found: undefined, kept: [coin(40, 337)] })
+test('above takes a kept coin of the list out of the list: no card is there twice', () => {
+  assert.deepEqual(above(TOP, ALL, [40, 2], null), { found: undefined, kept: [coin(40, 337), coin(2, 2)], rest: [coin(1, 1)] })
+})
+
+test('above puts a coin search found first, unless it is kept already or in the list', () => {
+  assert.deepEqual(above(TOP, ALL, [30], 40), { found: coin(40, 337), kept: [coin(30, 150)], rest: TOP })
+  assert.deepEqual(above(TOP, ALL, [40], 40), { found: undefined, kept: [coin(40, 337)], rest: TOP })
+  assert.deepEqual(above(TOP, ALL, [], 2), { found: undefined, kept: [], rest: TOP })
+})
+
+test('above leaves out a kept coin that is no longer fetched', () => {
+  assert.deepEqual(above(TOP, ALL, [999, 40], null), { found: undefined, kept: [coin(40, 337)], rest: TOP })
+})
+
+test('above keeps a kept coin over the list whichever side of the last place it is on', () => {
+  // Coin 2 is the list's last coin, then (the list is one shorter) just outside it.
+  const inside = above(TOP, ALL, [2], null)
+  const outside = above([coin(1, 1)], ALL, [2], null)
+  assert.deepEqual(inside.kept, [coin(2, 2)])
+  assert.deepEqual(outside.kept, [coin(2, 2)])
+  assert.deepEqual(inside.rest, [coin(1, 1)])
+  assert.deepEqual(outside.rest, [coin(1, 1)])
 })

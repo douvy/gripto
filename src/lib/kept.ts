@@ -1,4 +1,4 @@
-// Coins from outside the top 100 that the visitor has chosen to keep above the list ("Keep",
+// Coins that the visitor has chosen to keep above the list ("Keep", in an open card and
 // under a coin that search found). Their CoinMarketCap ids, in a cookie rather than in
 // localStorage like the hidden coins (hidden.ts): a kept coin's card is not in the page unless
 // the server puts it there, so the server has to be told. Ids only, first-party, this browser.
@@ -43,20 +43,22 @@ export function keptCookie(ids: number[], secure: boolean): string {
 type Ranked = { id: number }
 
 /**
- * The cards that go above the top 100, in order: the coin search has just found (if it is
- * not kept yet: it is the one with Keep and Clear under it), then the kept coins, in the
- * order they are kept in: the order they were kept, until they are dragged into another.
+ * The page's cards, in order: the coin search has just found (if it is from outside the list
+ * and not kept: it is the one with Keep and Clear under it), then the kept coins, in the order
+ * they are kept in (the order they were kept, until they are dragged into another), then the
+ * rest of the list.
  *
- * A coin that is in the top 100 is never repeated above it. A kept coin that has climbed
- * into the top 100 shows at its own rank and stays kept, so it is back above the list if it
- * drops out again. One that `all` no longer has (it fell past the last rank that is fetched)
- * is left out, and stays kept too.
+ * Any coin can be kept, one of the list too: it is then above the list and not in it, so no
+ * card is there twice, and it stays above whatever its rank becomes. A kept coin that `all`
+ * no longer has (it fell past the last rank that is fetched) is left out, and stays kept.
  */
-export function above<T extends Ranked>(top: T[], all: T[], kept: number[], found: number | null): { found: T | undefined; kept: T[] } {
+export function above<T extends Ranked>(top: T[], all: T[], kept: number[], found: number | null): { found: T | undefined; kept: T[]; rest: T[] } {
   const inTop = new Set(top.map((c) => c.id))
-  const outside = all.filter((c) => !inTop.has(c.id))
+  const coins = kept.flatMap((id) => all.find((c) => c.id === id) ?? [])
+  const isKept = new Set(coins.map((c) => c.id))
   return {
-    found: found !== null && !kept.includes(found) ? outside.find((c) => c.id === found) : undefined,
-    kept: kept.flatMap((id) => outside.find((c) => c.id === id) ?? []),
+    found: found !== null && !isKept.has(found) && !inTop.has(found) ? all.find((c) => c.id === found) : undefined,
+    kept: coins,
+    rest: top.filter((c) => !isKept.has(c.id)),
   }
 }

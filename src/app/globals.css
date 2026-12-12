@@ -568,8 +568,9 @@ html[data-flipping] {
   }
 }
 
-/* The x that hides a coin (coin-list.tsx). Where there is a pointer to hover with, it shows
-   only while its row is hovered, or when it has the keyboard's focus. */
+/* The x that hides a coin (coin-list.tsx), beside a card where there is a gutter. Where there
+   is a pointer to hover with, it shows only while its row is hovered, or when it has the
+   keyboard's focus. */
 .hide-x {
   color: rgb(255 255 255 / 0.2);
   transition:

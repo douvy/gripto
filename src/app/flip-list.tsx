@@ -329,6 +329,25 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     }
   }, [coins])
 
+  // The line between the kept coins and the list (`data-kept-line`, coin-list.tsx) is there
+  // only while there is a card in view on both sides of it: the coins hidden in this browser
+  // (hidden.tsx) are known only here. Looked at when the list comes back from the server,
+  // before the paint, and whenever a coin is hidden or shown again.
+  useLayoutEffect(() => {
+    const ol = ref.current
+    if (!ol) return
+    const rule = () => {
+      const line = ol.querySelector<HTMLElement>('li[data-kept-line]')
+      if (!line) return
+      const cards = Array.from(ol.querySelectorAll<HTMLElement>('li[data-i]')).filter((li) => li.offsetParent)
+      const both = cards.some((li) => li.hasAttribute('data-kept')) && cards.some((li) => !li.hasAttribute('data-kept'))
+      line.style.display = both ? '' : 'none'
+    }
+    rule()
+    window.addEventListener(HIDDEN_EVENT, rule)
+    return () => window.removeEventListener(HIDDEN_EVENT, rule)
+  }, [coins])
+
   useEffect(() => {
     const ol = ref.current
     if (!ol) return
@@ -486,14 +505,16 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     }
 
     // What hiding a card comes to. A coin of the list is hidden by a style rule (hidden.tsx).
-    // A kept coin from outside the list (`data-kept`, coin-list.tsx) is let go instead: its
-    // card is only in the page because it is kept, so it is taken out of view here and the
-    // server is asked for the list again, which comes back without it.
+    // A kept coin (`data-kept`, coin-list.tsx) is let go as well, and the server is asked for
+    // the list again. If it is one of the list (`data-kept="top"`) it comes back in its place
+    // there, hidden by that rule. If it is not, its card was only in the page because it was
+    // kept, and is not hidden but taken out of view here until the list comes back without it.
     const putAway = (li: HTMLLIElement) => {
       const id = Number(li.dataset.id)
       if (!li.hasAttribute('data-kept')) return hide(id)
-      li.style.display = 'none'
       unkeep(id)
+      if (li.dataset.kept === 'top') hide(id)
+      else li.style.display = 'none'
       router.refresh()
     }
 

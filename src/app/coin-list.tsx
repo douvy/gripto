@@ -12,7 +12,7 @@ import { KEPT_COOKIE, above, parseKept } from '@/lib/kept'
 
 import { CapyCoin } from './capy-motion'
 import { FlipList } from './flip-list'
-import { Keep } from './kept'
+import { Keep, KeepToggle } from './kept'
 import milady from './milady.png'
 
 // The window the change under each price covers. The list itself is always the top 100.
@@ -29,6 +29,10 @@ const RANGES = [
   ['30d', '1M'],
   ['1y', '1Y'],
 ] as const
+
+// An action in the last line of an open card (Pin, Hide).
+const FOOT =
+  'flex h-11 cursor-pointer items-center justify-center gap-1.5 font-mono text-[11px] leading-none tracking-[0.02em] text-white/45 transition-[color,transform] hover:text-white/85 active:scale-[0.985] active:text-white/70'
 
 // Each coin is its own sheet of glass on a near-black page. Thin tint, so the blue glow
 // behind each row (the `glow` layer below) is what colours it. `light: 1` turns the kit's
@@ -161,15 +165,17 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
   const [{ coins: top }, p, coin, jar] = await Promise.all([getTopCaps(), period, found, cookies()])
   // A coin found by search, from outside the top 100, goes above the list as a card like any
   // other (it opens, and it can be dragged onto the rest). One from the list is not repeated.
-  // Under it are Keep and Clear. The coins this visitor has kept (lib/kept.ts) go above the
-  // list too, after it, in the order they are kept in, with a faint line between them and
-  // the list.
+  // Under it are Keep and Clear. The coins this visitor has kept (lib/kept.ts; any coin can
+  // be, from its open card) go above the list too, after it, in the order they are kept in,
+  // with a faint line between them and the list. One of them that is in the list is taken
+  // out of it there, and keeps its own rank on its card.
   const kept = parseKept(jar.get(KEPT_COOKIE)?.value)
-  const over = coin || kept.length ? above(top, await getAllCoins(), kept, coin) : { found: undefined, kept: [] }
+  const over = coin || kept.length ? above(top, await getAllCoins(), kept, coin) : { found: undefined, kept: [], rest: top }
   const extra = over.found
   const lastKept = over.kept.at(-1)
   const before = (extra ? 1 : 0) + over.kept.length
-  const shown = [...(extra ? [extra] : []), ...over.kept, ...top]
+  const shown = [...(extra ? [extra] : []), ...over.kept, ...over.rest]
+  const inTop = new Set(top.map((c) => c.id))
   return (
     <>
       {/* The list is a client component only for drag-to-compare (see flip-list.tsx); the rows
@@ -219,15 +225,15 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
           const n = i - before
           const arrive = n < 10 ? { animationDelay: `${Math.max(n, 0) * 30}ms` } : { animation: 'none' }
           const card = (
-            <li key={c.id} data-i={i} data-id={c.id} data-price={q.price} data-name={displayName(c.name)} data-symbol={c.symbol} data-kept={over.kept.includes(c) ? '' : undefined} className={`group relative ${c === extra ? 'mb-8' : ''}`}>
+            <li key={c.id} data-i={i} data-id={c.id} data-price={q.price} data-name={displayName(c.name)} data-symbol={c.symbol} data-kept={over.kept.includes(c) ? (inTop.has(c.id) ? 'top' : '') : undefined} className={`group relative ${c === extra ? 'mb-8' : ''}`}>
               {/* Under a found coin: what it is doing here, and the way back to the plain list.
                   In the gap before the list, in the footer's quiet serif. */}
               {c === extra && (
                 <p className="absolute inset-x-1 top-full mt-3 flex items-center justify-between font-serif text-[12px] leading-none font-medium text-white/40">
                   <span>Outside the top 100, smoove off</span>
-                  {/* Keep: the coin stays above the list on later visits (kept.tsx). Clear:
-                      back to the plain list. Once it is kept, neither is shown: hiding the
-                      card is how a kept coin is let go (flip-list.tsx). */}
+                  {/* Pin: the coin stays above the list on later visits (kept.tsx). Clear:
+                      back to the plain list. Once it is kept, neither is shown: it is let go
+                      from its open card, or by hiding it (flip-list.tsx). */}
                   {/* Cut like the period chips in the header (PeriodChips): Keep is the one with
                       the fill, the edge and the thicker bottom edge, Clear the quiet one beside
                       it. On a phone each takes a touch 10px above and below what is drawn. */}
@@ -395,23 +401,27 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           </div>
                         ))}
                       </dl>
-                      {/* Take this coin off the list (flip-list.tsx; it is put back from the row
-                          above the list: HiddenShelf). The card's last line, under a hairline:
-                          the icon and the words together in the middle, with no box, quieter
-                          than a figure. An action, set apart from the figures, and the card's
-                          end. The whole line is pressed, and dims and sinks a little under it. */}
-                      <button
-                        type="button"
-                        data-hide
-                        className="mt-2 -mb-2.5 flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 border-t border-white/[0.045] font-mono text-[11px] leading-none tracking-[0.02em] text-white/45 transition-[color,transform] hover:text-white/85 active:scale-[0.985] active:text-white/70"
-                      >
-                        <svg viewBox="0 0 16 16" aria-hidden className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" />
-                          <circle cx="8" cy="8" r="1.8" />
-                          <path d="M3 13L13 3" />
-                        </svg>
-                        Hide {displayName(c.name)}
-                      </button>
+                      {/* The card's last line, under a hairline: what can be done with the coin,
+                          set apart from the figures, and the card's end. Each is an icon and a
+                          word together in the middle of its half, with no box, quieter than a
+                          figure; the whole half is pressed, and dims and sinks a little under it.
+                          No line between the two: the space does it.
+                          Pin: the coin goes above the list and stays there on later visits,
+                          whatever its rank (kept.tsx); then the word is Unpin, which puts it
+                          back where its rank has it.
+                          Hide: off the list (flip-list.tsx; it is put back from the row above
+                          the list: HiddenShelf). */}
+                      <div className="mt-2 -mb-2.5 grid grid-cols-2 border-t border-white/[0.045]">
+                        <KeepToggle id={c.id} kept={over.kept.includes(c)} href={home(p, null)} className={FOOT} />
+                        <button type="button" data-hide className={FOOT}>
+                          <svg viewBox="0 0 16 16" aria-hidden className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" />
+                            <circle cx="8" cy="8" r="1.8" />
+                            <path d="M3 13L13 3" />
+                          </svg>
+                          Hide
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -423,19 +433,17 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                 <span data-glass-skip="" className="rim absolute inset-0 rounded-[20px]" />
               </span>
               {/* Hide this coin without opening it (flip-list.tsx, `[data-hide]`): a small x that
-                  mirrors the rank. After the card in the page, so the keyboard reaches the coin
-                  first and this second. In the gutter on the other side where there is one, shown
-                  while the row is hovered (.hide-x); on a phone, always there, faint, in the
-                  card's top right corner. The x is 9px, a thin line, and dim until pointed at. On a phone the button is the
-                  strip above the price and no taller (36 by 24px): a touch on the price opens the card.
-                  A phone's card has 4px more above its first line than below its last, for this
-                  and the rank: the x ends 9px clear of the price's figures. */}
+                  mirrors the rank, in the gutter on the card's other side, shown while the row
+                  is hovered (.hide-x). After the card in the page, so the keyboard reaches the
+                  coin first and this second. Only where there is a gutter: a phone has none,
+                  and an x in the card sat over the price. There a coin is hidden from its open
+                  card's last line. */}
               <button
                 type="button"
                 data-hide
                 data-glass-skip=""
                 aria-label={`Hide ${displayName(c.name)}`}
-                className="hide-x absolute top-0 right-1 z-10 flex h-6 w-9 cursor-pointer items-start justify-end pt-[7px] pr-3 sm:size-8 sm:top-10 sm:right-auto sm:left-full sm:z-auto sm:-translate-y-1/2 sm:items-center sm:justify-start sm:p-0 sm:pl-3"
+                className="hide-x absolute top-10 left-full hidden size-8 -translate-y-1/2 cursor-pointer items-center justify-start pl-3 sm:flex"
               >
                 <svg viewBox="0 0 8 8" aria-hidden className="size-[9px]" fill="none" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round">
                   <path d="M1.25 1.25l5.5 5.5M6.75 1.25l-5.5 5.5" />
@@ -447,7 +455,9 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
           // a #337 above #1 reads as kept and not as a list out of order. A row of its own
           // (not part of that card), so it stays put while the kept cards are dragged into
           // another order (flip-list.tsx). The margins make it 1px of the gap, not 1px more.
-          return c === lastKept ? [card, <li key="kept-line" aria-hidden className="mx-5 mt-px -mb-[2px] h-px bg-white/9" />] : [card]
+          // flip-list.tsx takes it away while either side of it has no card in view (the
+          // coins hidden in this browser are not known here).
+          return c === lastKept && over.rest.length ? [card, <li key="kept-line" data-kept-line aria-hidden className="mx-5 mt-px -mb-[2px] h-px bg-white/9" />] : [card]
         })}
       </FlipList>
       <CapyCoin id={extra?.id ?? null} />
