@@ -113,10 +113,39 @@ li[data-flip-drag] {
     grid-template-rows 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
     visibility 0s 280ms;
 }
-/* The chart's slot in the panel: flip-list.tsx draws an <svg> into it at its size in px. */
+/* The chart's slot in the panel: flip-list.tsx draws an <svg> into it at its size in px.
+   Laid over the slot, so the chart of another span can fade in over the one it replaces. */
 .spark svg {
+  position: absolute;
+  inset: 0;
   display: block;
   overflow: visible;
+}
+/* The ring round the dot at the end of the line, the price now: it spreads from the dot and
+   fades, every 2.5s. For a reader who has asked for less motion it is a faint ring, still. */
+.spark-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  /* Added to what is under it as light: a thin green over the dark card read as a dark disc. */
+  mix-blend-mode: plus-lighter;
+  animation: spark-halo 2.5s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+@keyframes spark-halo {
+  from {
+    transform: scale(1.9);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(4.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spark-halo {
+    animation: none;
+    transform: scale(2.2);
+    opacity: 0.16;
+  }
 }
 li[data-open] .detail {
   grid-template-rows: 1fr;

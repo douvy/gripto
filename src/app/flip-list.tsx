@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { LIGHT } from '@/components/liquid-glass/engine'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
+import { linePath, smoothPath } from '@/lib/chart'
 import { cap, percent, price, rising } from '@/lib/format'
 
 import { capyCatches, capyHolds, playCapy } from './capy-motion'
@@ -25,7 +26,7 @@ export type FlipCoin = {
 }
 
 // The chart spans' names on the page, for the word beside a row's change.
-const SPANS: Record<string, string> = { '1d': '24h', '7d': '1w', '30d': '1m', '1y': '1y' }
+const SPANS: Record<string, string> = { '1d': '24H', '7d': '1W', '30d': '1M', '1y': '1Y' }
 
 // The glass kit lays white over a glass where it is pressed: 16% on a dark page, a grey patch
 // across a third of a card. Turned down to a just-visible lift. It is the kit's own setting
@@ -77,8 +78,22 @@ const FADE = 180
 // colour, its fade and the coin on its tip are the page's own. The address is not part of
 // their API and could change: then the slot stays empty.
 const SPARK = 'https://s3.coinmarketcap.com/generated/sparklines/web'
-const SPARK_H = 64
-const SPARK_PAD = 7 // room for the coin at the ends, and above and below
+const SPARK_PAD = 15 // above and below the line: room for the dot's ring at a high or a low
+const SPARK_LEFT = 2
+// The fill under the line and the field of dots behind it fade out over this much (px) at the
+// chart's two ends, and the dots at its top and bottom too: a ground with no edges, not a box.
+const SPARK_EDGE = 30
+// A line of more points than this is a shape of its own, and is not smoothed (a week has 167).
+const SPARK_DENSE = 80
+// The tag with the price now, at the chart's right edge: its height, the room either side of
+// its text, a character's width (11px mono) and the gap between the line's end and it.
+const TAG_H = 19
+const TAG_PAD = 6
+const TAG_CH = 6.6
+const TAG_GAP = 14
+// One span's chart fading into the next (ms).
+const SWAP = 200
+let drawn = 0
 const sparks = new Map<string, Promise<[number, number][]>>()
 // The span every chart opens on: a day, until a chip is pressed. Then that one, for every row
 // opened after, until the page is left.
@@ -118,52 +133,100 @@ function sparkPoints(file: string, id: string): Promise<[number, number][]> {
 }
 
 /**
- * Draw the chart into its slot, at the slot's own size in px (so nothing is stretched), and
- * play it in: the line runs left to right over 750ms with a gold coin riding its tip, the way
- * the logo carries one. Green if the period ended higher than it began, red if lower, a
- * little fainter towards the past. A dotted hairline marks the price the span began at (the
- * "from" figure above the chart), so the line is read against it. `still`: no motion, the finished chart at once.
+ * Draw the chart into its slot, at the slot's own size in px (so nothing is stretched). Green
+ * if the period ended higher than it began, red if lower, a full 3px line with a soft light
+ * of its own colour round it, over a faint field of dots that fades out at its edges. A line of few points is smoothed (lib/chart.ts: no peak or dip
+ * is added); one of many is drawn as it is.
+ *
+ * The end of the line is the price now, and three things say so together: a dot in the
+ * line's colour inside a ring, with a second ring that spreads and fades (globals.css, `.spark-halo`), a dashed
+ * guide through it across the chart, and at the right edge a tag with the price (`now`), in
+ * room kept for it so the line never runs under it. The tag is level with the dot, but stays
+ * whole when the dot is at the very top or bottom.
+ *
+ * The first chart in a slot is played in: the line runs left to right over 750ms with the
+ * dot on its tip, and the guide and the tag come up as it arrives. One that takes another's
+ * place (another span) fades in over it. `still`: no motion, the finished chart at once.
  */
-function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up: boolean) {
+function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up: boolean, now: string, calm: boolean) {
   const w = box.clientWidth
-  if (!w) return
+  const h = box.clientHeight
+  if (!w || !h) return
+  const tag = Math.round(now.length * TAG_CH + 2 * TAG_PAD)
+  const right = w - tag - TAG_GAP // where the line ends
   const xs = pts.map((p) => p[0])
   const ys = pts.map((p) => p[1])
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const px = (x: number) => SPARK_PAD + ((x - x0) / (x1 - x0 || 1)) * (w - 2 * SPARK_PAD)
-  const py = (y: number) => SPARK_PAD + ((y - y0) / (y1 - y0 || 1)) * (SPARK_H - 2 * SPARK_PAD)
-  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join('')
+  const px = (x: number) => SPARK_LEFT + ((x - x0) / (x1 - x0 || 1)) * (right - SPARK_LEFT)
+  // A price that did not move at all is a line across the middle.
+  // `calm`, a coin pegged to a currency: its line is kept to the middle of the chart. The
+  // file is only a shape, and at full height a move of 0.03% was drawn as a spike.
+  const pad = calm ? h * 0.36 : SPARK_PAD
+  const py = (y: number) => (y1 === y0 ? h / 2 : pad + ((y - y0) / (y1 - y0)) * (h - 2 * pad))
+  const at = pts.map(([x, y]): [number, number] => [px(x), py(y)])
+  const d = pts.length > SPARK_DENSE ? linePath(at) : smoothPath(at)
+  const [ex, ey] = at[at.length - 1]
+  const ty = Math.max(TAG_H / 2, Math.min(h - TAG_H / 2, ey))
   // The row's own change decides the colour, so the chart never disagrees with the figure
   // beside it (the file's first and last points can differ from it by a hair).
   const colour = up ? '#62d67e' : '#f07b7a'
-  const id = `spark-${box.dataset.id}`
-  box.innerHTML = `<svg viewBox="0 0 ${w} ${SPARK_H}" width="${w}" height="${SPARK_H}" aria-hidden="true">
+  // Each drawing has its own names for its gradients: two are in the slot during a fade.
+  const id = `spark-${box.dataset.id}-${++drawn}`
+  const old = box.querySelectorAll('svg')
+  box.insertAdjacentHTML(
+    'beforeend',
+    `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
     <defs>
-      <linearGradient id="${id}-l" gradientUnits="userSpaceOnUse" x1="0" x2="${w}" y1="0" y2="0"><stop offset="0" stop-color="${colour}" stop-opacity="0.6"/><stop offset="1" stop-color="${colour}"/></linearGradient>
-      <linearGradient id="${id}-a" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${SPARK_H}"><stop offset="0" stop-color="${colour}" stop-opacity="0.1"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${id}-a" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${SPARK_PAD}" y2="${h}"><stop offset="0" stop-color="${colour}" stop-opacity="0.1"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></linearGradient>
+      <pattern id="${id}-g" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.7" fill="#fff" fill-opacity="0.1"/></pattern>
+      <linearGradient id="${id}-x" gradientUnits="userSpaceOnUse" x1="0" x2="${right.toFixed(1)}" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="${(SPARK_EDGE / right).toFixed(3)}" stop-color="#fff"/><stop offset="${(1 - SPARK_EDGE / right).toFixed(3)}" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${id}-y" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${h}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.2" stop-color="#fff"/><stop offset="0.8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="${id}-mx" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${right.toFixed(1)}" height="${h}" fill="url(#${id}-x)"/></mask>
+      <mask id="${id}-my" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="url(#${id}-y)"/></mask>
     </defs>
-    <line x1="${SPARK_PAD}" x2="${w - SPARK_PAD}" y1="${py(pts[0][1]).toFixed(1)}" y2="${py(pts[0][1]).toFixed(1)}" stroke="#fff" stroke-opacity="0.26" stroke-width="1" stroke-dasharray="0.1 5" stroke-linecap="round"/>
-    <path data-area d="${d}L${px(x1).toFixed(1)} ${SPARK_H}L${px(x0).toFixed(1)} ${SPARK_H}Z" fill="url(#${id}-a)"/>
-    <path data-line d="${d}" fill="none" stroke="url(#${id}-l)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-    <g data-coin><circle r="7.5" fill="#f1d894" opacity="0.14"/><circle r="3.4" fill="#f1d894" stroke="#d2a24c" stroke-width="1.2"/></g>
-  </svg>`
-  const line = box.querySelector<SVGPathElement>('[data-line]')
-  const area = box.querySelector<SVGPathElement>('[data-area]')
-  const coin = box.querySelector<SVGGElement>('[data-coin]')
-  if (!line || !area || !coin) return
+    <g mask="url(#${id}-mx)">
+      <g mask="url(#${id}-my)"><rect width="${right.toFixed(1)}" height="${h}" fill="url(#${id}-g)"/></g>
+      <path data-area d="${d}L${ex.toFixed(1)} ${h}L${at[0][0].toFixed(1)} ${h}Z" fill="url(#${id}-a)"/>
+    </g>
+    <g data-live>
+      <line x1="${SPARK_LEFT}" x2="${w - tag - 3}" y1="${ey.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${colour}" stroke-opacity="0.38" stroke-width="1" stroke-dasharray="2 4" stroke-linecap="round"/>
+      <rect x="${w - tag}" y="${(ty - TAG_H / 2).toFixed(1)}" width="${tag}" height="${TAG_H}" rx="5" fill="${colour}"/>
+      <text class="font-mono" x="${w - tag / 2}" y="${(ty + 3.9).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#08110b">${now}</text>
+    </g>
+    <path data-line d="${d}" fill="none" stroke="${colour}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 5px ${colour}73)"/>
+    <g data-tip><circle class="spark-halo" r="5" fill="${colour}"/><circle r="9.5" fill="${colour}" fill-opacity="0.16" stroke="${colour}" stroke-opacity="0.5" stroke-width="1.25"/><circle r="5" fill="${colour}"/></g>
+  </svg>`,
+  )
+  const svg = box.lastElementChild as SVGSVGElement
+  const line = svg.querySelector<SVGPathElement>('[data-line]')
+  const area = svg.querySelector<SVGPathElement>('[data-area]')
+  const tip = svg.querySelector<SVGGElement>('[data-tip]')
+  const live = svg.querySelector<SVGGElement>('[data-live]')
+  if (!line || !area || !tip || !live) return
   const len = line.getTotalLength()
   const set = (t: number) => {
     line.style.strokeDasharray = `${len}`
     line.style.strokeDashoffset = `${len * (1 - t)}`
     area.style.opacity = `${t * t}`
-    const at = line.getPointAtLength(len * t)
-    coin.setAttribute('transform', `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`)
+    const p = t === 1 ? { x: ex, y: ey } : line.getPointAtLength(len * t)
+    tip.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`)
+    // The guide and the tag are the price now: they come up as the line gets there.
+    live.style.opacity = `${Math.max(0, (t - 0.75) / 0.25)}`
+  }
+  if (old.length) {
+    set(1)
+    for (const o of old) {
+      if (still) o.remove()
+      else o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWAP, easing: 'ease', fill: 'forwards' }).finished.then(() => o.remove(), () => o.remove())
+    }
+    if (!still) svg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SWAP, easing: 'ease' })
+    return
   }
   if (still) return set(1)
   const start = performance.now()
-  const step = (now: number) => {
+  const step = (at: number) => {
     if (!line.isConnected) return // drawn again, or the row is gone
-    const t = Math.min(1, (now - start) / 750)
+    const t = Math.min(1, (at - start) / 750)
     set(1 - (1 - t) ** 3) // fast, then easing in to the end
     if (t < 1) requestAnimationFrame(step)
   }
@@ -341,7 +404,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
           // (y is minus the price, so the ratio of the two is the ratio of the prices.)
           const change = pct ?? (pts[pts.length - 1][1] / pts[0][1] - 1) * 100
           if (pct === undefined) show(change)
-          drawSpark(box, pts, still, change >= 0)
+          drawSpark(box, pts, still, change >= 0, coin ? price(coin.price) : '', coin?.pegged ?? false)
         },
         () => box.dataset.want === file && box.replaceChildren(),
       )

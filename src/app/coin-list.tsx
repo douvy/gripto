@@ -23,10 +23,10 @@ export const DEFAULT: Period = '24h'
 // chip's label. The first three are CoinMarketCap's chart files; the year comes from
 // /api/history. There is no longer one: the plan's history stops at 12 months.
 const RANGES = [
-  ['1d', '24h'],
-  ['7d', '1w'],
-  ['30d', '1m'],
-  ['1y', '1y'],
+  ['1d', '24H'],
+  ['7d', '1W'],
+  ['30d', '1M'],
+  ['1y', '1Y'],
 ] as const
 
 // Each coin is its own sheet of glass on a near-black page. Thin tint, so the blue glow
@@ -70,7 +70,7 @@ export async function PeriodChips({ period, found }: { period: Promise<Period>; 
           // On a phone each takes a touch 10px above and below what is drawn (`after:`): 46px tall.
           className="relative rounded-md border border-b-[2.5px] border-transparent px-2 py-1 text-white/45 after:absolute after:-inset-x-0.5 after:-inset-y-2.5 hover:text-white/80 aria-[current]:border-white/12 aria-[current]:bg-white/6 aria-[current]:text-white/90 sm:after:hidden"
         >
-          {p}
+          {p.toUpperCase()}
         </Link>
       ))}
     </nav>
@@ -100,7 +100,7 @@ export async function MarketTotal() {
         {cap(g.totalCap)}
       </span>
       <span aria-hidden className="mt-[5px] flex items-center gap-1 text-[11px] whitespace-nowrap text-white/40">
-        24h
+        24H
         <span className={`opacity-[0.88] ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
           <Arrow up={up} />
           {change}
@@ -182,7 +182,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
             cap: q.market_cap,
             pegged: pegged(c.tags),
             // The change the row shows shut, and the ones it shows open, by the chart's span.
-            home: [p, p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h] as [string, number | null],
+            home: [p.toUpperCase(), p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h] as [string, number | null],
             changes: { '1d': q.percent_change_24h, '7d': q.percent_change_7d, '30d': q.percent_change_30d },
           }
         })}
@@ -335,7 +335,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       </span>
                       <span data-change>{percent(change)}</span>
                       {/* white/60, under the line's 94%. At /45 under 85% it measured 3.6 to 1 on the card. */}
-                      <span data-change-over className="ml-[0.6em] text-[11px] text-white/60">{p}</span>
+                      <span data-change-over className="ml-[0.6em] text-[11px] text-white/60">{p.toUpperCase()}</span>
                     </span>
                   </span>
                 </div>
@@ -373,7 +373,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           </button>
                         ))}
                       </div>
-                      <div data-spark data-id={c.id} className="spark mt-1 h-16" />
+                      <div data-spark data-id={c.id} className="spark relative mt-2 h-[132px] sm:h-[148px]" />
                       {/* Two voices only, as everywhere in a card: a label in mono, dim but easy to
                           read, and the figure in sans, near white. The row above has greys
                           enough; six more grey figures made the open card a grey slab. */}
