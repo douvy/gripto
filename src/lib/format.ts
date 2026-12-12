@@ -75,6 +75,13 @@ export function amount(v: number): string {
   return v.toLocaleString('en-US', { notation: 'compact', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+/** A count of coins with no zeros it does not need: 757.2M, 1B, 21M (but 20.12M, and 1,900). */
+export function trim(v: number): string {
+  return amount(v)
+    .replace(/(\.\d*?)0+(?=[A-Za-z]?$)/, '$1')
+    .replace(/\.(?=[A-Za-z]?$)/, '')
+}
+
 // CoinMarketCap's name, where it is not what people call the coin.
 const NAMES: Record<string, string> = {
   'UNUS SED LEO': 'LEO',

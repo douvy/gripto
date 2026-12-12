@@ -2,11 +2,12 @@ import Image from 'next/image'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { connection } from 'next/server'
+import type { ReactNode } from 'react'
 
 import { GlassCard } from '@/components/liquid-glass'
 import { getAllCoins, getGlobal, getTopCaps } from '@/lib/coins'
 import { pegged } from '@/lib/flip'
-import { amount, cap, displayName, percent, price, rising } from '@/lib/format'
+import { cap, displayName, percent, price, rising, trim } from '@/lib/format'
 import { KEPT_COOKIE, above, parseKept } from '@/lib/kept'
 
 import { CapyCoin } from './capy-motion'
@@ -195,14 +196,19 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
           // The figures a pressed row opens to show. All from the same response as the row:
           // no further request. A dash where CoinMarketCap has no figure. The market cap is not
           // repeated (it is on the row); the share of it that traded in the day is here instead.
-          const coins = (v: number) => `${amount(v)} ${c.symbol}`
-          const stats: [string, string][] = [
-            ['Fully diluted', q.fully_diluted_market_cap ? cap(q.fully_diluted_market_cap) : '—'],
-            ['24h volume', cap(q.volume_24h)],
-            ['Vol / mkt cap', q.market_cap ? `${((q.volume_24h / q.market_cap) * 100).toFixed(2)}%` : '—'],
-            ['Circulating', coins(c.circulating_supply)],
-            ['Total supply', c.total_supply ? coins(c.total_supply) : '—'],
-            ['Max supply', c.max_supply ? coins(c.max_supply) : c.infinite_supply ? '∞' : '—'],
+          // The supply is one line: how many coins there are, then, quieter, of how many
+          // there can ever be, where there is such a number. No ticker: the card names it.
+          const supply = (
+            <>
+              {trim(c.circulating_supply)}
+              {c.max_supply ? <span className="text-white/45"> / {trim(c.max_supply)}</span> : null}
+            </>
+          )
+          const stats: [string, ReactNode][] = [
+            ['24H Volume', cap(q.volume_24h)],
+            ['Volume / Market Cap', q.market_cap ? `${((q.volume_24h / q.market_cap) * 100).toFixed(2)}%` : '—'],
+            ['Fully Diluted Value', q.fully_diluted_market_cap ? cap(q.fully_diluted_market_cap) : '—'],
+            ['Circulating Supply', supply],
           ]
           // The list takes the place of its empty cards (CoinListLoading): the cards are already
           // there, so only what is in them comes in, each row 30ms after the one above (.arrive
@@ -374,39 +380,38 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                         ))}
                       </div>
                       <div data-spark data-id={c.id} className="spark relative mt-2 h-[132px] sm:h-[148px]" />
-                      {/* Two voices only, as everywhere in a card: a label in mono, dim but easy to
-                          read, and the figure in sans, near white. The row above has greys
-                          enough; six more grey figures made the open card a grey slab. */}
-                      <dl className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-4 tabular-nums sm:grid-cols-3">
+                      {/* The figures, as a list: the label at the left and the figure at the right,
+                          on one line, so the figures share the card's right edge with the price
+                          and the change above them. Two voices only, as everywhere in a card: a
+                          label in mono, dim but easy to read, and the figure in sans, near white.
+                          One hairline, under the chart; the lines are told apart by their even
+                          spacing (a line between each read as a settings menu). One column on
+                          a wide card too. Figures only: the chart is the one drawing in a card. */}
+                      <dl className="mt-2 border-t border-white/6 pt-1.5 tabular-nums">
                         {stats.map(([label, value]) => (
-                          <div key={label}>
-                            <dt className="font-mono text-[11px] leading-none tracking-[0.02em] text-white/45">{label}</dt>
-                            <dd className="mt-1.5 font-sans text-[13px] leading-none text-white/85">{value}</dd>
+                          <div key={label} className="flex h-[27px] items-center justify-between gap-4">
+                            <dt className="shrink-0 font-mono text-[11px] leading-none tracking-[0.02em] text-white/45">{label}</dt>
+                            <dd className="truncate font-sans text-[13px] leading-none text-white/85">{value}</dd>
                           </div>
                         ))}
                       </dl>
                       {/* Take this coin off the list (flip-list.tsx; it is put back from the row
-                          above the list: HiddenShelf). Said in words, where anyone who opens a card
-                          will see it. In the
-                          hairline box of the keys in the search box. */}
-                      <div className="mt-4 flex justify-end">
-                        <button
-                          type="button"
-                          data-hide
-                          className="flex cursor-pointer items-center gap-2.5 rounded-md border border-b-2 border-white/10 bg-white/3 py-1 pr-1 pl-3 font-mono text-[12px] leading-none text-white/85 transition-colors hover:border-white/15 hover:bg-white/8"
-                        >
-                          Hide
-                          {/* Where a key would be named on such a button: the crossed-out eye, in a box
-                              of line only. The button's bottom line is heavier, like a key's lip. */}
-                          <span className="grid size-[22px] place-items-center rounded-[4px] border border-white/10">
-                            <svg viewBox="0 0 16 16" aria-hidden className="size-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" />
-                              <circle cx="8" cy="8" r="1.8" />
-                              <path d="M3 13L13 3" />
-                            </svg>
-                          </span>
-                        </button>
-                      </div>
+                          above the list: HiddenShelf). The card's last line, under a hairline:
+                          the icon and the words together in the middle, with no box, quieter
+                          than a figure. An action, set apart from the figures, and the card's
+                          end. The whole line is pressed, and dims and sinks a little under it. */}
+                      <button
+                        type="button"
+                        data-hide
+                        className="mt-2 -mb-2.5 flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 border-t border-white/[0.045] font-mono text-[11px] leading-none tracking-[0.02em] text-white/45 transition-[color,transform] hover:text-white/85 active:scale-[0.985] active:text-white/70"
+                      >
+                        <svg viewBox="0 0 16 16" aria-hidden className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" />
+                          <circle cx="8" cy="8" r="1.8" />
+                          <path d="M3 13L13 3" />
+                        </svg>
+                        Hide {displayName(c.name)}
+                      </button>
                     </div>
                   </div>
                 </div>

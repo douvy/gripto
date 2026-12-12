@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { amount, cap, displayName, listedName, moved, percent, price, rising, rolled } from './format.ts'
+import { amount, cap, displayName, listedName, moved, percent, price, rising, rolled, trim } from './format.ts'
 
 test('prices of a dollar and up keep cents', () => {
   assert.equal(price(46711.17), '$46,711.17')
@@ -111,4 +111,14 @@ test('rolled turns every digit when the length changes, matched from the right',
 
 test('rolled reads a counted run of zeros as one character', () => {
   assert.deepEqual(rolled('$0.0₅3244', '$0.0₅3251'), [null, null, null, null, null, null, null, '4', '4'])
+})
+
+test('trim drops the zeros a count does not need', () => {
+  assert.equal(trim(757_200_000), '757.2M')
+  assert.equal(trim(1_000_000_000), '1B')
+  assert.equal(trim(21_000_000), '21M')
+  assert.equal(trim(20_120_000), '20.12M')
+  assert.equal(trim(100_000), '100K')
+  assert.equal(trim(1_900), '1,900')
+  assert.equal(trim(10_500), '10,500')
 })
