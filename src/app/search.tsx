@@ -145,18 +145,21 @@ export function Search() {
         aria-label="Search coins"
         onClick={() => setOpen(true)}
         // On touch the button takes a press 8px beyond what is drawn: 44px, a finger's width.
-        className="relative flex cursor-pointer items-center gap-2 rounded-md p-1.5 text-white/45 transition-colors after:absolute after:-inset-2 hover:text-white/85 [@media(pointer:fine)]:after:hidden"
+        // Where there is a keyboard the glass and the shortcut share one box, so they read as
+        // one control. It is cut like the current period chip beside it (PeriodChips in
+        // coin-list.tsx): its height, its corner, its edge and its thicker bottom edge. A
+        // fainter fill: it is not a choice.
+        // `my-1.5`: the 12px the button's padding used to add, so the header is no shorter.
+        className="relative flex cursor-pointer items-center gap-2 rounded-md p-1.5 text-white/45 transition-colors after:absolute after:-inset-2 hover:text-white/85 [@media(pointer:fine)]:my-1.5 [@media(pointer:fine)]:h-[29px] [@media(pointer:fine)]:border [@media(pointer:fine)]:border-b-[2.5px] [@media(pointer:fine)]:border-white/12 [@media(pointer:fine)]:bg-white/3 [@media(pointer:fine)]:px-2 [@media(pointer:fine)]:py-0 [@media(pointer:fine)]:text-white/60 [@media(pointer:fine)]:after:hidden [@media(pointer:fine)]:hover:border-white/20"
       >
-        <svg viewBox="0 0 16 16" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+        <svg viewBox="0 0 16 16" aria-hidden className="size-4 [@media(pointer:fine)]:size-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
           <circle cx="7" cy="7" r="4.6" />
           <path d="M10.5 10.5 14 14" />
         </svg>
         {/* The shortcut, where there is a keyboard. */}
-        {/* One box, the keys set apart inside it, a size up from the keys in the box's footer:
-            this one has to be found. Cut like the current period chip two places along
-            (PeriodChips in coin-list.tsx): its height, its corner, its edge and its thicker bottom
-            edge, so the header's two boxes are one make. A fainter fill: it is not a choice. */}
-        <kbd className="hidden h-[29px] items-center gap-1.5 rounded-md border border-b-[2.5px] border-white/12 bg-white/3 px-2 font-sans text-[12px] leading-none font-medium text-white/60 [@media(pointer:fine)]:flex">
+        {/* The keys set apart, a size up from the keys in the box's footer: this one has to
+            be found. In the button's own colour, so the glass and the keys light together. */}
+        <kbd className="hidden items-center gap-1.5 font-sans text-[12px] leading-none font-medium [@media(pointer:fine)]:flex">
           <span className={apple ? 'text-[13px]' : ''}>{apple ? '⌘' : 'Ctrl'}</span>
           <span>K</span>
         </kbd>

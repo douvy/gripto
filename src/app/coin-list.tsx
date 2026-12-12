@@ -93,7 +93,7 @@ export async function MarketTotal() {
   const change = `${Math.abs(g.change24h).toFixed(2)}%`
   return (
     <p aria-label={`Total crypto market cap ${cap(g.totalCap)}, ${up ? 'up' : 'down'} ${change} in 24 hours`} className="flex flex-col font-serif leading-none font-medium tabular-nums">
-      <span aria-hidden className="text-[13px] text-white/70">
+      <span aria-hidden className="text-[14px] text-white/90">
         {cap(g.totalCap)}
       </span>
       <span aria-hidden className="mt-[5px] flex items-center gap-1 text-[11px] whitespace-nowrap text-white/40">
