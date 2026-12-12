@@ -27,9 +27,9 @@ body {
    near-black page. Same corners as the card. */
 .glow {
   background:
-    radial-gradient(42% 125% at 55% 112%, rgb(22 34 112 / 0.46) 0%, rgb(18 26 82 / 0.3) 36%, rgb(20 21 29 / 0) 100%),
+    radial-gradient(42% 125% at 55% 112%, rgb(22 34 112 / 0.41) 0%, rgb(18 26 82 / 0.27) 36%, rgb(20 21 29 / 0) 100%),
     #14151d;
-  box-shadow: 0 0 36px rgb(26 44 160 / 0.07);
+  box-shadow: 0 0 36px rgb(26 44 160 / 0.063);
 }
 
 /* The card's edge: a 1px line that is bright at the top left corner, bright again at the
@@ -37,7 +37,7 @@ body {
    A gradient shown only in the 1px of padding: the mask cuts the middle out. */
 .rim {
   padding: 1px;
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.62) 0%, rgb(255 255 255 / 0.1) 26%, rgb(255 255 255 / 0.05) 72%, rgb(255 255 255 / 0.5) 100%);
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.62) 0%, rgb(255 255 255 / 0.1) 26%, rgb(255 255 255 / 0.05) 72%, rgb(255 255 255 / 0.41) 100%);
   /* Two layers, the inner box and the whole box; "exclude" keeps only where they differ. */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;

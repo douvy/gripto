@@ -131,7 +131,7 @@ export function CoinListLoading() {
     <ol role="status" aria-label="Loading coins" className="ghosts flex flex-col gap-4">
       {GHOSTS.map(([name, cap], i) => (
         <li key={i} aria-hidden className="relative h-[81px] sm:h-[77px]">
-          <div className="lip absolute inset-x-0 top-0 -bottom-1 rounded-[20px]" />
+          <div className="lip absolute inset-x-0 top-0 -bottom-[3px] rounded-[20px]" />
           <div className="glow absolute inset-0 rounded-[20px]" />
           <div className="ghost absolute inset-0 flex items-center gap-3 px-4 sm:gap-4 sm:px-5" style={{ animationDelay: `${i * 110}ms` }}>
             <span className="size-10 shrink-0 rounded-full border border-white/8 bg-white/4" />
@@ -232,9 +232,9 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
               >
                 {c.cmc_rank}
               </span>
-              {/* The lip: the same shape 4px taller, behind the card, so a thicker edge shows along
+              {/* The lip: the same shape 3px taller, behind the card, so a thicker edge shows along
                   the bottom like the side of a key cap. */}
-              <div aria-hidden className="lip absolute inset-x-0 top-0 -bottom-1 rounded-[20px]" />
+              <div aria-hidden className="lip absolute inset-x-0 top-0 -bottom-[3px] rounded-[20px]" />
               <div aria-hidden className="glow absolute inset-0 rounded-[20px]" />
               {/* Before the glass has drawn (and where WebGL is off) the kit shows a charcoal panel
                   with a white border, which flashed on every load. Both are switched off here:
