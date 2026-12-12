@@ -315,7 +315,10 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                     it on `li[data-open]`). Rendered for every row, so opening one is only a style
                     change. A small chart, then the figures. Text here can be selected; it is not a
                     handle for the drag. */}
-                <div data-detail className="detail">
+                {/* `data-nosnippet`: every row's panel is in the page, shut, and a search engine
+                    quoted their figures ("Fully diluted $980.55B. Circulating 20.12...") as the
+                    site's description. Still indexed; only kept out of the quoted text. */}
+                <div data-detail data-nosnippet="" className="detail">
                   <div className="min-h-0 overflow-hidden">
                     {/* The full width of the card, from under the logo: set in under the name, the
                         panel left the whole column under the logo empty. */}

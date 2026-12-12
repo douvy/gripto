@@ -28,7 +28,7 @@ const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
   : "http://localhost:3001";
 
-const description = "Crypto prices with zero bloat";
+const description = "Crypto prices with zero bloat. The top 100 coins by market cap, with search to rank 500. Updated every 5 minutes. No accounts, no ads.";
 
 // What the site is, for search engines. Not shown on the page.
 const jsonLd = JSON.stringify({
