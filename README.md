@@ -20,6 +20,7 @@ Search reaches rank 500.
 - Open a card for its chart and supply figures
 - Drag one coin onto another to see its price at that market cap
 - Hide the coins you don't want to see
+- Keep a coin from outside the top 100 above the list
 
 No accounts, no ads. Data from CoinMarketCap, refreshed every 5 minutes.
 
@@ -39,6 +40,7 @@ pnpm test
 - `src/lib/coins.ts` — The cached top 100, the coins search reaches beyond it (to rank 500), market total and per-coin year of prices
 - `src/lib/search.ts` — How typed text is matched to coins
 - `src/lib/hidden.ts` — Hidden coins: storage, and the rule that takes their cards out before paint
+- `src/lib/kept.ts` — Kept coins: the cookie that holds them, and which cards go above the list
 - `src/app/coin-list.tsx` — The list and its cards, rendered on the server
 - `src/app/flip-list.tsx` — Everything a card does in the browser: opening, the chart, drag to compare, hiding
 - `src/components/liquid-glass/` — Vendored from liquidglass.onemorethink.dev (MIT), copied verbatim

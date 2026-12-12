@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { connection } from 'next/server'
 
@@ -6,9 +7,11 @@ import { GlassCard } from '@/components/liquid-glass'
 import { getAllCoins, getGlobal, getTopCaps } from '@/lib/coins'
 import { pegged } from '@/lib/flip'
 import { amount, cap, displayName, percent, price, rising } from '@/lib/format'
+import { KEPT_COOKIE, above, parseKept } from '@/lib/kept'
 
 import { CapyCoin } from './capy-motion'
 import { FlipList } from './flip-list'
+import { Keep } from './kept'
 import milady from './milady.png'
 
 // The window the change under each price covers. The list itself is always the top 100.
@@ -154,11 +157,17 @@ export function CoinListLoading() {
 }
 
 export async function CoinList({ period, found }: { period: Promise<Period>; found: Promise<number | null> }) {
-  const [{ coins: top }, p, coin] = await Promise.all([getTopCaps(), period, found])
+  const [{ coins: top }, p, coin, jar] = await Promise.all([getTopCaps(), period, found, cookies()])
   // A coin found by search, from outside the top 100, goes above the list as a card like any
   // other (it opens, and it can be dragged onto the rest). One from the list is not repeated.
-  const extra = coin && !top.some((c) => c.id === coin) ? (await getAllCoins()).find((c) => c.id === coin) : undefined
-  const shown = extra ? [extra, ...top] : top
+  // Under it are Keep and Clear. The coins this visitor has kept (lib/kept.ts) go above the
+  // list too, after it, by rank, with a faint line between them and the list.
+  const kept = parseKept(jar.get(KEPT_COOKIE)?.value)
+  const over = coin || kept.length ? above(top, await getAllCoins(), kept, coin) : { found: undefined, kept: [] }
+  const extra = over.found
+  const lastKept = over.kept.at(-1)
+  const before = (extra ? 1 : 0) + over.kept.length
+  const shown = [...(extra ? [extra] : []), ...over.kept, ...top]
   return (
     <>
       {/* The list is a client component only for drag-to-compare (see flip-list.tsx); the rows
@@ -198,22 +207,38 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
           // there, so only what is in them comes in, each row 30ms after the one above (.arrive
           // in globals.css), the way the light ran down the empty ones. The first screenful
           // only: the rest are in place before anyone scrolls to them.
-          // (Counted from the top of the list proper, so a found coin above it does not shift
+          // (Counted from the top of the list proper, so the coins above it do not shift
           // which rows these are.)
-          const n = extra ? i - 1 : i
+          const n = i - before
           const arrive = n < 10 ? { animationDelay: `${Math.max(n, 0) * 30}ms` } : { animation: 'none' }
           return (
-            <li key={c.id} data-i={i} data-id={c.id} data-price={q.price} data-name={displayName(c.name)} data-symbol={c.symbol} className={`group relative ${c === extra ? 'mb-7' : ''}`}>
+            <li key={c.id} data-i={i} data-id={c.id} data-price={q.price} data-name={displayName(c.name)} data-symbol={c.symbol} data-kept={over.kept.includes(c) ? '' : undefined} className={`group relative ${c === extra ? 'mb-8' : c === lastKept ? 'mb-4' : ''}`}>
               {/* Under a found coin: what it is doing here, and the way back to the plain list.
                   In the gap before the list, in the footer's quiet serif. */}
               {c === extra && (
-                <p className="absolute inset-x-1 top-full mt-3.5 flex justify-between font-serif text-[12px] leading-none font-medium text-white/40">
+                <p className="absolute inset-x-1 top-full mt-3 flex items-center justify-between font-serif text-[12px] leading-none font-medium text-white/40">
                   <span>Outside the top 100, smoove off</span>
-                  <Link href={home(p, null)} scroll={false} className="text-white/60 transition-colors hover:text-white/90">
-                    Clear
-                  </Link>
+                  {/* Keep: the coin stays above the list on later visits (kept.tsx). Clear:
+                      back to the plain list. Once it is kept, neither is shown: hiding the
+                      card is how a kept coin is let go (flip-list.tsx). */}
+                  {/* Cut like the period chips in the header (PeriodChips): Keep is the one with
+                      the fill, the edge and the thicker bottom edge, Clear the quiet one beside
+                      it. On a phone each takes a touch 10px above and below what is drawn. */}
+                  <span className="flex gap-1">
+                    <Keep id={c.id} href={home(p, null)} />
+                    <Link
+                      href={home(p, null)}
+                      scroll={false}
+                      className="relative rounded-md border border-b-[2.5px] border-transparent px-2 py-1 text-white/45 transition-colors after:absolute after:-inset-x-0.5 after:-inset-y-2.5 hover:text-white/80 sm:after:hidden"
+                    >
+                      Clear
+                    </Link>
+                  </span>
                 </p>
               )}
+              {/* Under the last kept coin: a faint line, halfway to the first card of the list,
+                  so a #337 above #1 reads as kept and not as a list out of order. */}
+              {c === lastKept && <div aria-hidden className="pointer-events-none absolute inset-x-5 top-full mt-[17px] h-px bg-white/9" />}
               {/* Rank. Beside the card, in the gutter, where there is one: Plex Serif, like the
                   period chips (everything outside the cards is one quiet layer), 40px down, a
                   fixed distance and not half the card, so it stays beside the name when the card

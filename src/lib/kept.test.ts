@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { KEPT_COOKIE, KEPT_MAX, above, keptCookie, parseKept, withKept, withoutKept } from './kept.ts'
+
+test('parseKept reads the ids from the cookie', () => {
+  assert.deepEqual(parseKept('24478.5994'), [24478, 5994])
+})
+
+test('parseKept drops repeats and anything that is not a positive whole number', () => {
+  assert.deepEqual(parseKept('5.5.x.0.-2.1e3.7.8,9.'), [5, 7])
+})
+
+test('parseKept gives no ids for no cookie or an empty one, and no more than the limit', () => {
+  assert.deepEqual(parseKept(undefined), [])
+  assert.deepEqual(parseKept(''), [])
+  const many = Array.from({ length: KEPT_MAX + 5 }, (_, i) => i + 1)
+  assert.equal(parseKept(many.join('.')).length, KEPT_MAX)
+})
+
+test('withKept adds a coin once, and drops the oldest past the limit', () => {
+  assert.deepEqual(withKept([1, 2], 3), [1, 2, 3])
+  assert.deepEqual(withKept([1, 2], 2), [1, 2])
+  const full = Array.from({ length: KEPT_MAX }, (_, i) => i + 1)
+  const next = withKept(full, 99)
+  assert.equal(next.length, KEPT_MAX)
+  assert.equal(next[0], 2)
+  assert.equal(next.at(-1), 99)
+})
+
+test('withoutKept lets one go', () => {
+  assert.deepEqual(withoutKept([1, 2, 3], 2), [1, 3])
+  assert.deepEqual(withoutKept([1], 9), [1])
+})
+
+test('keptCookie round-trips through parseKept, and clears the cookie for no ids', () => {
+  const set = keptCookie([24478, 5994], true)
+  assert.match(set, new RegExp(`^${KEPT_COOKIE}=24478\\.5994; Path=/; Max-Age=31536000; SameSite=Lax; Secure$`))
+  assert.deepEqual(parseKept(set.split(';')[0].split('=')[1]), [24478, 5994])
+  assert.equal(keptCookie([], false), `${KEPT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`)
+})
+
+const coin = (id: number, cmc_rank: number) => ({ id, cmc_rank })
+const TOP = [coin(1, 1), coin(2, 2)]
+const ALL = [...TOP, coin(30, 150), coin(40, 337), coin(50, 420)]
+
+test('above puts kept coins from outside the list in rank order', () => {
+  assert.deepEqual(above(TOP, ALL, [50, 30], null), { found: undefined, kept: [coin(30, 150), coin(50, 420)] })
+})
+
+test('above puts a coin search found first, unless it is kept already or in the list', () => {
+  assert.deepEqual(above(TOP, ALL, [30], 40), { found: coin(40, 337), kept: [coin(30, 150)] })
+  assert.deepEqual(above(TOP, ALL, [40], 40), { found: undefined, kept: [coin(40, 337)] })
+  assert.deepEqual(above(TOP, ALL, [], 2), { found: undefined, kept: [] })
+})
+
+test('above does not repeat a kept coin that is in the list, or show one that is no longer fetched', () => {
+  assert.deepEqual(above(TOP, ALL, [2, 999, 40], null), { found: undefined, kept: [coin(40, 337)] })
+})

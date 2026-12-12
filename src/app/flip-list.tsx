@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, type ReactNode } from 'react'
 
 import { LIGHT } from '@/components/liquid-glass/engine'
@@ -9,6 +10,7 @@ import { cap, percent, price, rising } from '@/lib/format'
 
 import { capyCatches, capyHolds, playCapy } from './capy-motion'
 import { HIDDEN_EVENT, hide } from './hidden'
+import { unkeep } from './kept'
 
 export type FlipCoin = {
   symbol: string
@@ -243,6 +245,7 @@ type Drag = {
  */
 export function FlipList({ coins, children }: { coins: FlipCoin[]; children: ReactNode }) {
   const ref = useRef<HTMLOListElement>(null)
+  const router = useRouter()
 
   useEffect(() => {
     const ol = ref.current
@@ -365,6 +368,18 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       retake()
     }
 
+    // What hiding a card comes to. A coin of the list is hidden by a style rule (hidden.tsx).
+    // A kept coin from outside the list (`data-kept`, coin-list.tsx) is let go instead: its
+    // card is only in the page because it is kept, so it is taken out of view here and the
+    // server is asked for the list again, which comes back without it.
+    const putAway = (li: HTMLLIElement) => {
+      const id = Number(li.dataset.id)
+      if (!li.hasAttribute('data-kept')) return hide(id)
+      li.style.display = 'none'
+      unkeep(id)
+      router.refresh()
+    }
+
     // A card that has faded out: the list closes over its place, and then the
     // coin is hidden (a style rule, hidden.tsx) and the card is as it was, for when it is
     // shown again. The cards below slide up by CSS, which the glass is told nothing of:
@@ -372,7 +387,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     const closeOver = (li: HTMLLIElement, done: () => void) => {
       const put = () => {
         for (const p of CLOSED) li.style[p] = ''
-        hide(Number(li.dataset.id))
+        putAway(li)
         done()
       }
       if (still) return put()
@@ -686,7 +701,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         clearTimeout(closing)
         for (const p of CLOSED) leaving.style[p] = ''
         leaving.style.transition = leaving.style.opacity = leaving.style.transform = ''
-        hide(Number(leaving.dataset.id))
+        putAway(leaving)
       }
       window.removeEventListener(HIDDEN_EVENT, onHidden)
       ol.removeEventListener('pointerdown', onDown)
@@ -700,7 +715,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
     }
-  }, [coins])
+  }, [coins, router])
 
   return (
     <ol ref={ref} className="flex flex-col gap-4">

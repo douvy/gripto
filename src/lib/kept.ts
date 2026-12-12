@@ -1,0 +1,54 @@
+// Coins from outside the top 100 that the visitor has chosen to keep above the list ("Keep",
+// under a coin that search found). Their CoinMarketCap ids, in a cookie rather than in
+// localStorage like the hidden coins (hidden.ts): a kept coin's card is not in the page unless
+// the server puts it there, so the server has to be told. Ids only, first-party, this browser.
+
+/** The cookie's name. Its value is the ids joined by dots: `24478.5994`. */
+export const KEPT_COOKIE = 'gripto-kept'
+/** How many coins can be kept: the cards above the list are for a handful. */
+export const KEPT_MAX = 12
+
+/** The cookie's value as ids. Anything unexpected (hand-edited, another version's) is no ids. */
+export function parseKept(raw: string | undefined | null): number[] {
+  if (!raw) return []
+  const ids = raw
+    .split('.')
+    .filter((part) => /^\d+$/.test(part))
+    .map(Number)
+    .filter((n) => Number.isSafeInteger(n) && n > 0)
+  return [...new Set(ids)].slice(0, KEPT_MAX)
+}
+
+/** The ids with one more kept (the oldest is dropped past the limit), or with one let go. */
+export function withKept(ids: number[], id: number): number[] {
+  return ids.includes(id) ? ids : [...ids, id].slice(-KEPT_MAX)
+}
+export function withoutKept(ids: number[], id: number): number[] {
+  return ids.filter((n) => n !== id)
+}
+
+/** What to assign to `document.cookie` to store the ids for a year (or to drop the cookie, for none). */
+export function keptCookie(ids: number[], secure: boolean): string {
+  const age = ids.length ? 60 * 60 * 24 * 365 : 0
+  return `${KEPT_COOKIE}=${ids.join('.')}; Path=/; Max-Age=${age}; SameSite=Lax${secure ? '; Secure' : ''}`
+}
+
+type Ranked = { id: number; cmc_rank: number }
+
+/**
+ * The cards that go above the top 100, in order: the coin search has just found (if it is
+ * not kept yet: it is the one with Keep and Clear under it), then the kept coins by rank.
+ *
+ * A coin that is in the top 100 is never repeated above it. A kept coin that has climbed
+ * into the top 100 shows at its own rank and stays kept, so it is back above the list if it
+ * drops out again. One that `all` no longer has (it fell past the last rank that is fetched)
+ * is left out, and stays kept too.
+ */
+export function above<T extends Ranked>(top: T[], all: T[], kept: number[], found: number | null): { found: T | undefined; kept: T[] } {
+  const inTop = new Set(top.map((c) => c.id))
+  const outside = all.filter((c) => !inTop.has(c.id))
+  return {
+    found: found !== null && !kept.includes(found) ? outside.find((c) => c.id === found) : undefined,
+    kept: outside.filter((c) => kept.includes(c.id)).sort((a, b) => a.cmc_rank - b.cmc_rank),
+  }
+}
