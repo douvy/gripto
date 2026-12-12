@@ -1,29 +1,29 @@
 <h1 align="center">
   <img src="src/app/icon.svg" alt="" width="96">
-  <br>gripto
+  <br>Gripto
 </h1>
 <p align="center">
-  crypto prices with zero bloat.
+  Crypto prices with zero bloat.
   <br>
   <a href="https://gripto.io">gripto.io</a>
   ·
-  <a href="#run">run</a>
+  <a href="#run">Run</a>
   ·
-  <a href="#layout">layout</a>
+  <a href="#layout">Layout</a>
 </p>
 
-## about
+## About
 
-the top 100 coins by market cap.
-search reaches rank 500.
+The top 100 coins by market cap.
+Search reaches rank 500.
 
-- open a card for its chart and supply figures
-- drag one coin onto another to see its price at that market cap
-- hide the coins you don't want to see
+- Open a card for its chart and supply figures
+- Drag one coin onto another to see its price at that market cap
+- Hide the coins you don't want to see
 
-no accounts, no ads. data from CoinMarketCap, refreshed every 5 minutes.
+No accounts, no ads. Data from CoinMarketCap, refreshed every 5 minutes.
 
-## run
+## Run
 
 ```sh
 pnpm install
@@ -33,16 +33,16 @@ pnpm top        # the list in the terminal
 pnpm test
 ```
 
-## layout
+## Layout
 
 - `src/lib/cmc.ts` — CoinMarketCap client, server-side only
-- `src/lib/coins.ts` — the cached top 100, the coins search reaches beyond it (to rank 500), market total and per-coin year of prices
-- `src/lib/search.ts` — how typed text is matched to coins
-- `src/lib/hidden.ts` — hidden coins: storage, and the rule that takes their cards out before paint
-- `src/app/coin-list.tsx` — the list and its cards, rendered on the server
-- `src/app/flip-list.tsx` — everything a card does in the browser: opening, the chart, drag to compare, hiding
-- `src/components/liquid-glass/` — vendored from liquidglass.onemorethink.dev (MIT), copied verbatim
+- `src/lib/coins.ts` — The cached top 100, the coins search reaches beyond it (to rank 500), market total and per-coin year of prices
+- `src/lib/search.ts` — How typed text is matched to coins
+- `src/lib/hidden.ts` — Hidden coins: storage, and the rule that takes their cards out before paint
+- `src/app/coin-list.tsx` — The list and its cards, rendered on the server
+- `src/app/flip-list.tsx` — Everything a card does in the browser: opening, the chart, drag to compare, hiding
+- `src/components/liquid-glass/` — Vendored from liquidglass.onemorethink.dev (MIT), copied verbatim
 
-## license
+## License
 
-MIT. see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
