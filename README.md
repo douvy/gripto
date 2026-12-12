@@ -20,7 +20,7 @@ Search reaches rank 500.
 - Open a card for its chart and supply figures
 - Drag one coin onto another to see its price at that market cap
 - Hide the coins you don't want to see
-- Keep a coin from outside the top 100 above the list
+- Keep a coin from outside the top 100 above the list, and drag the kept coins into your order
 
 No accounts, no ads. Data from CoinMarketCap, refreshed every 5 minutes.
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { KEPT_COOKIE, KEPT_MAX, above, keptCookie, parseKept, withKept, withoutKept } from './kept.ts'
+import { KEPT_COOKIE, KEPT_MAX, above, keptCookie, parseKept, withKept, withMoved, withoutKept } from './kept.ts'
 
 test('parseKept reads the ids from the cookie', () => {
   assert.deepEqual(parseKept('24478.5994'), [24478, 5994])
@@ -44,8 +44,25 @@ const coin = (id: number, cmc_rank: number) => ({ id, cmc_rank })
 const TOP = [coin(1, 1), coin(2, 2)]
 const ALL = [...TOP, coin(30, 150), coin(40, 337), coin(50, 420)]
 
-test('above puts kept coins from outside the list in rank order', () => {
-  assert.deepEqual(above(TOP, ALL, [50, 30], null), { found: undefined, kept: [coin(30, 150), coin(50, 420)] })
+test('above puts kept coins from outside the list in the order they are kept in', () => {
+  assert.deepEqual(above(TOP, ALL, [50, 30], null), { found: undefined, kept: [coin(50, 420), coin(30, 150)] })
+})
+
+test('withMoved puts a coin where the one it was dropped on is', () => {
+  assert.deepEqual(withMoved([1, 2, 3], 1, 3), [2, 3, 1])
+  assert.deepEqual(withMoved([1, 2, 3], 3, 1), [3, 1, 2])
+  assert.deepEqual(withMoved([1, 2, 3], 1, 2), [2, 1, 3])
+})
+
+test('withMoved keeps the coins that are not on the page (9) in the list', () => {
+  assert.deepEqual(withMoved([1, 9, 2], 1, 2), [9, 2, 1])
+  assert.deepEqual(withMoved([1, 9, 2], 2, 1), [2, 1, 9])
+})
+
+test('withMoved changes nothing for a coin that is not kept, or one dropped on itself', () => {
+  assert.deepEqual(withMoved([1, 2], 5, 1), [1, 2])
+  assert.deepEqual(withMoved([1, 2], 1, 5), [1, 2])
+  assert.deepEqual(withMoved([1, 2], 1, 1), [1, 2])
 })
 
 test('above puts a coin search found first, unless it is kept already or in the list', () => {

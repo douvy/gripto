@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 
-import { KEPT_COOKIE, keptCookie, parseKept, withKept, withoutKept } from '@/lib/kept'
+import { KEPT_COOKIE, keptCookie, parseKept, withKept, withMoved, withoutKept } from '@/lib/kept'
 
 // The kept coins as the browser has them now (see lib/kept.ts for why it is a cookie).
 function read(): number[] {
@@ -17,6 +17,11 @@ function write(ids: number[]) {
 /** Let a kept coin go (`id`: CoinMarketCap's). The page has to be asked for again to lose its card. */
 export function unkeep(id: number) {
   write(withoutKept(read(), id))
+}
+
+/** Move a kept coin to where another is (a card dragged onto another, flip-list.tsx). The same goes: ask again. */
+export function moveKept(id: number, to: number) {
+  write(withMoved(read(), id, to))
 }
 
 /**

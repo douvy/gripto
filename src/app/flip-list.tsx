@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { LIGHT } from '@/components/liquid-glass/engine'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
@@ -10,7 +10,7 @@ import { cap, percent, price, rising } from '@/lib/format'
 
 import { capyCatches, capyHolds, playCapy } from './capy-motion'
 import { HIDDEN_EVENT, hide } from './hidden'
-import { unkeep } from './kept'
+import { moveKept, unkeep } from './kept'
 
 export type FlipCoin = {
   symbol: string
@@ -200,6 +200,12 @@ type Drag = {
   tops: number[] // each row's top, relative to the list
   seen: number[] // the rows that are on the page (not hidden), by index, top to bottom
   height: number
+  // The kept cards (coin-list.tsx), by index, if this is one: over one of them it is sorted
+  // among them, not compared. `pitch`: from one card's top to the next. `home`: where it
+  // goes when let go, px from its slot (0, or the slot of the kept card it was dropped on).
+  group: number[]
+  pitch: number
+  home: number
   target: number
   priceEl: HTMLElement | null
   noteEl: HTMLElement | null
@@ -223,7 +229,10 @@ type Drag = {
 /**
  * The list of coin cards, with drag-to-compare: drag a card up or down the stack and, while
  * it is held over another row, its price shows what it would be at that row's market cap.
- * Let go and it springs back. Nothing is reordered.
+ * Let go and it springs back. Nothing is reordered, but for the kept coins above the list
+ * (coin-list.tsx): one of those held over another is not compared with it. The others make
+ * room, and let go it stays there (kept.tsx stores the order, and the server is asked for
+ * the list in it).
  *
  * And hiding: the x beside a card and the Hide button in an open row's panel (both
  * `[data-hide]`) take the card out, and the list closes over it. The coin is hidden in this
@@ -247,6 +256,16 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
   const ref = useRef<HTMLOListElement>(null)
   const router = useRouter()
 
+  // The list has come back from the server. If that was for kept cards that were dragged into
+  // a new order, they are in that order in the page now: the offsets that held them there
+  // until then (`data-sorted`, below) go, before the paint, so nothing is seen to move.
+  useLayoutEffect(() => {
+    for (const li of ref.current?.querySelectorAll<HTMLLIElement>('li[data-sorted]') ?? []) {
+      li.style.transition = li.style.transform = ''
+      li.removeAttribute('data-sorted')
+    }
+  }, [coins])
+
   useEffect(() => {
     const ol = ref.current
     if (!ol) return
@@ -258,6 +277,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     let leaving: HTMLLIElement | null = null // a card on its way out, hidden
     // The click that ends a drag lands on the row: it must not open it.
     let dragged = false
+    let sorted = false // kept cards are in a new order, and the list in it is on its way
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 
     const rows = () => Array.from(ol.querySelectorAll<HTMLLIElement>('li[data-i]'))
@@ -358,14 +378,48 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       if (top !== null) window.scrollTo({ top, behavior: still ? 'instant' : 'smooth' })
     }
 
-    const finish = (d: Drag) => {
+    // `landed`: the card came to rest where it was let go (and was not cut short on its way).
+    const finish = (d: Drag, landed = false) => {
       drag = null
-      d.li.style.transform = ''
       d.li.style.transformOrigin = ''
-      d.li.style.transition = ''
       d.li.removeAttribute('data-flip-drag')
       if (d.priceEl) d.priceEl.innerHTML = d.priceHtml
+      const all = rows()
+      const to = all[d.target]
+      if (landed && d.home && to) {
+        // A kept card, dropped on another: the new order is stored and asked for. Until the
+        // list comes back in it, the cards stay where they are, held by their offsets.
+        sorted = true
+        d.li.style.transform = `translate3d(0, ${d.home}px, 0)`
+        for (const g of d.group) all[g]?.setAttribute('data-sorted', '')
+        moveKept(Number(d.li.dataset.id), Number(to.dataset.id))
+        router.refresh()
+      } else {
+        for (const g of d.group) if (all[g]) all[g].style.transition = all[g].style.transform = ''
+        d.li.style.transform = d.li.style.transition = ''
+      }
       retake()
+    }
+
+    // The kept cards between a held kept card's slot and the one it is over (`t`) move one
+    // place toward its slot, to make room; the rest are where they belong.
+    const makeRoom = (d: Drag, t: number) => {
+      const all = rows()
+      let moved = false
+      for (const g of d.group) {
+        const li = all[g]
+        if (!li || g === d.i) continue
+        const y = d.i < g && g <= t ? -d.pitch : t <= g && g < d.i ? d.pitch : 0
+        const to = y ? `translate3d(0, ${y}px, 0)` : ''
+        if (li.style.transform === to) continue
+        moved = true
+        // It goes a little past its place and comes back: a card that was nudged, not slid.
+        li.style.transition = still ? 'none' : 'transform 300ms cubic-bezier(0.3, 1.35, 0.45, 1)'
+        li.style.transform = to
+      }
+      if (!moved) return
+      followGlass(ol)
+      navigator.vibrate?.(5) // each place it takes is a tick in the hand, where the browser allows one
     }
 
     // What hiding a card comes to. A coin of the list is hidden by a style rule (hidden.tsx).
@@ -442,7 +496,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
           if (window.scrollY !== before) aim(d)
         }
       }
-      const toY = d.released ? 0 : d.to
+      const toY = d.released ? d.home : d.to
       const toS = d.released ? 1 : LIFT
       const { k, c } = d.released ? HOME : FOLLOW
       // Four small steps a frame keep the stiff spring stable.
@@ -463,8 +517,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       if (Math.abs(d.goal - d.shown) < d.goal * 0.0005) d.shown = d.goal
       if (d.priceEl) d.priceEl.textContent = price(d.shown)
 
-      const home = Math.abs(d.y) < 0.25 && Math.abs(d.vy) < 4 && Math.abs(d.s - 1) < 0.002 && d.shown === d.goal
-      if (d.released && home) return finish(d)
+      const home = Math.abs(d.y - d.home) < 0.25 && Math.abs(d.vy) < 4 && Math.abs(d.s - 1) < 0.002 && d.shown === d.goal
+      if (d.released && home) return finish(d, true)
       d.raf = requestAnimationFrame(frame)
     }
 
@@ -477,11 +531,16 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       const self = coins[d.i]
       const other = coins[t]
       if (!self || !other) return
+      // Over its own slot, or (a kept card) over another kept card, where it is being sorted:
+      // its own figures.
+      const sorting = d.group.includes(t)
+      const own = t === d.i || sorting
+      makeRoom(d, sorting ? t : d.i)
       // A pegged coin at another's cap costs the same: its cap is what changes.
-      d.goal = t === d.i || self.pegged ? self.price : flipPrice(self.price, self.cap, other.cap)
-      if (self.pegged && d.capEl) d.capEl.textContent = t === d.i ? d.capText : cap(other.cap)
+      d.goal = own || self.pegged ? self.price : flipPrice(self.price, self.cap, other.cap)
+      if (self.pegged && d.capEl) d.capEl.textContent = own ? d.capText : cap(other.cap)
       if (!d.noteEl) return
-      if (t === d.i) {
+      if (own) {
         readout(d.noteEl, null)
         d.noteEl.style.color = d.noteColor
       } else {
@@ -514,6 +573,11 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         // A hidden row has no place on the page: the card is never over it.
         seen: all.flatMap((li, i) => (li.offsetParent ? [i] : [])),
         height: p.li.offsetHeight,
+        group: p.li.hasAttribute('data-kept') ? all.flatMap((li, i) => (li.hasAttribute('data-kept') && li.offsetParent ? [i] : [])) : [],
+        // Measured to the fraction (a card's height is not a whole number of px on every
+        // screen), so the cards are held exactly where the new order will put them.
+        pitch: p.li.getBoundingClientRect().height + (parseFloat(getComputedStyle(ol).rowGap) || 0),
+        home: 0,
         target: p.i,
         priceEl,
         noteEl,
@@ -546,6 +610,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       if (!drag || drag.released) return
       const d = drag
       d.released = true
+      // A kept card let go over another kept card goes to that card's slot, not back to its own.
+      if (d.group.includes(d.target)) d.home = (d.group.indexOf(d.target) - d.group.indexOf(d.i)) * d.pitch
       rows()[d.target]?.removeAttribute('data-flip-target')
       d.goal = coins[d.i]?.price ?? d.goal
       if (d.capEl) d.capEl.textContent = d.capText
@@ -562,14 +628,15 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       // The coin on the logo's head hops: it felt the drop.
       playCapy('land')
       if (still) {
-        d.y = d.vy = d.vs = 0
+        d.vy = d.vs = 0
+        d.y = d.home
         d.s = 1
         d.shown = d.goal
       }
     }
 
     const onDown = (e: PointerEvent) => {
-      if (e.button !== 0 || !e.isPrimary || drag || leaving) return
+      if (e.button !== 0 || !e.isPrimary || drag || leaving || sorted) return
       const li = (e.target as Element).closest<HTMLLIElement>('li[data-i]')
       if (!li || (e.target as Element).closest('[data-detail]')) return
       press = { li, i: Number(li.dataset.i), x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }

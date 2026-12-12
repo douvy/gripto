@@ -161,7 +161,8 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
   // A coin found by search, from outside the top 100, goes above the list as a card like any
   // other (it opens, and it can be dragged onto the rest). One from the list is not repeated.
   // Under it are Keep and Clear. The coins this visitor has kept (lib/kept.ts) go above the
-  // list too, after it, by rank, with a faint line between them and the list.
+  // list too, after it, in the order they are kept in, with a faint line between them and
+  // the list.
   const kept = parseKept(jar.get(KEPT_COOKIE)?.value)
   const over = coin || kept.length ? above(top, await getAllCoins(), kept, coin) : { found: undefined, kept: [] }
   const extra = over.found
@@ -186,7 +187,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
           }
         })}
       >
-        {shown.map((c, i) => {
+        {shown.flatMap((c, i) => {
           const q = c.quote.USD
           const change = p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h
           // No figure (null): a dash, in neither green nor red, with no arrow.
@@ -211,8 +212,8 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
           // which rows these are.)
           const n = i - before
           const arrive = n < 10 ? { animationDelay: `${Math.max(n, 0) * 30}ms` } : { animation: 'none' }
-          return (
-            <li key={c.id} data-i={i} data-id={c.id} data-price={q.price} data-name={displayName(c.name)} data-symbol={c.symbol} data-kept={over.kept.includes(c) ? '' : undefined} className={`group relative ${c === extra ? 'mb-8' : c === lastKept ? 'mb-4' : ''}`}>
+          const card = (
+            <li key={c.id} data-i={i} data-id={c.id} data-price={q.price} data-name={displayName(c.name)} data-symbol={c.symbol} data-kept={over.kept.includes(c) ? '' : undefined} className={`group relative ${c === extra ? 'mb-8' : ''}`}>
               {/* Under a found coin: what it is doing here, and the way back to the plain list.
                   In the gap before the list, in the footer's quiet serif. */}
               {c === extra && (
@@ -236,9 +237,6 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                   </span>
                 </p>
               )}
-              {/* Under the last kept coin: a faint line, halfway to the first card of the list,
-                  so a #337 above #1 reads as kept and not as a list out of order. */}
-              {c === lastKept && <div aria-hidden className="pointer-events-none absolute inset-x-5 top-full mt-[17px] h-px bg-white/9" />}
               {/* Rank, where there is a gutter: beside the card, in Plex Serif, like the period
                   chips (everything outside the cards is one quiet layer), 40px down, a fixed
                   distance and not half the card, so it stays beside the name when the card
@@ -440,6 +438,11 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
               </button>
             </li>
           )
+          // After the last kept coin: a faint line, halfway to the first card of the list, so
+          // a #337 above #1 reads as kept and not as a list out of order. A row of its own
+          // (not part of that card), so it stays put while the kept cards are dragged into
+          // another order (flip-list.tsx). The margins make it 1px of the gap, not 1px more.
+          return c === lastKept ? [card, <li key="kept-line" aria-hidden className="mx-5 mt-px -mb-[2px] h-px bg-white/9" />] : [card]
         })}
       </FlipList>
       <CapyCoin id={extra?.id ?? null} />

@@ -26,6 +26,13 @@ export function withKept(ids: number[], id: number): number[] {
 export function withoutKept(ids: number[], id: number): number[] {
   return ids.filter((n) => n !== id)
 }
+/** The ids with `id` moved to where `to` is: dropped on a coin below it, it goes after that coin; above, before. */
+export function withMoved(ids: number[], id: number, to: number): number[] {
+  const at = ids.indexOf(to)
+  if (at < 0 || !ids.includes(id) || id === to) return ids
+  const rest = ids.filter((n) => n !== id)
+  return [...rest.slice(0, at), id, ...rest.slice(at)]
+}
 
 /** What to assign to `document.cookie` to store the ids for a year (or to drop the cookie, for none). */
 export function keptCookie(ids: number[], secure: boolean): string {
@@ -33,11 +40,12 @@ export function keptCookie(ids: number[], secure: boolean): string {
   return `${KEPT_COOKIE}=${ids.join('.')}; Path=/; Max-Age=${age}; SameSite=Lax${secure ? '; Secure' : ''}`
 }
 
-type Ranked = { id: number; cmc_rank: number }
+type Ranked = { id: number }
 
 /**
  * The cards that go above the top 100, in order: the coin search has just found (if it is
- * not kept yet: it is the one with Keep and Clear under it), then the kept coins by rank.
+ * not kept yet: it is the one with Keep and Clear under it), then the kept coins, in the
+ * order they are kept in: the order they were kept, until they are dragged into another.
  *
  * A coin that is in the top 100 is never repeated above it. A kept coin that has climbed
  * into the top 100 shows at its own rank and stays kept, so it is back above the list if it
@@ -49,6 +57,6 @@ export function above<T extends Ranked>(top: T[], all: T[], kept: number[], foun
   const outside = all.filter((c) => !inTop.has(c.id))
   return {
     found: found !== null && !kept.includes(found) ? outside.find((c) => c.id === found) : undefined,
-    kept: outside.filter((c) => kept.includes(c.id)).sort((a, b) => a.cmc_rank - b.cmc_rank),
+    kept: kept.flatMap((id) => outside.find((c) => c.id === id) ?? []),
   }
 }

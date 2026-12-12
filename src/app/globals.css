@@ -131,8 +131,10 @@ ol[data-snap] .detail {
     transition: none;
   }
 }
-/* The held card's own rank is hidden: the rank of the row it is over shows in its place. */
-li[data-flip-drag] [data-rank] {
+/* The held card's own rank is hidden: the rank of the row it is over shows in its place.
+   Only the one in the gutter (the `li`'s own child): on a phone the rank is in the card,
+   beside the cap, and goes with it; hidden there it left a hole in the line. */
+li[data-flip-drag] > [data-rank] {
   opacity: 0;
 }
 html[data-flipping] li[data-flip-drag] .lip {
