@@ -72,3 +72,58 @@ export function nearest(xs: number[], x: number): number {
   }
   return hi > lo && Math.abs(xs[hi] - x) < Math.abs(xs[lo] - x) ? hi : lo
 }
+
+// The ring round the dot at the line's end (flip-list.tsx), with a little air: a mark's
+// figure keeps out of it.
+const TIP = 12
+// A figure's height above its baseline, and what hangs below it (10px mono).
+const [RISE, DROP] = [8, 2]
+
+/** A chart's high or low, and where its figure is written: see `marks`. */
+export type Mark = {
+  /** Which point it is. */
+  i: number
+  high: boolean
+  /** The point itself (px). */
+  x: number
+  y: number
+  /** The figure: its middle across, and its baseline. */
+  cx: number
+  base: number
+  /** Half the figure's width. */
+  half: number
+  /** Whether the point gets its bead: not when it lies inside the ring round the line's end. */
+  bead: boolean
+}
+
+/**
+ * Where a chart's high and low are marked: the highest point with its figure over it, the
+ * lowest with its figure under it, each centred on its point unless that would run it past
+ * the chart's left end or past where the line ends (`right`). `at` is the line in px, y
+ * running downward; `width(i)` is how wide the figure for point i is; `over` and `under` are
+ * how far the baseline is put above a high and below a low.
+ *
+ * Neither is marked on a level line. And one is left out when it would only repeat or crowd
+ * the price now, which the chart already says at the line's end: when the last point is
+ * itself the high or the low, and when the figure would touch the ring round the end's dot.
+ * A point that lies inside that ring keeps its figure and loses its bead (`bead`).
+ */
+export function marks(at: [number, number][], width: (i: number) => number, right: number, over: number, under: number): Mark[] {
+  if (at.length < 2) return []
+  const ys = at.map((p) => p[1])
+  const [top, bottom] = [Math.min(...ys), Math.max(...ys)]
+  if (top === bottom) return []
+  const [ex, ey] = at[at.length - 1]
+  const out: Mark[] = []
+  for (const high of [true, false]) {
+    const i = ys.indexOf(high ? top : bottom)
+    if (i === at.length - 1) continue
+    const [x, y] = at[i]
+    const half = width(i) / 2
+    const cx = Math.max(half, Math.min(right - half, x))
+    const base = high ? y - over : y + under
+    const clear = cx + half <= ex - TIP || cx - half >= ex + TIP || base + DROP <= ey - TIP || base - RISE >= ey + TIP
+    if (clear) out.push({ i, high, x, y, cx, base, half, bead: Math.hypot(x - ex, y - ey) >= TIP })
+  }
+  return out
+}
