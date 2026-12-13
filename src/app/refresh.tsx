@@ -12,7 +12,9 @@ const EVERY = 5 * 60_000
 // browser, so the age is measured, not counted in ticks.
 const LOOK = 30_000
 // How soon to ask again when the answer that arrived was already older than EVERY (below).
-const AGAIN = 8_000
+const AGAIN = 1_500
+// Coming back to the page asks at once, unless it has only just asked.
+const BACK = 15_000
 // A price that changed turns over to the new one like a counter: only the characters that
 // changed move (lib/format.ts, `rolled`), up for a rise and down for a fall, and the figure
 // is for a moment in the colour of its change (the cards' own green and red).
@@ -71,7 +73,7 @@ function turn(figure: HTMLElement, before: string, after: string, way: 'up' | 'd
 
 /**
  * Keeps an open page's prices fresh: every five minutes while the tab is in view, and at once
- * on coming back to a tab left longer than that. The server renders the list again and React
+ * on coming back to it. The server renders the list again and React
  * merges it in, so an open card, the scroll position and the chosen period all stay.
  * Costs no CoinMarketCap credits of its own: the server's five-minute cache is what fetches.
  * And shows which prices moved when they do (below).
@@ -87,27 +89,31 @@ export function Refresh({ at, age }: { at?: number; age?: number }) {
   const router = useRouter()
   // How old the prices are now, as last looked: null until looked at (and on the server).
   const [old, setOld] = useState<number | null>(null)
-  // The answer (by its fetch time) the one early ask was spent on: see `early`.
-  const retried = useRef<number | undefined>(undefined)
+  // The early asks spent on the answer held (by its fetch time): see `early`.
+  const tries = useRef<{ at?: number; n: number }>({ n: 0 })
   useEffect(() => {
     // This answer arrived now, and arriving is the last time the server was asked.
     const got = Date.now()
     let asked = got
-    const look = () => {
+    if (tries.current.at !== at) tries.current = { at, n: 0 }
+    const look = (back: boolean) => {
       const t = Date.now()
       const now = age === undefined ? null : age + (t - got)
-      // The server answers from its cache and fetches behind it, so on a quiet hour the first
-      // answer can be most of an hour old with a fresh one a moment behind: ask once more
-      // soon. Once per answer: if CoinMarketCap is down the same one comes back, and this
-      // must not ask every few seconds.
-      const early = now !== null && now > EVERY && retried.current !== at && t - asked >= AGAIN
+      // The server answers from its cache and fetches behind it: the first ask after five
+      // minutes gets the old prices back and sets the fetch going, and the next gets the new
+      // ones. So an answer older than EVERY is asked about again soon, twice at most: if
+      // CoinMarketCap is down the same one keeps coming back, and this must not ask every
+      // few seconds.
+      const early = now !== null && now > EVERY && tries.current.n < 2 && t - asked >= AGAIN
       // Not while hidden, not offline (the request would fail, and the router answers a failed
       // one by loading the page afresh: an error page in place of prices that were only old),
       // and not under a card that is being dragged (flip-list.tsx is writing its price): the
       // next look gets it.
       const can = !document.hidden && navigator.onLine && !document.documentElement.hasAttribute('data-flipping')
-      if (can && (early || t - asked >= EVERY)) {
-        if (early) retried.current = at
+      // Coming back to the page (a tab, or the app on a phone's home screen) asks at once:
+      // whoever comes back has come to see the prices as they are now.
+      if (can && (early || (back && t - asked >= BACK) || t - asked >= EVERY)) {
+        if (early) tries.current.n++
         asked = t
         router.refresh()
         // Nothing is said yet: the answer is a moment away. A later look says it if not.
@@ -115,17 +121,22 @@ export function Refresh({ at, age }: { at?: number; age?: number }) {
       }
       setOld(now)
     }
-    const first = setTimeout(look, 0)
-    const soon = setTimeout(look, AGAIN)
-    const timer = setInterval(look, LOOK)
-    document.addEventListener('visibilitychange', look)
-    addEventListener('online', look)
+    const tick = () => look(false)
+    const back = () => look(true)
+    const first = setTimeout(tick, 0)
+    const soon = setTimeout(tick, AGAIN)
+    const timer = setInterval(tick, LOOK)
+    document.addEventListener('visibilitychange', back)
+    // A page brought back whole from the browser's memory (back/forward, an app resumed).
+    addEventListener('pageshow', back)
+    addEventListener('online', back)
     return () => {
       clearTimeout(first)
       clearTimeout(soon)
       clearInterval(timer)
-      document.removeEventListener('visibilitychange', look)
-      removeEventListener('online', look)
+      document.removeEventListener('visibilitychange', back)
+      removeEventListener('pageshow', back)
+      removeEventListener('online', back)
     }
   }, [router, at, age])
 
