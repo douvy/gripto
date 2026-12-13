@@ -371,9 +371,11 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                     />
                   </span>
                   <span data-lines className="min-w-0 flex-1">
-                    {/* First line: the name, and after it the ticker as a tag: mono capitals on a
-                        flat patch of the card's own blue, with no edge, the way an editor marks a
-                        command. No border and no lip, so it does not look like the period chips,
+                    {/* First line: the name, and after it the ticker as a tag: mono capitals in
+                        one blue at three strengths (a thin wash of it for the patch, so the card
+                        shows through; a paler one for the letters; an edge too faint to be a line,
+                        there to keep the corners). It was near-white on solid navy, and louder
+                        than the price. No lip, so it does not look like the period chips,
                         which are pressed. It is part of what the coin is called,
                         not of the money under it. Left out when the name is the ticker (BNB, XRP).
                         A long name is cut short; the tag is always whole. As tall as the name's
@@ -382,7 +384,7 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                     <span className="flex items-start gap-2 leading-snug">
                       <span className="truncate text-[17px] font-bold tracking-[-0.01em]">{displayName(c.name)}</span>
                       {c.symbol.toUpperCase() !== displayName(c.name).toUpperCase() && (
-                        <span className="mt-[5px] shrink-0 rounded-[3px] bg-[#232c48] px-[5px] max-[359px]:hidden font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#eef1fa]">
+                        <span className="mt-[5px] shrink-0 rounded-[3px] bg-[#5c74d6]/[0.17] shadow-[inset_0_0_0_1px_rgb(134_156_236/0.09)] px-[5px] max-[359px]:hidden font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#b7c3f0]">
                           {c.symbol}
                         </span>
                       )}

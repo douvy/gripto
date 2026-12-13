@@ -216,7 +216,7 @@ export function Search() {
                           <span className="flex min-w-0 flex-1 items-start gap-2">
                             <span className="truncate font-sans text-[15px] leading-snug font-semibold text-white/90">{displayName(h.name)}</span>
                             {h.symbol.toUpperCase() !== displayName(h.name).toUpperCase() && (
-                              <span className="mt-[4px] shrink-0 rounded-[3px] bg-[#232c48] px-[5px] font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#eef1fa]">{h.symbol}</span>
+                              <span className="mt-[4px] shrink-0 rounded-[3px] bg-[#5c74d6]/[0.17] shadow-[inset_0_0_0_1px_rgb(134_156_236/0.09)] px-[5px] font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#b7c3f0]">{h.symbol}</span>
                             )}
                           </span>
                           <span className="shrink-0 font-sans text-[14px] text-white/75 tabular-nums">{price(h.price)}</span>
