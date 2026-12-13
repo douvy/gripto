@@ -131,6 +131,12 @@ li[data-open] [data-flip-price] {
     transition: none;
   }
 }
+/* Pin, under a coin that search found (Keep in kept.tsx): not shown while that coin's card
+   is open, where the card's last line has Pin too. One Pin on screen, never two. */
+li[data-open] [data-found-pin] {
+  display: none;
+}
+
 /* The word after a row's change ("24h"): shown only while the row is open, when its chart's
    span can differ from the header's period. On a shut row the header's chip already says it. */
 [data-change-over] {

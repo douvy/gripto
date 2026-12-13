@@ -35,6 +35,8 @@ export function Keep({ id, href }: { id: number; href: string }) {
   return (
     <button
       type="button"
+      // Not shown while its card is open (globals.css): the open card has its own Pin.
+      data-found-pin=""
       onClick={() => {
         write(withKept(read(), id))
         router.replace(href, { scroll: false })
