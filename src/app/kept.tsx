@@ -84,7 +84,7 @@ export function KeepToggle({ id, kept, href, className }: { id: number; kept: bo
       }}
     >
       {/* A pin: in outline, and filled once the coin is pinned. */}
-      <svg viewBox="0 0 16 16" aria-hidden className="size-3.5" fill={kept ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 16 16" aria-hidden className="size-4" fill={kept ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9.6 2.4l4 4-2.3.5-2 2 .2 3-1.2 1.2-5.4-5.4 1.2-1.2 3 .2 2-2z" />
         <path d="M5.6 10.4L2.5 13.5" />
       </svg>
