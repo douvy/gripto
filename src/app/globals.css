@@ -150,7 +150,31 @@ li[data-open] [data-change-over] {
    it and a stronger haze, both faded in and out; the row it is over sinks a little and gets
    a blue ring. The card's own movement is a spring run in script, not a transition. */
 li[data-i] {
-  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* While a card is open, the rest stand back: half way to the page's black, and half
+   of their colour gone (further, and their prices stop being readable at a glance), so the open card has the only white figures, the only green or red
+   and the only logo in colour on the screen, and the eye stays in it. Eased in and out with
+   the card's own opening (one card is open at a time, flip-list.tsx). They still work: under
+   a mouse the one pointed at comes most of the way back, to say it can be opened or picked
+   up. The header is not part of the list and is left alone. */
+ol:has(> li[data-open]) > li[data-i]:not([data-open]) {
+  opacity: 0.5;
+  filter: saturate(0.5);
+}
+@media (hover: hover) {
+  ol:has(> li[data-open]) > li[data-i]:not([data-open]):hover {
+    opacity: 0.85;
+    filter: saturate(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  li[data-i] {
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
 }
 /* The cards can be picked up: with a mouse the cursor says so. No text selection: a press on
    a name would start one in the 6px before the drag begins, and on a phone a held finger (how
