@@ -201,7 +201,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
           const up = change === null || rising(change)
           // The figures a pressed row opens to show. All from the same response as the row:
           // no further request. A dash where CoinMarketCap has no figure. The market cap is not
-          // repeated (it is on the row); the share of it that traded in the day is here instead.
+          // repeated (it is on the row).
           // The supply is one line: how many coins there are, then, quieter, of how many
           // there can ever be, where there is such a number. No ticker: the card names it.
           const supply = (
@@ -212,7 +212,6 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
           )
           const stats: [string, ReactNode][] = [
             ['24H Volume', cap(q.volume_24h)],
-            ['Volume / Market Cap', q.market_cap ? `${((q.volume_24h / q.market_cap) * 100).toFixed(2)}%` : '—'],
             ['Fully Diluted Value', q.fully_diluted_market_cap ? cap(q.fully_diluted_market_cap) : '—'],
             ['Circulating Supply', supply],
           ]
