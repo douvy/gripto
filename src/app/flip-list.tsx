@@ -1117,7 +1117,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
   }, [coins, router])
 
   return (
-    <ol ref={ref} className="flex flex-col gap-2.5">
+    <ol ref={ref} className="flex flex-col gap-[13px]">
       {children}
     </ol>
   )

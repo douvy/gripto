@@ -136,7 +136,7 @@ const GHOSTS = [
  */
 export function CoinListLoading() {
   return (
-    <ol role="status" aria-label="Loading coins" className="ghosts flex flex-col gap-2.5">
+    <ol role="status" aria-label="Loading coins" className="ghosts flex flex-col gap-[13px]">
       {GHOSTS.map(([name, cap], i) => (
         <li key={i} aria-hidden className="relative h-[73px]">
           <div className="lip absolute inset-x-0 top-0 -bottom-[3px] rounded-[20px]" />
