@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { amount, cap, displayName, listedName, moved, percent, price, rising, rolled, stale, trim, when } from './format.ts'
+import { amount, cap, displayName, listedName, moved, percent, price, rising, rolled, stale, tabTitle, trim, when } from './format.ts'
 
 test('prices of a dollar and up keep cents', () => {
   assert.equal(price(46711.17), '$46,711.17')
@@ -66,6 +66,14 @@ test('stale says nothing about prices under ten minutes old, then their age', ()
   assert.equal(stale(60 * MIN - 1), 'Prices from 59 min ago')
   assert.equal(stale(60 * MIN), 'Prices from 1 hr ago')
   assert.equal(stale(150 * MIN), 'Prices from 2 hr ago')
+})
+
+test('tabTitle reads as a ticker: symbol, price, 24h change', () => {
+  assert.equal(tabTitle({ symbol: 'BTC', price: 47955.97, change: 0.4636 }), 'BTC $47,955.97 ↗ 0.46%')
+  assert.equal(tabTitle({ symbol: 'SOL', price: 57.62, change: -6.961 }), 'SOL $57.62 ↘ 6.96%')
+  // A fall too small to write is not shown as a fall, as on the cards.
+  assert.equal(tabTitle({ symbol: 'USDC', price: 0.9999, change: -0.001 }), 'USDC $0.9999 ↗ 0.00%')
+  assert.equal(tabTitle({ symbol: 'NEW', price: 1.5, change: null }), 'NEW $1.50')
 })
 
 test('moved says which way a price went, as the page writes it', () => {

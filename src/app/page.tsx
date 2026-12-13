@@ -6,6 +6,7 @@ import { CapyToss } from './capy-motion'
 import { CoinList, CoinListLoading, DEFAULT, Fresh, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
 import { HiddenShelf } from './hidden'
 import { Search } from './search'
+import { TabTitle } from './tab-title'
 
 /** `?change=` as a period, falling back to 24h on anything unexpected. */
 function parsePeriod(value: string | string[] | undefined): Period {
@@ -37,6 +38,7 @@ export default function Page({ searchParams }: PageProps<'/'>) {
             </button>
             <CapyToss />
             <CapyPeek />
+            <TabTitle />
             <Suspense>
               <MarketTotal />
             </Suspense>

@@ -29,6 +29,18 @@ export function stale(ms: number): string | null {
 }
 
 /**
+ * What the browser's tab says of a coin while the page is out of sight (tab-title.tsx), as a
+ * ticker reads: "BTC $47,955.97 ↗ 0.46%". The ticker first: the tab shows whichever coin was
+ * open, and a crowded tab strip cuts a title short from the end, so what is lost is the tail
+ * of the change, not which coin it is. The change is over 24 hours, with the cards' own
+ * arrow; none where there is no figure.
+ */
+export function tabTitle(c: { symbol: string; price: number; change: number | null }): string {
+  const move = c.change === null ? '' : ` ${rising(c.change) ? '↗' : '↘'} ${percent(c.change)}`
+  return `${c.symbol} ${price(c.price)}${move}`
+}
+
+/**
  * Which way a price went between two readings, as the page writes it: a change too small to
  * alter the written figure is no change to a reader (null).
  */

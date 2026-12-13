@@ -1,4 +1,4 @@
-import { getAllCoins } from '@/lib/coins'
+import { getAllCoins, getTopCaps } from '@/lib/coins'
 import { listedName } from '@/lib/format'
 import type { Hit } from '@/lib/search'
 
@@ -6,10 +6,13 @@ import type { Hit } from '@/lib/search'
  * Every coin search can find (about 460: the top 100 and on to CoinMarketCap's rank 500), with
  * what a result shows. The search box fetches this once, when it is first opened, and matches
  * in the browser: typing costs no request, and no CMC credits (the lists are cached).
+ * A tab out of sight reads one coin's price from it too (tab-title.tsx).
  */
 export async function GET() {
   try {
-    const coins: Hit[] = (await getAllCoins()).map((c) => ({
+    // The list's own cached answer (no further request), for when its prices were fetched.
+    const [{ fetchedAt }, all] = await Promise.all([getTopCaps(), getAllCoins()])
+    const coins: Hit[] = all.map((c) => ({
       id: c.id,
       name: listedName(c.name),
       symbol: c.symbol,
@@ -17,7 +20,8 @@ export async function GET() {
       price: c.quote.USD.price,
       change: c.quote.USD.percent_change_24h,
     }))
-    return Response.json(coins, { headers: { 'Cache-Control': 'public, max-age=60' } })
+    // `X-Fetched-At`: a tab that shows a price (tab-title.tsx) will not show an old one.
+    return Response.json(coins, { headers: { 'Cache-Control': 'public, max-age=60', 'X-Fetched-At': fetchedAt } })
   } catch {
     return new Response(null, { status: 502 })
   }
