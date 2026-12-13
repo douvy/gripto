@@ -3,9 +3,8 @@ import { Suspense } from 'react'
 import { Capy } from './capy'
 import { CapyPeek } from './capy-peek'
 import { CapyToss } from './capy-motion'
-import { CoinList, CoinListLoading, DEFAULT, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
+import { CoinList, CoinListLoading, DEFAULT, Fresh, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
 import { HiddenShelf } from './hidden'
-import { Refresh } from './refresh'
 import { Search } from './search'
 
 /** `?change=` as a period, falling back to 24h on anything unexpected. */
@@ -38,7 +37,6 @@ export default function Page({ searchParams }: PageProps<'/'>) {
             </button>
             <CapyToss />
             <CapyPeek />
-            <Refresh />
             <Suspense>
               <MarketTotal />
             </Suspense>
@@ -52,6 +50,11 @@ export default function Page({ searchParams }: PageProps<'/'>) {
             </Suspense>
           </div>
         </header>
+        {/* Keeps the prices fresh, and says so under the header when they are not (refresh.tsx):
+            nothing, almost always. */}
+        <Suspense>
+          <Fresh />
+        </Suspense>
       </div>
       <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-5 pb-8 sm:pt-6 sm:pb-12">
         {/* The coins this visitor has hidden, to be put back: nothing unless there are any. */}

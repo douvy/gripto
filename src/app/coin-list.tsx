@@ -5,7 +5,7 @@ import { connection } from 'next/server'
 import type { ReactNode } from 'react'
 
 import { GlassCard } from '@/components/liquid-glass'
-import { getAllCoins, getGlobal, getTopCaps } from '@/lib/coins'
+import { getAllCoins, getFetched, getGlobal, getTopCaps } from '@/lib/coins'
 import { pegged } from '@/lib/flip'
 import { cap, displayName, percent, price, rising, trim } from '@/lib/format'
 import { KEPT_COOKIE, above, parseKept } from '@/lib/kept'
@@ -13,6 +13,7 @@ import { KEPT_COOKIE, above, parseKept } from '@/lib/kept'
 import { CapyCoin } from './capy-motion'
 import { FlipList } from './flip-list'
 import { Keep, KeepToggle } from './kept'
+import { Refresh } from './refresh'
 import milady from './milady.png'
 
 // The window the change under each price covers. The list itself is always the top 100.
@@ -113,6 +114,18 @@ export async function MarketTotal() {
       </span>
     </p>
   )
+}
+
+/**
+ * The refresher (refresh.tsx), told when the list's prices were fetched from CoinMarketCap and
+ * how old that made them as this was sent. The same cached answer the list is drawn from
+ * (lib/coins.ts): no further request. If there is none, the list reports that itself, and the
+ * refresher keeps asking.
+ */
+export async function Fresh() {
+  await connection()
+  const fetched = await getFetched().catch(() => null)
+  return <Refresh at={fetched?.at} age={fetched?.age} />
 }
 
 // The widths (px) of the name and cap bars in the rows shown while the list loads: uneven,

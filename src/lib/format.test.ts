@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { amount, cap, displayName, listedName, moved, percent, price, rising, rolled, trim, when } from './format.ts'
+import { amount, cap, displayName, listedName, moved, percent, price, rising, rolled, stale, trim, when } from './format.ts'
 
 test('prices of a dollar and up keep cents', () => {
   assert.equal(price(46711.17), '$46,711.17')
@@ -55,6 +55,17 @@ test('display names shorten the long official ones', () => {
   // unless nothing a reader of English could say would be left
   assert.equal(displayName('牛来 (Niu Lai)'), '牛来 (Niu Lai)')
   assert.equal(displayName('(Wrapped)'), '(Wrapped)')
+})
+
+test('stale says nothing about prices under ten minutes old, then their age', () => {
+  const MIN = 60_000
+  assert.equal(stale(0), null)
+  assert.equal(stale(10 * MIN - 1), null)
+  assert.equal(stale(10 * MIN), 'Prices from 10 min ago')
+  assert.equal(stale(14.9 * MIN), 'Prices from 14 min ago')
+  assert.equal(stale(60 * MIN - 1), 'Prices from 59 min ago')
+  assert.equal(stale(60 * MIN), 'Prices from 1 hr ago')
+  assert.equal(stale(150 * MIN), 'Prices from 2 hr ago')
 })
 
 test('moved says which way a price went, as the page writes it', () => {

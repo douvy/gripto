@@ -1,9 +1,9 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { moved, price, rolled } from '@/lib/format'
+import { moved, price, rolled, stale } from '@/lib/format'
 
 // How old the prices on an open page may get. The same five minutes the server keeps a
 // CoinMarketCap answer for (coins.ts), so asking more often would only return the same prices.
@@ -11,6 +11,8 @@ const EVERY = 5 * 60_000
 // How often to look at the clock. A timer in a hidden tab is slowed or stopped by the
 // browser, so the age is measured, not counted in ticks.
 const LOOK = 30_000
+// How soon to ask again when the answer that arrived was already older than EVERY (below).
+const AGAIN = 8_000
 // A price that changed turns over to the new one like a counter: only the characters that
 // changed move (lib/format.ts, `rolled`), up for a rise and down for a fall, and the figure
 // is for a moment in the colour of its change (the cards' own green and red).
@@ -73,26 +75,59 @@ function turn(figure: HTMLElement, before: string, after: string, way: 'up' | 'd
  * merges it in, so an open card, the scroll position and the chosen period all stay.
  * Costs no CoinMarketCap credits of its own: the server's five-minute cache is what fetches.
  * And shows which prices moved when they do (below).
+ *
+ * And says so when it could not: `at` is when the server fetched these prices and `age` how
+ * old they were when it sent them, both by the server's clock (coin-list.tsx, `Fresh`). The
+ * time since is added by this device's clock, so a phone with the wrong time raises no false
+ * alarm. Under ten minutes nothing is shown (lib/format.ts, `stale`); past that, one line
+ * under the header, until fresh prices land. That happens when the device is offline, when
+ * CoinMarketCap is failing, or when a page was left asleep.
  */
-export function Refresh() {
+export function Refresh({ at, age }: { at?: number; age?: number }) {
   const router = useRouter()
+  // How old the prices are now, as last looked: null until looked at (and on the server).
+  const [old, setOld] = useState<number | null>(null)
+  // The answer (by its fetch time) the one early ask was spent on: see `early`.
+  const retried = useRef<number | undefined>(undefined)
   useEffect(() => {
-    let last = Date.now()
+    // This answer arrived now, and arriving is the last time the server was asked.
+    const got = Date.now()
+    let asked = got
     const look = () => {
-      if (document.hidden || Date.now() - last < EVERY) return
-      // Not under a card that is being dragged (flip-list.tsx is writing its price): the next
-      // look gets it.
-      if (document.documentElement.hasAttribute('data-flipping')) return
-      last = Date.now()
-      router.refresh()
+      const t = Date.now()
+      const now = age === undefined ? null : age + (t - got)
+      // The server answers from its cache and fetches behind it, so on a quiet hour the first
+      // answer can be most of an hour old with a fresh one a moment behind: ask once more
+      // soon. Once per answer: if CoinMarketCap is down the same one comes back, and this
+      // must not ask every few seconds.
+      const early = now !== null && now > EVERY && retried.current !== at && t - asked >= AGAIN
+      // Not while hidden, not offline (the request would fail, and the router answers a failed
+      // one by loading the page afresh: an error page in place of prices that were only old),
+      // and not under a card that is being dragged (flip-list.tsx is writing its price): the
+      // next look gets it.
+      const can = !document.hidden && navigator.onLine && !document.documentElement.hasAttribute('data-flipping')
+      if (can && (early || t - asked >= EVERY)) {
+        if (early) retried.current = at
+        asked = t
+        router.refresh()
+        // Nothing is said yet: the answer is a moment away. A later look says it if not.
+        return
+      }
+      setOld(now)
     }
+    const first = setTimeout(look, 0)
+    const soon = setTimeout(look, AGAIN)
     const timer = setInterval(look, LOOK)
     document.addEventListener('visibilitychange', look)
+    addEventListener('online', look)
     return () => {
+      clearTimeout(first)
+      clearTimeout(soon)
       clearInterval(timer)
       document.removeEventListener('visibilitychange', look)
+      removeEventListener('online', look)
     }
-  }, [router])
+  }, [router, at, age])
 
   // When fresh prices land, the ones that moved show it: each card carries its price as a
   // number (`li[data-price]`, coin-list.tsx), and a change to that is a change of price. Told
@@ -119,5 +154,14 @@ export function Refresh() {
     seen.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-price'], attributeOldValue: true })
     return () => seen.disconnect()
   }, [])
-  return null
+  const note = old === null ? null : stale(old)
+  if (!note) return null
+  // Under the header, inside the bar that stays at the top (page.tsx): in view wherever the
+  // list is scrolled to. Amber, not the red of a falling price.
+  return (
+    <p role="status" className="rule-top mx-auto flex w-full max-w-xl items-center justify-center gap-2 px-4 py-1.5 font-mono text-[11px] leading-4 tracking-[0.02em] text-white/60">
+      <span aria-hidden className="size-[5px] rounded-full bg-[#e0a23a]" />
+      {note}
+    </p>
+  )
 }

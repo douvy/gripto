@@ -18,6 +18,17 @@ export function price(v: number): string {
 }
 
 /**
+ * What the page says about prices that are `ms` old, when it has to: nothing under ten minutes
+ * (they are fetched every five, so up to that is the ordinary case), then their age in whole
+ * minutes, then in whole hours. Rounded down: never older than said.
+ */
+export function stale(ms: number): string | null {
+  const min = Math.floor(ms / 60_000)
+  if (min < 10) return null
+  return min < 60 ? `Prices from ${min} min ago` : `Prices from ${Math.floor(min / 60)} hr ago`
+}
+
+/**
  * Which way a price went between two readings, as the page writes it: a change too small to
  * alter the written figure is no change to a reader (null).
  */

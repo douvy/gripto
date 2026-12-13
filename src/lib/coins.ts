@@ -22,6 +22,15 @@ export async function getTopCaps(): Promise<{ coins: Coin[]; rest: Coin[]; fetch
 }
 
 /**
+ * When the list's prices were fetched from CoinMarketCap (`at`, ms) and how old that makes them
+ * now (`age`, ms), both by the server's clock. Not cached itself: the age is as of this call.
+ */
+export async function getFetched(): Promise<{ at: number; age: number }> {
+  const at = Date.parse((await getTopCaps()).fetchedAt)
+  return { at, age: Date.now() - at }
+}
+
+/**
  * CoinMarketCap's ranks 201 to 500: the far end of what search can find. 2 credits,
  * cached for 2 hours: 24 a day, about 750 a month. So these prices can be 2 hours old.
  * Fetched only when someone searches or opens a coin from here.
