@@ -97,15 +97,14 @@ export async function PeriodChips({ period, found, sort }: { period: Promise<Per
 }
 
 /**
- * The list's order, as a row of small chips above the list, under the period chips and at
- * their right edge: by market cap (as it comes), or by the change the rows show, the biggest
+ * The list's order, as a row of words above the list, under the period chips and at their
+ * right edge: by market cap (as it comes), or by the change the rows show, the biggest
  * gain first or the biggest loss first. Read with the row above: 24H, Gainers.
  *
  * A tier under the header's chips, not a second row of them (three key caps in a column,
- * with the search box, were the same button three times): mono and small, like the card's
- * span chips, and the chosen one a patch of the capy's own colour turned right down (a warm
- * brown: blue was tried, and was nothing of the page's), with a hairline edge and a lip
- * inside its foot.
+ * with the search box, were the same button three times; a chip in the capy's brown was
+ * quieter and still too much): plain words, mono and small, the chosen one near white with
+ * a thin line under it in the capy's orange. The rest are grey and have no line.
  * Words and nothing else. No label before them (the chosen one says what the row is), no
  * second press of a period chip (not found, not understood), and no icon before each word
  * (tried: they said the words again, and there was no room for them on a small phone).
@@ -127,7 +126,7 @@ export async function SortChips({ period, found, sort }: { period: Promise<Perio
           href={home(p, coin, way)}
           aria-current={way === by ? 'true' : undefined}
           scroll={false}
-          className="relative rounded-[5px] border border-transparent px-2 py-[5px] whitespace-nowrap text-white/60 transition-colors duration-150 max-[359px]:px-1.5 after:absolute after:-inset-x-0.5 after:-inset-y-3 hover:text-white/90 aria-[current]:border-[#543a2e]/75 aria-[current]:bg-[#2e1f19]/90 aria-[current]:text-[#efe4dd] aria-[current]:shadow-[inset_0_-2px_0_0_rgb(255_170_120/0.06)] sm:after:-inset-y-1.5"
+          className="relative px-2 py-[5px] whitespace-nowrap text-white/50 decoration-[#e08a4a]/75 decoration-1 underline-offset-[5px] transition-colors duration-150 max-[359px]:px-1.5 after:absolute after:-inset-x-0.5 after:-inset-y-3 hover:text-white/85 aria-[current]:text-white/95 aria-[current]:underline sm:after:-inset-y-1.5"
         >
           {word}
         </Link>
