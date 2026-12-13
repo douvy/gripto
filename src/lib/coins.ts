@@ -71,11 +71,13 @@ export async function getGlobal(): Promise<Global> {
 }
 
 /**
- * One coin's price over the past year, weekly, cached for 7 days: a credit per coin each time.
- * Fetched only when someone picks 1y on that coin's chart, so at worst (every findable coin's
- * year asked for, all the time) about 460 credits a week, 2,000 a month. With the list, the
- * total and the tail that is at most about 14,700 of the plan's 15,000. A year of weekly
- * points barely changes in a week; the route adds the price now.
+ * One coin's price over the past year, every two days, cached for 7 days: 2 credits per coin
+ * each time. Fetched only when someone picks 1y on that coin's chart. The list, the total and
+ * the tail use about 12,700 of the plan's 15,000 credits a month, which leaves room for about
+ * 1,150 of these a month: some 265 different coins' years a week. Every findable coin's year
+ * asked for every week (460 of them) would be about 4,000 a month and run the plan out, so
+ * this is not made daily (4 credits), and is the first thing to cut back if the credits run
+ * low. A year of points barely changes in a week; the route adds the price now.
  */
 export async function getYear(id: number): Promise<[number, number][]> {
   'use cache: remote'
