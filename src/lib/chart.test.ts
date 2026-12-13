@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { agrees, controls, fit, linePath, marks, nearest, prices, smoothPath, thin } from './chart.ts'
+import { agrees, controls, fit, linePath, marks, nearest, prices, smoothPath, thin, yearAgo } from './chart.ts'
 
 const ZIGZAG: [number, number][] = [
   [0, 10],
@@ -205,4 +205,14 @@ test('agrees: a line whose ends are nearly level goes with either', () => {
   assert.equal(agrees(level, true), true)
   assert.equal(agrees(level, false), true)
   assert.equal(agrees([7, 7], false), true)
+})
+
+test('yearAgo is the first price of a full year, and nothing for a shorter run', () => {
+  const day = 864e5
+  const year: [number, number][] = Array.from({ length: 365 }, (_, i) => [i * day, 30 + i])
+  assert.equal(yearAgo(year), 30)
+  // Four months of prices: not a year.
+  assert.equal(yearAgo(year.slice(-120)), null)
+  assert.equal(yearAgo([[0, 0], [364 * day, 5]]), null)
+  assert.equal(yearAgo([]), null)
 })

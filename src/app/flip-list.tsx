@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { LIGHT } from '@/components/liquid-glass/engine'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
-import { fit, linePath, marks, nearest, prices, smoothPath } from '@/lib/chart'
+import { fit, linePath, marks, nearest, prices, smoothPath, yearAgo } from '@/lib/chart'
 import { cap, percent, price, rising, when } from '@/lib/format'
 import { BACK, DEG_PER_PX, at, plan, speed } from '@/lib/spin'
 
@@ -214,10 +214,8 @@ const sparks = new Map<string, Promise<[number, number][]>>()
 let range = '1d'
 
 // What each coin cost a year ago, by id, for the change over a year (the list has no such
-// figure). Only for a coin whose points do go back a year: one listed four months ago has
-// four months of them, and its change since then is not its change over a year.
-const yearAgo = new Map<string, number>()
-const NEARLY_A_YEAR = 350 * DAY
+// figure). Only for a coin whose points do go back a year (lib/chart.ts, `yearAgo`).
+const yearsAgo = new Map<string, number>()
 
 /** A coin's price over the past year from this site's own route, as points like the files'. */
 const yearPoints = (id: string): Promise<[number, number][]> =>
@@ -225,7 +223,8 @@ const yearPoints = (id: string): Promise<[number, number][]> =>
     .then((r) => (r.ok ? (r.json() as Promise<[number, number][]>) : Promise.reject(new Error(String(r.status)))))
     .then((rows) => {
       if (rows.length < 2) throw new Error('no points')
-      if (rows[rows.length - 1][0] - rows[0][0] >= NEARLY_A_YEAR && rows[0][1] > 0) yearAgo.set(id, rows[0][1])
+      const ago = yearAgo(rows)
+      if (ago) yearsAgo.set(id, ago)
       return rows.map(([ms, usd]): [number, number] => [ms, -usd]) // y runs downward, as in the files
     })
 
@@ -235,7 +234,7 @@ const yearPoints = (id: string): Promise<[number, number][]> =>
  * (`sparkPoints('1y', id)`), and for a coin not yet a year old.
  */
 export function yearChange(li: HTMLElement): number | null {
-  const ago = yearAgo.get(li.dataset.id ?? '')
+  const ago = yearsAgo.get(li.dataset.id ?? '')
   const now = Number(li.dataset.price)
   return ago && now > 0 ? (now / ago - 1) * 100 : null
 }

@@ -59,10 +59,9 @@ export async function getAllCoins(): Promise<Coin[]> {
  * The whole market's total cap and its 24h change, cached for 15 minutes: at most
  * ~96 CMC credits a day.
  *
- * 15 minutes, not the list's 5, because of the plan: 15,000 credits a month. The list takes up
- * to 288 a day; a second 5-minute call would make it 576 a day, about 17,900 in a 31-day
- * month. At 15 minutes the two come to 384 a day, about 11,900. A total shown as "$1.70T"
- * does not move in 15 minutes anyway.
+ * 15 minutes, not the list's 5: a total shown as "$1.70T" does not move in 15 minutes. (This
+ * was once put down to the plan, read as 15,000 credits a month. It is 150,000, and 300
+ * requests a minute: CoinMarketCap's /v1/key/info says so, at no cost.)
  */
 export async function getGlobal(): Promise<Global> {
   'use cache: remote'
@@ -71,16 +70,16 @@ export async function getGlobal(): Promise<Global> {
 }
 
 /**
- * One coin's price over the past year, every two days, cached for 7 days: 2 credits per coin
- * each time. Fetched only when someone picks 1y on that coin's chart. The list, the total and
- * the tail use about 12,700 of the plan's 15,000 credits a month, which leaves room for about
- * 1,150 of these a month: some 265 different coins' years a week. Every findable coin's year
- * asked for every week (460 of them) would be about 4,000 a month and run the plan out, so
- * this is not made daily (4 credits), and is the first thing to cut back if the credits run
- * low. A year of points barely changes in a week; the route adds the price now.
+ * One coin's price over the past year, daily, cached for a day: 4 credits per coin each
+ * time. Fetched when someone picks 1y on that coin's chart, when its row comes near the
+ * screen with the header on 1Y, and for the whole list at once when that is sorted by its
+ * year (coin-list.tsx). A day, not longer: the route adds the price now after the last
+ * reading, and with a week between them the chart's last week was one straight line.
+ * Every findable coin's year asked for every day (460 of them) would be about 55,000 credits
+ * a month, beside the 12,700 the list, the total and the tail use, of the plan's 150,000.
  */
 export async function getYear(id: number): Promise<[number, number][]> {
   'use cache: remote'
-  cacheLife({ stale: 604800, revalidate: 604800, expire: 1209600 })
+  cacheLife({ stale: 86400, revalidate: 86400, expire: 172800 })
   return fetchYear(id)
 }

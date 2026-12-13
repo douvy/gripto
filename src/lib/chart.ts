@@ -69,6 +69,18 @@ export function thin(pts: [number, number][], max: number): [number, number][] {
 // line's height between its two ends, the ends are too nearly level to set a scale by.
 const LEVEL = 0.08
 
+const NEARLY_A_YEAR = 350 * 864e5
+
+/**
+ * What a coin cost a year ago, from its year of prices (`[ms, dollars]`, oldest first), or
+ * null if they do not go back a year: a coin listed four months ago has four months of
+ * them, and its change since then is not its change over a year.
+ */
+export function yearAgo(rows: [number, number][]): number | null {
+  if (rows.length < 2 || rows[rows.length - 1][0] - rows[0][0] < NEARLY_A_YEAR) return null
+  return rows[0][1] > 0 ? rows[0][1] : null
+}
+
 /**
  * Whether a chart file's line (`ys`: its y in px, running downward) ends the way the change
  * beside it says: higher than it began for a gain (`up`), lower for a loss. The file and the
