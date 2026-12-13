@@ -126,7 +126,7 @@ export async function SortChips({ period, found, sort }: { period: Promise<Perio
           href={home(p, coin, way)}
           aria-current={way === by ? 'true' : undefined}
           scroll={false}
-          className="relative px-2 py-[5px] whitespace-nowrap text-white/50 decoration-[#e08a4a]/75 decoration-1 underline-offset-[5px] transition-colors duration-150 max-[359px]:px-1.5 after:absolute after:-inset-x-0.5 after:-inset-y-3 hover:text-white/85 aria-[current]:text-white/95 aria-[current]:underline sm:after:-inset-y-1.5"
+          className="relative px-2 py-[5px] whitespace-nowrap text-white/50 decoration-[#e08a4a]/45 decoration-1 underline-offset-[5px] transition-colors duration-150 max-[359px]:px-1.5 after:absolute after:-inset-x-0.5 after:-inset-y-3 hover:text-white/85 aria-[current]:text-white/95 aria-[current]:underline sm:after:-inset-y-1.5"
         >
           {word}
         </Link>
