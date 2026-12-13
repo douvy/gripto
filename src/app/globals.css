@@ -801,3 +801,17 @@ li[data-open] .mini {
     transform: scale(0.2);
   }
 }
+
+/* The search box arrives (search.tsx): up 6px and out of nothing, quickly. It was simply
+   there. Not when motion is reduced. */
+@media (prefers-reduced-motion: no-preference) {
+  .search-in {
+    animation: search-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+}
+@keyframes search-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}

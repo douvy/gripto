@@ -6,13 +6,26 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 
 import { displayName, price } from '@/lib/format'
-import { search, type Hit } from '@/lib/search'
+import { matched, search, type Hit } from '@/lib/search'
 
 import { unhide } from './hidden'
 
 /** A key, as a small hairline box. */
 function Key({ children }: { children: string }) {
   return <kbd className="rounded-[4px] border border-white/10 bg-white/4 px-1.5 py-0.5 font-mono text-[11px] leading-none text-white/60">{children}</kbd>
+}
+
+/** A piece of a result, with the letters that were typed lit in it (`on`), if they are there. */
+function Lit({ text, typed, on }: { text: string; typed: string; on: string }) {
+  const at = matched(text, typed)
+  if (!at) return text
+  return (
+    <>
+      {text.slice(0, at[0])}
+      <span className={on}>{text.slice(at[0], at[1])}</span>
+      {text.slice(at[1])}
+    </>
+  )
 }
 
 // The modifier of the shortcut: ⌘ on Apple's machines, Ctrl elsewhere. Read from the browser,
@@ -101,8 +114,13 @@ export function Search() {
     setTyped('')
     setActive(0)
     // Back to the button that opens it: left alone, focus fell to the page, and the next Tab
-    // started from the top.
-    trigger.current?.focus()
+    // started from the top. Without the focus ring, though (`data-quiet`, until focus leaves):
+    // after Esc the browser drew it round the button, as if something there wanted attention.
+    const button = trigger.current
+    if (!button) return
+    button.dataset.quiet = ''
+    button.addEventListener('blur', () => delete button.dataset.quiet, { once: true })
+    button.focus()
   }
 
   const hits = Array.isArray(coins) ? search(coins, typed) : []
@@ -112,6 +130,7 @@ export function Search() {
     { label: 'Outside the top 100', hits: hits.filter((h) => h.rank > 100) },
   ].filter((g) => g.hits.length)
   const flat = groups.flatMap((g) => g.hits)
+  const q = typed.trim()
 
   const choose = (hit: Hit) => {
     close()
@@ -155,7 +174,7 @@ export function Search() {
         // coin-list.tsx): its height, its corner, its edge and its thicker bottom edge. A
         // fainter fill: it is not a choice.
         // `my-1.5`: the 12px the button's padding used to add, so the header is no shorter.
-        className="relative flex cursor-pointer items-center gap-2 rounded-md p-1.5 text-white/45 transition-colors after:absolute after:-inset-2 hover:text-white/85 [@media(pointer:fine)]:my-1.5 [@media(pointer:fine)]:h-[29px] [@media(pointer:fine)]:border [@media(pointer:fine)]:border-b-[2.5px] [@media(pointer:fine)]:border-white/12 [@media(pointer:fine)]:bg-white/3 [@media(pointer:fine)]:px-2 [@media(pointer:fine)]:py-0 [@media(pointer:fine)]:text-white/60 [@media(pointer:fine)]:after:hidden [@media(pointer:fine)]:hover:border-white/20"
+        className="relative flex cursor-pointer items-center gap-2 rounded-md p-1.5 text-white/45 transition-colors data-quiet:outline-none after:absolute after:-inset-2 hover:text-white/85 [@media(pointer:fine)]:my-1.5 [@media(pointer:fine)]:h-[29px] [@media(pointer:fine)]:border [@media(pointer:fine)]:border-b-[2.5px] [@media(pointer:fine)]:border-white/12 [@media(pointer:fine)]:bg-white/3 [@media(pointer:fine)]:px-2 [@media(pointer:fine)]:py-0 [@media(pointer:fine)]:text-white/60 [@media(pointer:fine)]:after:hidden [@media(pointer:fine)]:hover:border-white/20"
       >
         <svg viewBox="0 0 16 16" aria-hidden className="size-4 [@media(pointer:fine)]:size-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
           <circle cx="7" cy="7" r="4.6" />
@@ -173,27 +192,35 @@ export function Search() {
         createPortal(
           // `data-glass-skip`: the cards' glass draws a picture of the page; not of this.
           <div data-glass-skip="" className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-3 pt-[9vh] backdrop-blur-[6px] sm:pt-[14vh]" onPointerDown={(e) => e.target === e.currentTarget && close()}>
-            <div role="dialog" aria-modal="true" aria-label="Search coins" onKeyDown={onKeyDown} className="flex max-h-[min(34rem,calc(100dvh-18vh))] w-full max-w-[560px] flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0e0f14] shadow-[0_24px_80px_rgb(0_0_0/0.6)]">
-              {/* 16px: a smaller input makes an iPhone zoom the page in on focus. */}
-              <input
-                ref={input}
-                value={typed}
-                onChange={(e) => {
-                  setTyped(e.target.value)
-                  setActive(0)
-                }}
-                placeholder="Search coins…"
-                aria-label="Search coins"
-                role="combobox"
-                aria-expanded="true"
-                aria-controls="search-results"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="none"
-                enterKeyHint="search"
-                spellCheck={false}
-                className="w-full shrink-0 border-b border-white/8 bg-transparent px-5 py-4 font-mono text-[16px] leading-none text-white/90 outline-none placeholder:text-white/30"
-              />
+            <div role="dialog" aria-modal="true" aria-label="Search coins" onKeyDown={onKeyDown} className="search-in flex max-h-[min(34rem,calc(100dvh-18vh))] w-full max-w-[560px] flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0e0f14] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.04),0_2px_6px_rgb(0_0_0/0.4),0_24px_80px_rgb(0_0_0/0.6)]">
+              {/* The glass stands in the results' column of logos, and what is typed begins where
+                  their names do: one left edge down the box. */}
+              <label className="relative block shrink-0 border-b border-white/8">
+                <svg viewBox="0 0 16 16" aria-hidden className="pointer-events-none absolute top-1/2 left-[23px] size-4 -translate-y-1/2 text-white/35" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                  <circle cx="7" cy="7" r="4.6" />
+                  <path d="M10.5 10.5 14 14" />
+                </svg>
+                {/* 16px: a smaller input makes an iPhone zoom the page in on focus. */}
+                <input
+                  ref={input}
+                  value={typed}
+                  onChange={(e) => {
+                    setTyped(e.target.value)
+                    setActive(0)
+                  }}
+                  placeholder="Search coins…"
+                  aria-label="Search coins"
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-controls="search-results"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  enterKeyHint="search"
+                  spellCheck={false}
+                  className="w-full bg-transparent py-4 pr-5 pl-[54px] font-mono text-[16px] leading-none text-white/90 caret-[#e08a4a] outline-none placeholder:text-white/30"
+                />
+              </label>
               <div ref={list} id="search-results" role="listbox" aria-label="Coins" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
                 {coins === null && <p className="px-5 py-4 font-mono text-[13px] text-white/35">Loading…</p>}
                 {coins === 'failed' && <p className="px-5 py-4 font-mono text-[13px] text-white/45">Search is not loading right now.</p>}
@@ -214,17 +241,22 @@ export function Search() {
                         >
                           <Image src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${h.id}.png`} alt="" width={22} height={22} unoptimized className="size-[22px] shrink-0 rounded-full" />
                           <span className="flex min-w-0 flex-1 items-start gap-2">
-                            <span className="truncate font-sans text-[15px] leading-snug font-semibold text-white/90">{displayName(h.name)}</span>
+                            {/* With something typed, the name steps back and the letters that were typed stay
+                                white: why this coin is here. The same in the ticker. */}
+                            <span className={`truncate font-sans text-[15px] leading-snug font-semibold ${q ? 'text-white/60' : 'text-white/90'}`}>
+                              <Lit text={displayName(h.name)} typed={q} on="text-white" />
+                            </span>
                             {h.symbol.toUpperCase() !== displayName(h.name).toUpperCase() && (
-                              <span className="mt-[4px] shrink-0 rounded-[3px] bg-[#5c74d6]/[0.17] shadow-[inset_0_0_0_1px_rgb(134_156_236/0.09)] px-[5px] font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#b7c3f0]">{h.symbol}</span>
+                              <span className="mt-[4px] shrink-0 rounded-[3px] bg-[#5c74d6]/[0.17] shadow-[inset_0_0_0_1px_rgb(134_156_236/0.09)] px-[5px] font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#b7c3f0]">
+                                <Lit text={h.symbol} typed={q} on="text-white" />
+                              </span>
                             )}
                           </span>
                           <span className="shrink-0 font-sans text-[14px] text-white/75 tabular-nums">{price(h.price)}</span>
-                          {/* The rank, as a tag: a hairline box, quieter than the ticker's filled one, in a
-                              column of its own width so the prices before it line up. */}
-                          <span className="flex w-10 shrink-0 justify-end">
-                            <span className="rounded-[4px] border border-white/10 bg-white/4 px-[5px] font-mono text-[10px] leading-[15px] font-medium tracking-[0.04em] text-white/55 tabular-nums">#{h.rank}</span>
-                          </span>
+                          {/* The rank: a dim figure in the box's mono, as on the list's rows, in a column
+                              of its own width so the prices before it line up. Not a tag: the ticker
+                              is the row's one tag. */}
+                          <span className="w-10 shrink-0 text-right font-mono text-[11px] tracking-[0.02em] text-white/40 tabular-nums">#{h.rank}</span>
                         </div>
                       )
                     })}
@@ -232,7 +264,14 @@ export function Search() {
                 ))}
               </div>
               {/* The keys, where there is a keyboard. */}
-              <div className="hidden shrink-0 items-center justify-end gap-3 border-t border-white/8 px-4 py-2.5 font-mono text-[12px] text-white/45 [@media(pointer:fine)]:flex">
+              <div className="hidden shrink-0 items-center gap-3 border-t border-white/8 bg-white/[0.02] px-4 py-2.5 font-mono text-[12px] text-white/45 [@media(pointer:fine)]:flex">
+                <span className="mr-auto flex items-center gap-2">
+                  <span className="flex gap-1">
+                    <Key>↑</Key>
+                    <Key>↓</Key>
+                  </span>
+                  to move
+                </span>
                 <span className="flex items-center gap-2">
                   <Key>esc</Key> to dismiss
                 </span>

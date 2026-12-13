@@ -33,3 +33,13 @@ export function search(coins: Hit[], typed: string, limit = 30): Hit[] {
     .slice(0, limit)
     .map((m) => m.c)
 }
+
+/**
+ * Where what was typed is in a piece of text, as [from, to), or null: the letters a result
+ * lights, to say why it was found ("eth" in Tether).
+ */
+export function matched(text: string, typed: string): [number, number] | null {
+  const q = typed.trim().toLowerCase()
+  const at = q ? text.toLowerCase().indexOf(q) : -1
+  return at < 0 ? null : [at, at + q.length]
+}
