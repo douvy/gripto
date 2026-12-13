@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 
 import { Capy } from './capy'
+import { CapyPeek } from './capy-peek'
 import { CapyToss } from './capy-motion'
 import { CoinList, CoinListLoading, DEFAULT, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
 import { HiddenShelf } from './hidden'
@@ -30,8 +31,13 @@ export default function Page({ searchParams }: PageProps<'/'>) {
               chips are pinned to the right either way). */}
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
             {/* 38px drawn in 34px of room (-my): bigger, and the header no taller. */}
-            <Capy className="-my-0.5 size-[38px] shrink-0" />
+            {/* A button: pressed, the capy goes to look at the best performer among the cards
+                on screen (capy-peek.tsx). Nothing says so. */}
+            <button type="button" data-capy-peek aria-label="Find the best performer on screen" className="capy-button -my-0.5 size-[38px] shrink-0 cursor-pointer rounded-full outline-none focus-visible:ring-1 focus-visible:ring-white/35">
+              <Capy className="size-full" />
+            </button>
             <CapyToss />
+            <CapyPeek />
             <Refresh />
             <Suspense>
               <MarketTotal />

@@ -195,6 +195,26 @@ html[data-flipping] {
   border-bottom: 1px solid #15171c;
 }
 
+/* The capy is a button (page.tsx, capy-peek.tsx). All that says so: it lifts a little under
+   the pointer and gives under a press. Not while it is away looking at a card. */
+.capy-button {
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@media (hover: hover) {
+  .capy-button:not([data-busy]):hover {
+    transform: translateY(-1px) scale(1.04);
+  }
+}
+.capy-button:not([data-busy]):active {
+  transform: scale(0.93);
+  transition-duration: 60ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .capy-button {
+    transition: none;
+  }
+}
+
 /* The capy (capy.tsx). It sits still, like the animal, apart from a few small movements.
    The lengths are in the drawing's own units (a 200 box shown at 40px), so 5 is 1px. */
 @media (prefers-reduced-motion: no-preference) {

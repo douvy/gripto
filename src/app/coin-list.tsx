@@ -225,7 +225,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
           const n = i - before
           const arrive = n < 10 ? { animationDelay: `${Math.max(n, 0) * 30}ms` } : { animation: 'none' }
           const card = (
-            <li key={c.id} data-i={i} data-id={c.id} data-price={q.price} data-name={displayName(c.name)} data-symbol={c.symbol} data-kept={over.kept.includes(c) ? (inTop.has(c.id) ? 'top' : '') : undefined} className={`group relative ${c === extra ? 'mb-8' : ''}`}>
+            <li key={c.id} data-i={i} data-id={c.id} data-price={q.price} data-pct={change ?? undefined} data-name={displayName(c.name)} data-symbol={c.symbol} data-kept={over.kept.includes(c) ? (inTop.has(c.id) ? 'top' : '') : undefined} className={`group relative ${c === extra ? 'mb-8' : ''}`}>
               {/* Under a found coin: what it is doing here, and the way back to the plain list.
                   In the gap before the list, in the footer's quiet serif. */}
               {c === extra && (

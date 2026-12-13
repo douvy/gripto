@@ -105,8 +105,11 @@ function face(coin: HTMLElement, a: number) {
   coin.style.setProperty('--sheen', String(((((a + 45) % 180) + 180) % 180) / 180))
 }
 
-/** Lets go of a coin at angle `a` and speed `v` (deg/ms): it spins down and ends face-on. */
-function spin(coin: HTMLElement, a: number, v: number) {
+/**
+ * Lets go of a coin at angle `a` and speed `v` (deg/ms): it spins down and ends face-on. Also
+ * how the capy marks the coin it has found (capy-peek.tsx).
+ */
+export function spin(coin: HTMLElement, a: number, v: number) {
   const s = plan(a, v)
   const from = performance.now()
   const state = { a, raf: 0 }

@@ -5,9 +5,10 @@ import { useEffect } from 'react'
 // The capy's set pieces (globals.css, "The capy"). Each is a set of CSS animations keyed on
 // `data-capy` on the logo's <svg>:
 //   drop  the coin falls onto its head. Set in the markup, so it plays on page load with no script.
+//         And again when the capy comes back from a look without its coin (capy-peek.tsx).
 //   toss  it flips the coin up and catches it: a 1h / 24h / 7d chip was pressed.
 //   land  the coin hops and comes down: a dragged card was let go (flip-list.tsx).
-export type CapyMove = 'toss' | 'land'
+export type CapyMove = 'drop' | 'toss' | 'land'
 
 let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -19,6 +20,15 @@ export function playCapy(move: CapyMove) {
   svg.removeAttribute('data-capy')
   void svg.getBoundingClientRect()
   svg.setAttribute('data-capy', move)
+  // A coin it brought home from a look (capyBrings) is kept only until the coin next moves:
+  // it is put away as the coin turns edge-on, or, in a hop, at its top.
+  if (brought !== null) {
+    brought = null
+    held = caught ?? opened ?? found
+    const id = held
+    clearTimeout(swap)
+    swap = setTimeout(() => wear(id), 302)
+  }
   // Taken off when the longest move is over, so nothing replays when styles are next recomputed.
   clearTimeout(timer)
   timer = setTimeout(() => svg.removeAttribute('data-capy'), 2000)
@@ -50,26 +60,41 @@ let found: number | null = null
 let opened: number | null = null
 let caught: number | null = null
 let pocket: ReturnType<typeof setTimeout> | undefined
+let brought: number | null = null // the winner it came home with (capyBrings): the last claim
 let held: number | null | undefined // what the coin is now; undefined before the first
 let swap: ReturnType<typeof setTimeout> | undefined
 
+/** Puts a coin's logo on the coin, or with null takes it off: gold again. */
+function wear(id: number | null) {
+  const logo = document.querySelector<SVGImageElement>('[data-capy-logo]')
+  if (!logo) return
+  if (id) logo.setAttribute('href', `https://s2.coinmarketcap.com/static/img/coins/64x64/${id}.png`)
+  logo.style.display = id ? '' : 'none'
+}
+
 function hold() {
-  const id = caught ?? opened ?? found
+  const id = caught ?? opened ?? found ?? brought
   if (id === held) return
   const first = held === undefined
   held = id
-  const logo = document.querySelector<SVGImageElement>('[data-capy-logo]')
-  if (!logo) return
-  const set = () => {
-    if (id) logo.setAttribute('href', `https://s2.coinmarketcap.com/static/img/coins/64x64/${id}.png`)
-    logo.style.display = id ? '' : 'none'
-  }
   clearTimeout(swap)
   // On page load there is no toss: the right coin drops.
-  if (first) return set()
+  if (first) return wear(id)
   playCapy('toss')
   // Swapped 302ms into the toss, when the turning coin is edge-on (42% of capy-toss).
-  swap = setTimeout(set, 302)
+  swap = setTimeout(() => wear(id), 302)
+}
+
+/**
+ * The capy comes home from a look with the winner's coin on its head (capy-peek.tsx), and
+ * keeps it until the coin next changes or is tossed. No toss: it is out of sight when it
+ * takes it. A coin with a stronger claim (an open row, a found coin) stays.
+ */
+export function capyBrings(id: number) {
+  if ((caught ?? opened ?? found) !== null) return
+  brought = held = id
+  clearTimeout(swap)
+  wear(id)
 }
 
 /**
