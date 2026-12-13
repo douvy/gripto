@@ -81,17 +81,21 @@ function subscribe(changed: () => void) {
  * refresh does not show again what was put away. Under the pointer, or after a press on the
  * count (touch has no pointer to hover with), the hidden coins as a row of their logos. A
  * press on one puts it back in the list (the capy shows it on its head on the way: it is the
- * capy that catches a coin that is hidden), and "Show all" puts back the lot. Not shown until
+ * capy that catches a coin that is hidden), and "Show all", right after them, puts back the lot. Not shown until
  * a coin is hidden, and empty from the server, which does not know.
  */
 export function HiddenShelf() {
   const hidden = useSyncExternalStore(subscribe, getHidden, () => NONE)
   const [open, setOpen] = useState(false)
-  // Shown, and pressable, only while open or under the pointer: an unseen logo must not
-  // take a press.
+  // Shown, and pressable, only while open or, on a wide screen, under the pointer: an unseen
+  // logo must not take a press. Under 640px the line has room for these or for the list's
+  // order, not both, so there they are out of the line altogether until the count is
+  // pressed (the order then steps aside: page.tsx). Not on hover there, nor on focus: a
+  // touch leaves both behind on the count after it is pressed shut, and the coins came up
+  // under the order's chips.
   const shown = open
     ? 'opacity-100'
-    : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100'
+    : 'pointer-events-none opacity-0 max-sm:hidden sm:group-hover:pointer-events-auto sm:group-hover:opacity-100 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100'
   const putBack = (id: number) => {
     capyCatches(id)
     unhide(id)
@@ -101,17 +105,18 @@ export function HiddenShelf() {
     setHidden([])
   }
   return (
-    // Pulled in (-mt, -mb): the logos are 18px in a 30px row, so the gaps as seen (to the count, which is
-    // all that shows at rest) are about 15px under the header and 15px over the list, a little more than the
-    // 13px between cards, on a phone and on a wide screen (the page's top padding differs, so -mt does).
+    // On the row above the list, at its left, with the list's order at its right (page.tsx):
+    // one line, in the same type as those chips and dimmer, since it is not one of them. It
+    // takes what room the chips leave. The row is 23px tall and this, with its 18px logos
+    // and their rings, is 30px: it runs over by 3.5px above and below, and moves nothing.
     // Always in the page, and shown by the rule that hides the cards (hiddenCss): the room
     // for it is there before paint, and before this has the coins to draw.
-    <div className={`${HIDDEN_SHELF} group -mt-4 -mb-4 hidden min-h-[30px] items-center gap-3 px-1 sm:-mt-5`}>
+    <div className={`${HIDDEN_SHELF} group hidden min-h-[30px] min-w-0 flex-1 items-center gap-3 pl-2`}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="shrink-0 cursor-pointer font-mono text-[10px] tracking-[0.08em] text-white/30 uppercase transition-colors group-hover:text-white/45"
+        className="relative shrink-0 cursor-pointer font-mono text-[11px] leading-none tracking-[0.04em] text-white/35 transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 aria-expanded:text-white/55 sm:group-hover:text-white/55"
       >
         {hidden.length} hidden
       </button>
@@ -121,7 +126,7 @@ export function HiddenShelf() {
           in colour the row was louder than the list. The one under the pointer gets its
           colour back. One line however many there are: it scrolls sideways when full.
           The padding is room for the ring and for a hovered coin to rise into. */}
-      <ul className={`flex min-w-0 flex-1 items-center overflow-x-auto py-1.5 pl-0.5 transition-opacity duration-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${shown}`}>
+      <ul className={`flex min-w-0 items-center overflow-x-auto py-1.5 pl-0.5 transition-opacity duration-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${shown}`}>
         {hidden.map((id) => {
           // The coin's card is still in the page, only not shown, and carries its name (coin-list.tsx).
           const name = document.querySelector<HTMLElement>(`li[data-id="${id}"]`)?.dataset.name
@@ -143,7 +148,9 @@ export function HiddenShelf() {
       <button
         type="button"
         onClick={putAll}
-        className={`${shown} shrink-0 cursor-pointer font-serif text-[12px] font-medium text-white/45 underline decoration-white/25 decoration-1 underline-offset-[5px] transition-[color,opacity] duration-200 hover:text-white/80 hover:decoration-white/50`}
+        // Right after the coins it puts back, not at the far end of the line (there it sat
+        // against the list's order, and read as one of its chips). In the line's own type.
+        className={`${shown} shrink-0 cursor-pointer font-mono text-[11px] leading-none tracking-[0.04em] text-white/45 underline decoration-white/20 decoration-1 underline-offset-[4px] transition-[color,opacity] duration-200 hover:text-white/90 hover:decoration-white/50`}
       >
         Show all
       </button>
