@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Source of the home screen icons: src/app/apple-icon.png (180px), public/icon-192.png and
+       public/icon-512.png. The cream capy on the gradient tile. To change them, edit this, open
+       it in Chrome as an image at each size, screenshot, and replace the PNGs.
+       public/icon-maskable-512.png is the same with the capy at scale(0.6) where this has
+       scale(0.77): Android crops that one to its own shape, and the capy must stay inside. -->
+  <defs>
+    <radialGradient id="m-mid" cx="0.5" cy="0.5" r="0.6">
+      <stop offset="0" stop-color="#7a3a1c"/><stop offset="1" stop-color="#7a3a1c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="m-red" cx="0.98" cy="0.06" r="0.78">
+      <stop offset="0" stop-color="#f4502a"/><stop offset="0.3" stop-color="#e2481f" stop-opacity="0.9"/><stop offset="0.65" stop-color="#b53a1a" stop-opacity="0.4"/><stop offset="1" stop-color="#b53a1a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="m-amber" cx="1.02" cy="0.42" r="0.3">
+      <stop offset="0" stop-color="#f79a3a" stop-opacity="0.7"/><stop offset="1" stop-color="#f79a3a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="m-green" cx="0.03" cy="0.95" r="0.74">
+      <stop offset="0" stop-color="#aef23a"/><stop offset="0.3" stop-color="#a3e635" stop-opacity="0.9"/><stop offset="0.65" stop-color="#7d9a26" stop-opacity="0.4"/><stop offset="1" stop-color="#7d9a26" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="m-lime" cx="0.42" cy="1.03" r="0.3">
+      <stop offset="0" stop-color="#e3ee4a" stop-opacity="0.6"/><stop offset="1" stop-color="#e3ee4a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="m-top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.05"/><stop offset="0.12" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="tile-clip"><rect width="200" height="200"/></clipPath>
+    <filter id="tile-mesh" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="27"/></filter>
+    <filter id="tile-drop" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="#2a1206" flood-opacity="0.38"/>
+    </filter>
+    <filter id="tile-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="-4" dy="6" stdDeviation="3.5" flood-color="#a3e635" flood-opacity="0"/>
+    </filter>
+  </defs>
+  <rect width="200" height="200" fill="#5a2412"/>
+  <g clip-path="url(#tile-clip)"><g filter="url(#tile-mesh)"><circle cx="40" cy="30" r="60" fill="#6a2212"/><circle cx="100" cy="20" r="50" fill="#9a2a1c"/><circle cx="100" cy="105" r="60" fill="#a8481e"/><circle cx="140" cy="-8" r="40" fill="#d62f2c"/><circle cx="190" cy="12" r="58" fill="#f0431f"/><circle cx="208" cy="80" r="44" fill="#f7732a"/><circle cx="206" cy="140" r="40" fill="#f59a30"/><circle cx="180" cy="196" r="40" fill="#d9a02c"/><circle cx="130" cy="212" r="36" fill="#c9b830"/><circle cx="80" cy="214" r="34" fill="#d4e23a"/><circle cx="12" cy="190" r="60" fill="#a3e635"/><circle cx="-8" cy="120" r="40" fill="#5f9a24"/><circle cx="0" cy="70" r="30" fill="#6a4a18"/></g></g>
+  <g filter="url(#tile-drop)"><g filter="url(#tile-glow)" transform="translate(98 102) scale(0.77) translate(-97 -107)">
+
+  
+  <defs>
+    <linearGradient id="capy-g" gradientUnits="userSpaceOnUse" x1="150" y1="40" x2="96" y2="196">
+      <stop offset="0" stop-color="#f4d9c6" />
+      <stop offset="0.38" stop-color="#dda486" />
+      <stop offset="0.68" stop-color="#c9916c" />
+      <stop offset="1" stop-color="#c6bd6c" />
+    </linearGradient>
+    <linearGradient id="capy-snout" gradientUnits="userSpaceOnUse" x1="196" y1="48" x2="190" y2="150">
+      <stop offset="0" stop-color="#c08a68" />
+      <stop offset="0.5" stop-color="#a0603f" />
+      <stop offset="1" stop-color="#7a3c22" />
+    </linearGradient>
+    <linearGradient id="capy-coin-edge" gradientUnits="userSpaceOnUse" x1="112" y1="16" x2="112" y2="47">
+      <stop offset="0" stop-color="#c3cad6" />
+      <stop offset="0.45" stop-color="#838c9b" />
+      <stop offset="1" stop-color="#59616f" />
+    </linearGradient>
+    <linearGradient id="capy-coin-face" gradientUnits="userSpaceOnUse" x1="130" y1="18" x2="112" y2="46">
+      <stop offset="0" stop-color="#f6f8fc" />
+      <stop offset="0.5" stop-color="#d9dfe9" />
+      <stop offset="1" stop-color="#b0b9c8" />
+    </linearGradient>
+    <radialGradient id="capy-bounce" gradientUnits="userSpaceOnUse" cx="118" cy="46" r="34">
+      <stop offset="0" stop-color="#fff1dc" />
+      <stop offset="1" stop-color="#fff1dc" stop-opacity="0" />
+    </radialGradient>
+    <filter id="capy-vol" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="b1" />
+      <feOffset in="b1" dx="1.6" dy="-2.6" result="o" />
+      <feComposite in="SourceAlpha" in2="o" operator="out" result="edge" />
+      <feFlood flood-color="#fbf3d6" flood-opacity="0.9" />
+      <feComposite in2="edge" operator="in" result="rimIn" />
+      <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b" />
+      <feOffset in="b" dx="-4" dy="5" result="o2" />
+      <feComposite in="SourceAlpha" in2="o2" operator="out" result="edge2" />
+      <feFlood flood-color="#f3d3b3" flood-opacity="0.34" />
+      <feComposite in2="edge2" operator="in" result="lightIn" />
+      <feMerge>
+        <feMergeNode in="SourceGraphic" />
+        <feMergeNode in="lightIn" />
+        <feMergeNode in="rimIn" />
+      </feMerge>
+    </filter>
+    <filter id="capy-soft8" x="-40%" y="-80%" width="180%" height="260%">
+      <feGaussianBlur stdDeviation="8" />
+    </filter>
+    <path id="capy-head" d="M44 104C44 80 62 63 94 56C122 47 150 40 172 42C190 43 200 56 201 76C203 98 203 116 200 131C198 147 186 160 160 160C142 160 124 156 112 157C106 166 106 178 102 187C98 196 84 199 70 197C54 195 50 184 53 172C56 158 51 144 47 130C45 122 44 112 44 104Z" />
+    <clipPath id="capy-in">
+      <use href="#capy-head" />
+    </clipPath>
+    <mask id="capy-mouth" maskUnits="userSpaceOnUse" x="0" y="0" width="220" height="220">
+      <rect width="220" height="220" fill="#fff" />
+      <path d="M212 137C203 144 191 145 180 139Q175.5 137 176.5 142C179 151 194 155 211 154Z" fill="#000" stroke="#000" stroke-width="2.5" stroke-linejoin="round" />
+    </mask>
+    <clipPath id="capy-open">
+      <rect x="86" y="82.4" width="38" height="22" transform="rotate(7 104 84)" />
+    </clipPath>
+    <clipPath id="capy-coin-in">
+      <ellipse cx="121.2" cy="31.2" rx="12.4" ry="15.4" />
+    </clipPath>
+  </defs>
+  <g class="capy-body">
+    <g transform="translate(100 112) rotate(-14) scale(1.12) translate(-121 -112)">
+      <use href="#capy-head" fill="#1a0906" />
+      <g filter="url(#capy-vol)" mask="url(#capy-mouth)" fill="url(#capy-g)">
+        <g class="capy-ear-a">
+          <g class="capy-ear-b">
+            <ellipse cx="70" cy="57" rx="9.5" ry="13" transform="rotate(-16 70 57)" />
+          </g>
+        </g>
+        <use href="#capy-head" />
+      </g>
+      <ellipse cx="69.5" cy="58.5" rx="4.6" ry="7" transform="rotate(-16 69.5 58.5)" fill="#a8623c" />
+      <g mask="url(#capy-mouth)">
+        <g clip-path="url(#capy-in)">
+          <ellipse cx="132" cy="147" rx="52" ry="11" transform="rotate(-3 132 147)" fill="#9a5a34" opacity="0.45" filter="url(#capy-soft8)" />
+          <ellipse cx="210" cy="99" rx="30" ry="63" transform="rotate(-3 210 99)" fill="url(#capy-snout)" />
+          <ellipse class="capy-shadow" cx="118" cy="50" rx="34" ry="16" transform="rotate(-14 118 50)" fill="url(#capy-bounce)" opacity="0.3" />
+          <ellipse cx="200" cy="52" rx="14" ry="12.5" transform="rotate(20 200 52)" fill="#35130a" />
+          <ellipse cx="194" cy="56.5" rx="6.5" ry="5" transform="rotate(20 194 56.5)" fill="#643020" />
+        </g>
+        <path d="M186 45.6C196 50 200.4 62 201 76C203 98 203 116 200 131C199 139 195.6 146 190 151" fill="none" stroke="#e6b08a" stroke-opacity="0.6" stroke-width="1.2" stroke-linecap="round" />
+      </g>
+      <path d="M194 74C196.5 95 195 120 190 139.5" fill="none" stroke="#1a0906" stroke-width="3.2" stroke-linecap="round" />
+      <g class="capy-eye">
+        <g transform="translate(104 86) scale(1.5) translate(-104 -86)">
+          <ellipse cx="104" cy="84" rx="8" ry="9.6" transform="rotate(7 104 84)" fill="#1a0906" clip-path="url(#capy-open)" />
+          <path d="M93.6 81.3L115.2 84" fill="none" stroke="#1a0906" stroke-width="3.6" stroke-linecap="round" />
+        </g>
+      </g>
+    </g>
+    <g class="capy-coin">
+      <g transform="translate(81.4 41.9) rotate(-27) scale(1.6) translate(-121.2 -46.6)">
+        <ellipse cx="116" cy="31.2" rx="12.4" ry="15.4" fill="url(#capy-coin-edge)" />
+        <rect x="116" y="15.8" width="5.2" height="30.8" fill="url(#capy-coin-edge)" />
+        <path d="M108.4 42.5A11.8 14.8 0 0 1 104.4 33.8" fill="none" stroke="#a3e635" stroke-opacity="0.9" stroke-width="1.1" stroke-linecap="round" />
+        <ellipse cx="121.2" cy="31.2" rx="12.4" ry="15.4" fill="url(#capy-coin-face)" />
+        <ellipse cx="121.2" cy="31.2" rx="9.6" ry="12.4" fill="none" stroke="#7d8797" stroke-opacity="0.5" stroke-width="1.5" />
+        <g clip-path="url(#capy-coin-in)">
+          <path d="M106 24.5L136 13.5V20.5L106 32.5Z" fill="#fff" opacity="0.34" />
+          <path d="M106 36L136 24V26.6L106 38.8Z" fill="#fff" opacity="0.2" />
+        </g>
+        <path d="M128 18.9A11.9 14.9 0 0 1 132.9 33.6" fill="none" stroke="#ffffff" stroke-opacity="0.95" stroke-width="1.15" stroke-linecap="round" />
+      </g>
+    </g>
+  </g>
+  </g></g>
+</svg>
