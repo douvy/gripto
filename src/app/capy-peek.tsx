@@ -8,9 +8,9 @@ import { capyBrings, capyCatches, playCapy } from './capy-motion'
 import { spin } from './flip-list'
 
 // Press the capy in the header (page.tsx, `[data-capy-peek]`) and it goes to find the best
-// performer among the cards on screen. Nothing is written anywhere: the page shows the search.
+// performer among the cards on screen: every card whose change can be seen. Nothing is written anywhere: the page shows the search.
 //   1. It gathers itself and dives, nose first, behind the header's lower edge.
-//   2. The search: the changes of the first five cards light one after another, down the
+//   2. The search: the changes of those cards light one after another, down the
 //      list, as if it were passing behind each (search(), below).
 //   3. The find: the others are as they were. The winner's change stays lit, its card takes
 //      a little of that figure's colour, and its logo turns over once (the flick's spin).
@@ -98,12 +98,18 @@ const TIMES = { up: { total: 4700, rise: 950, away: 4000, back: 4250 }, down: { 
 // The dive is over by now (ms): times up to this are not moved.
 const DIVED = 660
 let lead = 0
-// The search: the first change lights at SWEEP, the next STEP later, and so on. FOUND after
-// the last, the winner's lights again and stays. The copy starts up REVEAL after that. With
-// no copy, the header's capy starts back HOME after the find.
+// The search: the first change lights at SWEEP and the next a step later, and so on. The
+// whole of it takes about SWEPT however many cards are on screen: a step is that shared out
+// among them, no longer than SLOW (a few cards, looked at one by one) and no shorter than
+// FAST (a tall window of them, a ripple). FOUND after the last, the winner's lights again and
+// stays: after the last one's own light is out (360ms, in search()). The copy starts up
+// REVEAL after that. With no copy, the header's capy starts back HOME after the find.
 const SWEEP = 720
-const STEP = 130
-const FOUND = 250
+const SWEPT = 800
+const SLOW = 130
+const FAST = 60
+const FOUND = 320
+const pace = (cards: number) => Math.max(FAST, Math.min(SLOW, SWEPT / Math.max(1, cards)))
 const REVEAL = 550
 const HOME = 1100
 
@@ -278,8 +284,9 @@ function sorry({ head, twin, sink }: Parts): (Animation | undefined)[] {
 type Card = { li: HTMLLIElement; row: HTMLElement; id: number; change: number | null; roomy: boolean }
 
 /**
- * The cards whose change is on screen, in the order shown: `floor` is the header's foot. Each
- * is in the running, whether or not the capy could come up behind it.
+ * The cards whose change is on screen, in the order shown: `floor` is the header's foot. A
+ * card half under the header or half off the bottom counts if its figure can be seen. Each is
+ * in the running, whether or not the capy could come up behind it.
  */
 function cards(floor: number): Card[] {
   const out: Card[] = []
@@ -287,15 +294,15 @@ function cards(floor: number): Card[] {
     const row = li.querySelector<HTMLElement>('[data-row]')
     if (!row || !li.offsetParent) continue // hidden (hidden.tsx)
     const r = row.getBoundingClientRect()
-    // The change is on the row's last line.
-    if (r.bottom - 20 < floor) continue
-    if (r.bottom > window.innerHeight) break
+    const figure = (li.querySelector('[data-flip-note]') ?? row).getBoundingClientRect()
+    if (figure.top < floor) continue
+    if (figure.bottom > window.innerHeight) break
     // Under a coin found by search there is a line of words, where the copy would come up.
     const roomy = r.top >= floor + CLEAR && !li.previousElementSibling?.querySelector(':scope > p')
     const pct = li.dataset.pct
     out.push({ li, row, id: Number(li.dataset.id), change: pct === undefined ? null : Number(pct), roomy })
   }
-  return out.slice(0, 5)
+  return out
 }
 
 /**
@@ -305,13 +312,13 @@ function cards(floor: number): Card[] {
  * turns over. Only what the cards already have: their figures get brighter and a little
  * bigger from the right edge, where they are set.
  */
-function search(seen: Card[], win: Card, sad: boolean, total: number, found: number, away: number): (Animation | undefined)[] {
+function search(seen: Card[], win: Card, sad: boolean, total: number, step: number, found: number, away: number): (Animation | undefined)[] {
   const all: (Animation | undefined)[] = []
   let n = 0
   for (const card of seen) {
     if (card.change === null) continue
     const note = card.li.querySelector('[data-flip-note]')
-    const t = SWEEP + n++ * STEP
+    const t = SWEEP + n++ * step
     const lit: Key[] = [[t, 'brightness(1)', SOFT], [t + 120, 'brightness(2.1)', SOFT], [t + 360, 'brightness(1)']]
     const big: Key[] = [[t, '1', SOFT], [t + 120, '1.12', SOFT], [t + 360, '1']]
     if (card === win) {
@@ -350,7 +357,9 @@ function look() {
   const sad = pick.mood === 'down'
   const times = TIMES[pick.mood]
   // When the search is over, and so how much later all of the reaction is.
-  const found = SWEEP + seen.filter((c) => c.change !== null).length * STEP + FOUND
+  const lit = seen.filter((c) => c.change !== null).length
+  const step = pace(lit)
+  const found = SWEEP + lit * step + FOUND
   lead = win.roomy ? found + REVEAL - times.rise : found + HOME - times.back
   const back = times.back + lead
   const total = times.total + lead
@@ -428,7 +437,7 @@ function look() {
   button.setAttribute('data-busy', '')
   capy.style.transformOrigin = '50% 100%'
 
-  const all = [...(sad ? sorry : glad)({ head: capy, twin, sink, note: li.querySelector<HTMLElement>('[data-flip-note]'), air: clearance(room, tall) }), ...search(seen, win, sad, total, found, away)]
+  const all = [...(sad ? sorry : glad)({ head: capy, twin, sink, note: li.querySelector<HTMLElement>('[data-flip-note]'), air: clearance(room, tall) }), ...search(seen, win, sad, total, step, found, away)]
   const head = all[0]
   if (!head) return
 

@@ -26,7 +26,7 @@ test('a coin with no figure is passed over', () => {
   assert.equal(best([]), null)
 })
 
-test('only the first five are looked at', () => {
-  assert.deepEqual(best([1, 2, 3, 2, 1, 99]), { at: 2, mood: 'up' })
-  assert.equal(best([null, null, null, null, null, 7]), null)
+test('every card given is looked at, however many', () => {
+  assert.deepEqual(best([1, 2, 3, 2, 1, 99]), { at: 5, mood: 'up' })
+  assert.deepEqual(best([null, null, null, null, null, null, null, null, -7]), { at: 8, mood: 'down' })
 })
