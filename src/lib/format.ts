@@ -109,3 +109,17 @@ export function displayName(name: string): string {
   const bare = name.replace(/\s*[([][^)\]]*[)\]]\s*$/, '')
   return /[a-z0-9]/i.test(bare) ? bare : name
 }
+
+/**
+ * When a point of a chart was, as its label says it: a time of day on a day's chart
+ * ("3:40 PM"), the day and the hour on a week's ("Dec 4, 3 PM"), the day on a longer one
+ * ("Dec 4"), with the year when it is not `today`'s ("Dec 20, 2025"). In the reader's own
+ * time zone unless one is given.
+ */
+export function when(ms: number, span: string, today: number, timeZone?: string): string {
+  const say = (o: Intl.DateTimeFormatOptions) => new Date(ms).toLocaleString('en-US', { timeZone, ...o })
+  if (span === '1d') return say({ hour: 'numeric', minute: '2-digit' })
+  if (span === '7d') return say({ month: 'short', day: 'numeric', hour: 'numeric' })
+  const year = (t: number) => new Date(t).toLocaleString('en-US', { timeZone, year: 'numeric' })
+  return say({ month: 'short', day: 'numeric', year: year(ms) === year(today) ? undefined : 'numeric' })
+}

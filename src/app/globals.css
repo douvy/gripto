@@ -22,22 +22,59 @@ body {
 }
 
 /* Each row's fill: dark grey with a little navy in it, and a glow of royal blue rising from
-   the bottom edge, just right of centre, that is gone well before the ends and the top. Most
+   the bottom edge, just left of centre, that is gone well before the ends and the top, and
+   before the price at the right: the price is read on the plain dark fill. Most
    of the card is the grey. A faint haze of the blue spills past the card's edge onto the
    near-black page. Same corners as the card. */
 .glow {
   background:
-    radial-gradient(42% 125% at 55% 112%, rgb(22 34 112 / 0.41) 0%, rgb(18 26 82 / 0.27) 36%, rgb(20 21 29 / 0) 100%),
-    #14151d;
+    radial-gradient(36% 125% at 44% 112%, rgb(22 34 112 / 0.29) 0%, rgb(18 26 82 / 0.18) 36%, rgb(17 18 25 / 0) 100%),
+    #111219;
   box-shadow: 0 0 36px rgb(26 44 160 / 0.063);
 }
+/* An open card is several times as tall, and a glow sized to it (125% of its height) was a
+   wash of blue and grey behind the figures. Open, the card is near-black (a step above the page's #07080c, so it is still a
+   surface and not a hole in it), so the chart and
+   the figures are read against one dark ground, with only a low trace of the blue left
+   along the bottom edge, the size it is on a shut row. (Set on the element itself, not laid
+   over it: the glass above is drawn from this element's own fill.) */
+li[data-open] .glow {
+  background:
+    radial-gradient(40% 84px at 55% calc(100% + 12px), rgb(22 34 112 / 0.16) 0%, rgb(18 26 82 / 0.07) 40%, rgb(10 11 16 / 0) 100%),
+    #0a0b10;
+}
 
-/* The card's edge: a 1px line that is bright at the top left corner, bright again at the
-   bottom right, and nearly gone between them, as light catches the rim of a sheet of glass.
+/* The glass draws a bevel all round its edge, the same weight everywhere: a thick lit band
+   at the ends of a shut row, and down the whole of each side of an open card. The card's
+   edge is the 1px line below (.rim), so the bevel is kept only as a little depth behind
+   that line at the two lit corners (top left, bottom right) and is not shown anywhere
+   else. The canvas overhangs the card by 8px each side and 10px top and bottom; what is
+   behind it where it is not shown is the card's own fill. */
+li[data-i] [data-glass-host] > canvas {
+  /* Top layer first; each is combined with all those under it. The last three, added
+     together, are what is shown: the middle, and the bevel at the top left corner and the
+     bottom right at under a third of its strength (at full strength it was a glare).
+     The first two then cut the middle of the top right and bottom left corners out of that
+     (the arc's middle is 21px from the canvas's corner, its ends 30px). The bottom left cut
+     is longer along the bottom edge, where the bevel is drawn brighter than at the top. */
+  mask-image:
+    radial-gradient(circle at 100% 0, transparent 25px, #000 42px),
+    radial-gradient(ellipse 150px 42px at 0 100%, transparent 60%, #000 100%),
+    linear-gradient(to right, transparent 12px, #000 17px, #000 calc(100% - 17px), transparent calc(100% - 12px)),
+    radial-gradient(circle at 0 0, rgb(0 0 0 / 0.3) 44px, transparent 100px),
+    radial-gradient(circle at 100% 100%, rgb(0 0 0 / 0.3) 44px, transparent 100px);
+  mask-composite: intersect, intersect, add, add, add;
+}
+
+/* The card's edge: one 1px line all the way round, shut or open. Brightest at the top left
+   corner and the bottom right, running along the sides from each, and at its faintest (not
+   gone: a corner with no line at all looked cut off) in the middle of the other two
+   corners. The range is narrow, so no part of it glares. `to bottom right` puts the
+   gradient's halfway point exactly on those two corners, whatever the card's height.
    A gradient shown only in the 1px of padding: the mask cuts the middle out. */
 .rim {
   padding: 1px;
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.62) 0%, rgb(255 255 255 / 0.1) 26%, rgb(255 255 255 / 0.05) 72%, rgb(255 255 255 / 0.41) 100%);
+  background: linear-gradient(to bottom right, rgb(255 255 255 / 0.26) 0%, rgb(255 255 255 / 0.14) 25%, rgb(255 255 255 / 0.06) 50%, rgb(255 255 255 / 0.13) 75%, rgb(255 255 255 / 0.22) 100%);
   /* Two layers, the inner box and the whole box; "exclude" keeps only where they differ. */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
@@ -45,20 +82,49 @@ body {
   mask-composite: exclude;
 }
 
-/* Wraps .rim and fades it out over the last 20px (the corner radius) at each end, so the
-   line runs along the top and bottom and is gone on the left and right sides. */
-.rim-sides {
-  -webkit-mask: linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
-  mask: linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
-}
-
 /* The strip under each card (see the lip in coin-list.tsx): a slate a step lighter than the
-   card, with a hairline edge. */
+   card, with a hairline edge. Not there at the bottom left, the faint corner: with the lip
+   under it that corner had two edges, 3px apart. It comes in toward the lit corner. */
 .lip {
   background: #1f2231;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  -webkit-mask: linear-gradient(to right, transparent 36px, #000 60%);
+  mask: linear-gradient(to right, transparent 36px, #000 60%);
+}
+/* The open card has one edge and nothing else round it. Under its near-black fill the lip
+   was a second and third line along the bottom, and the glass's bevel a grey band inside
+   the lit corners and along the bottom: neither is shown (the canvas only in its middle).
+   Its line is flatter than a shut row's: a little less at the two lit corners, a little
+   more at the other two. */
+li[data-open] .lip {
+  opacity: 0;
+}
+li[data-open] [data-glass-host] > canvas {
+  mask-image:
+    linear-gradient(to right, transparent 12px, #000 17px, #000 calc(100% - 17px), transparent calc(100% - 12px)),
+    linear-gradient(to bottom, transparent 14px, #000 19px, #000 calc(100% - 19px), transparent calc(100% - 14px));
+  mask-composite: intersect;
+}
+li[data-open] .rim {
+  background: linear-gradient(to bottom right, rgb(255 255 255 / 0.2) 0%, rgb(255 255 255 / 0.13) 25%, rgb(255 255 255 / 0.09) 50%, rgb(255 255 255 / 0.12) 75%, rgb(255 255 255 / 0.18) 100%);
 }
 
+
+/* The price of the open card is the thing being looked at, so it is larger there. The line
+   keeps its height (the figure overhangs it evenly), so the change under it does not move
+   and the row is no taller. A long name beside it is cut shorter (coin-list.tsx). */
+[data-flip-price] {
+  transition: font-size 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+li[data-open] [data-flip-price] {
+  font-size: 23px;
+  line-height: 23.375px; /* the shut row's line, coin-list.tsx */
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-flip-price] {
+    transition: none;
+  }
+}
 /* The word after a row's change ("24h"): shown only while the row is open, when its chart's
    span can differ from the header's period. On a shut row the header's chip already says it. */
 [data-change-over] {
@@ -120,6 +186,15 @@ li[data-flip-drag] {
   inset: 0;
   display: block;
   overflow: visible;
+}
+/* The chart is read by dragging a finger across it (flip-list.tsx, `wireScrub`): sideways is
+   the chart's, up and down is still the page's scroll. Nothing in it is text to select. */
+.spark {
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 /* The ring round the dot at the end of the line, the price now: it spreads from the dot and
    fades, every 2.5s. For a reader who has asked for less motion it is a faint ring, still. */

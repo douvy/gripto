@@ -37,3 +37,38 @@ export function smoothPath(pts: [number, number][]): string {
   const cs = controls(pts)
   return `M${n1(pts[0][0])} ${n1(pts[0][1])}` + cs.map(([ax, ay, bx, by], i) => `C${n1(ax)} ${n1(ay)} ${n1(bx)} ${n1(by)} ${n1(pts[i + 1][0])} ${n1(pts[i + 1][1])}`).join('')
 }
+
+// A chart file's line is only a shape: px, with no prices on it. Below this share of the
+// line's height between its two ends, the ends are too nearly level to set a scale by.
+const LEVEL = 0.08
+
+/**
+ * The price at each point of a chart file's line (`ys`: its y in px, running downward), or
+ * null when it cannot be told. Two prices are known: the last point is the price `now`, and
+ * the first is that with the span's change (`pct`, percent) undone. The file's scale is
+ * taken to be even, so every other point lies on the straight line through those two. When
+ * the two ends are nearly level a hair's difference in the file would swing the whole scale,
+ * and there is no answer; nor is there if a price would come out at zero or less.
+ */
+export function prices(ys: number[], now: number, pct: number): number[] | null {
+  if (ys.length < 2 || !(now > 0) || !(pct > -100) || !Number.isFinite(pct)) return null
+  const first = ys[0]
+  const last = ys[ys.length - 1]
+  const height = Math.max(...ys) - Math.min(...ys)
+  if (!height || Math.abs(first - last) < LEVEL * height) return null
+  const perPx = (now / (1 + pct / 100) - now) / (first - last)
+  const out = ys.map((y) => now + perPx * (y - last))
+  return out.every((p) => p > 0 && Number.isFinite(p)) ? out : null
+}
+
+/** Which of `xs` (rising) is nearest to `x`: the point a finger at x is on. */
+export function nearest(xs: number[], x: number): number {
+  let lo = 0
+  let hi = xs.length - 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (xs[mid] <= x) lo = mid
+    else hi = mid
+  }
+  return hi > lo && Math.abs(xs[hi] - x) < Math.abs(xs[lo] - x) ? hi : lo
+}

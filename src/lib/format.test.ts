@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { amount, cap, displayName, listedName, moved, percent, price, rising, rolled, trim } from './format.ts'
+import { amount, cap, displayName, listedName, moved, percent, price, rising, rolled, trim, when } from './format.ts'
 
 test('prices of a dollar and up keep cents', () => {
   assert.equal(price(46711.17), '$46,711.17')
@@ -121,4 +121,14 @@ test('trim drops the zeros a count does not need', () => {
   assert.equal(trim(100_000), '100K')
   assert.equal(trim(1_900), '1,900')
   assert.equal(trim(10_500), '10,500')
+})
+
+test('when labels a chart point by its span', () => {
+  const at = Date.UTC(2026, 11, 4, 15, 40)
+  const today = Date.UTC(2026, 11, 13)
+  assert.equal(when(at, '1d', today, 'UTC'), '3:40 PM')
+  assert.equal(when(at, '7d', today, 'UTC'), 'Dec 4, 3 PM')
+  assert.equal(when(at, '30d', today, 'UTC'), 'Dec 4')
+  assert.equal(when(at, '1y', today, 'UTC'), 'Dec 4')
+  assert.equal(when(Date.UTC(2025, 11, 20), '1y', today, 'UTC'), 'Dec 20, 2025')
 })

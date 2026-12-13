@@ -14,7 +14,7 @@ const LOOK = 30_000
 // A price that changed turns over to the new one like a counter: only the characters that
 // changed move (lib/format.ts, `rolled`), up for a rise and down for a fall, and the figure
 // is for a moment in the colour of its change (the cards' own green and red).
-const TINT = { up: '#62d67e', down: '#f07b7a' }
+const TINT = { up: '#14c94d', down: '#ff4a4d' }
 const FADE = 650
 const ROLL = 240
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)'

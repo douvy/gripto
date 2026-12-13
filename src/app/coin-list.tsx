@@ -106,7 +106,7 @@ export async function MarketTotal() {
       </span>
       <span aria-hidden className="mt-[5px] flex items-center gap-1 text-[11px] whitespace-nowrap text-white/40">
         24H
-        <span className={`opacity-[0.88] ${up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
+        <span className={`opacity-[0.88] ${up ? 'text-[#14c94d]' : 'text-[#ff4a4d]'}`}>
           <Arrow up={up} />
           {change}
         </span>
@@ -136,9 +136,9 @@ const GHOSTS = [
  */
 export function CoinListLoading() {
   return (
-    <ol role="status" aria-label="Loading coins" className="ghosts flex flex-col gap-4">
+    <ol role="status" aria-label="Loading coins" className="ghosts flex flex-col gap-2.5">
       {GHOSTS.map(([name, cap], i) => (
-        <li key={i} aria-hidden className="relative h-[77px]">
+        <li key={i} aria-hidden className="relative h-[73px]">
           <div className="lip absolute inset-x-0 top-0 -bottom-[3px] rounded-[20px]" />
           <div className="glow absolute inset-0 rounded-[20px]" />
           <div className="ghost absolute inset-0 flex items-center gap-3 px-4 sm:gap-4 sm:px-5" style={{ animationDelay: `${i * 110}ms` }}>
@@ -152,7 +152,7 @@ export function CoinListLoading() {
               <span className="h-2.5 w-14 rounded-full bg-white/6" />
             </span>
           </div>
-          <span className="rim-sides pointer-events-none absolute inset-0">
+          <span className="pointer-events-none absolute inset-0">
             <span className="rim absolute inset-0 rounded-[20px]" />
           </span>
         </li>
@@ -259,7 +259,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                 data-rank
                 data-glass-skip=""
                 style={arrive}
-                className="arrive-rank absolute top-10 right-full mr-3 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block"
+                className="arrive-rank absolute top-9 right-full mr-3 hidden -translate-y-1/2 font-serif text-[13px] leading-none font-medium text-white/60 tabular-nums transition-colors duration-200 group-hover:text-white/95 sm:block"
               >
                 {c.cmc_rank}
               </span>
@@ -276,7 +276,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                     hid that. The source is linked once, under the list. */}
                 {/* A press that does not move opens the row's figures (below); one that moves is
                     the drag. flip-list.tsx does both, and keeps `aria-expanded` true to it. */}
-                <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive flex items-center gap-3 rounded-[20px] px-4 py-3.5 tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
+                <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive flex items-center gap-3 rounded-[20px] px-4 py-3 tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
                   {/* The logos are the only full-colour things on the page and were louder than the
                       names and prices, so at rest they are turned down a notch; the row under the
                       pointer, and the card being dragged, get theirs at full colour.
@@ -326,7 +326,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                             like something to press. `data-rank`: hidden while its card is dragged. */}
                         <span data-rank className="relative -top-px mr-[5px] text-[12px] text-white/40 tabular-nums max-[359px]:mr-0 sm:hidden">#{c.cmc_rank}</span>
                         {/* `data-flip-cap`: a pegged coin's drag is shown here (flip-list.tsx). */}
-                        <span data-flip-cap className="font-sans text-[13px] text-[#c3c6d0]">{cap(q.market_cap)}</span>
+                        <span data-flip-cap className="font-sans text-[13px] text-[#9a9ca8]">{cap(q.market_cap)}</span>
                         {/* Left out on the narrowest phones, like the ticker: beside a six-figure price the
                             line had room for half the word. */}
                         <span className="text-[11px] tracking-wide text-white/45 max-[359px]:hidden">cap</span>
@@ -336,8 +336,8 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                   {/* As tall as the column on the left, line for line (the change is 20px high like
                       the cap), so the price sits level with the name and the change with the cap. */}
                   <span className="text-right">
-                    <span data-flip-price className="block text-[17px] leading-snug font-medium">{price(q.price)}</span>
-                    <span data-flip-note className={`mt-1 block font-mono text-[12px] leading-5 opacity-[0.94] ${change === null ? 'text-white/45' : up ? 'text-[#62d67e]' : 'text-[#f07b7a]'}`}>
+                    <span data-flip-price className="block text-[18px] leading-[23.375px] font-semibold tracking-[-0.01em] text-white tabular-nums">{price(q.price)}</span>
+                    <span data-flip-note className={`mt-1 block font-mono text-[13px] leading-5 opacity-[0.94] ${change === null ? 'text-white/45' : up ? 'text-[#14c94d]' : 'text-[#ff4a4d]'}`}>
                       {/* What the change is over: the header's period, or, while the row is open,
                           its chart's span (flip-list.tsx rewrites the word and the figure, and
                           turns the arrow). The word shows only on an open row (globals.css): on
@@ -367,26 +367,28 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       {/* The price over a span of time, drawn by flip-list.tsx when the row opens,
                           and the spans to choose from (`data-range` names each). It opens on
                           a day. flip-list.tsx marks the one showing with `aria-pressed`.
-                          The slot keeps its height while a chart loads, and if it fails. On a
-                          phone the chips are bigger, and each takes a touch 8px above and below
-                          what is drawn (`after:`): 45px tall, a finger's width. With a mouse, 6px
-                          above and below: 31px. */}
-                      <div className="flex items-center gap-0.5">
+                          The slot keeps its height while a chart loads, and if it fails. The
+                          chips are small, in the voice of the labels under the chart, and one
+                          line with the figure at the left (the row is set on its baseline).
+                          Each takes a press well outside what is drawn (`after:`): on a phone
+                          12px above and below and 3px either side, 45px by 40px, a finger's
+                          width; with a mouse 6px above and below. */}
+                      <div className="flex items-baseline gap-1.5 sm:gap-1">
                         {/* The price at the start of the chart's span (where the chart's dotted
                             line is): the label, then the figure, written by flip-list.tsx with
                             the change it goes with. In the panel's two voices, like the figures
                             under the chart. */}
-                        <span className="mr-auto flex items-center gap-2 leading-none">
+                        <span className="mr-auto flex items-baseline gap-1.5 leading-none">
                           <span className="font-mono text-[11px] tracking-[0.02em] text-white/45">from</span>
-                          <span data-from className="font-sans text-[13px] text-white/85 tabular-nums" />
+                          <span data-from className="font-sans text-[12px] text-white/70 tabular-nums" />
                         </span>
                         {RANGES.map(([file, label]) => (
-                          <button key={file} type="button" data-range={file} className="relative cursor-pointer rounded-md px-3 py-2 font-mono text-[13px] max-[359px]:px-2 leading-none text-white/45 after:absolute after:inset-x-0 after:-inset-y-2 hover:text-white/70 aria-pressed:bg-white/8 aria-pressed:text-white/90 sm:px-1.5 sm:py-1 sm:text-[11px] sm:after:-inset-y-1.5">
+                          <button key={file} type="button" data-range={file} className="relative cursor-pointer rounded-[5px] px-2 py-[5px] font-mono text-[11px] leading-none tracking-[0.04em] text-white/45 transition-colors duration-150 after:absolute after:-inset-x-[3px] after:-inset-y-3 hover:text-white/75 aria-pressed:bg-white/9 aria-pressed:text-white/95 sm:px-1.5 sm:after:inset-x-0 sm:after:-inset-y-1.5">
                             {label}
                           </button>
                         ))}
                       </div>
-                      <div data-spark data-id={c.id} className="spark relative mt-2 h-[132px] sm:h-[148px]" />
+                      <div data-spark data-id={c.id} className="spark relative mt-3 h-[132px] sm:h-[148px]" />
                       {/* The figures, as a list: the label at the left and the figure at the right,
                           on one line, so the figures share the card's right edge with the price
                           and the change above them. Two voices only, as everywhere in a card: a
@@ -430,7 +432,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
               {/* The lit edge, over the glass (see .rim): the kit's own line is the same weight all
                   round. `data-glass-skip` keeps it out of what the glass draws behind itself: the kit
                   does not read CSS masks, and would paint the whole gradient across the card. */}
-              <span aria-hidden data-glass-skip="" className="rim-sides pointer-events-none absolute inset-0">
+              <span aria-hidden data-glass-skip="" className="pointer-events-none absolute inset-0">
                 <span data-glass-skip="" className="rim absolute inset-0 rounded-[20px]" />
               </span>
               {/* Hide this coin without opening it (flip-list.tsx, `[data-hide]`): a small x that
@@ -444,7 +446,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                 data-hide
                 data-glass-skip=""
                 aria-label={`Hide ${displayName(c.name)}`}
-                className="hide-x absolute top-10 left-full hidden size-8 -translate-y-1/2 cursor-pointer items-center justify-start pl-3 sm:flex"
+                className="hide-x absolute top-9 left-full hidden size-8 -translate-y-1/2 cursor-pointer items-center justify-start pl-3 sm:flex"
               >
                 <svg viewBox="0 0 8 8" aria-hidden className="size-[9px]" fill="none" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round">
                   <path d="M1.25 1.25l5.5 5.5M6.75 1.25l-5.5 5.5" />

@@ -6,8 +6,8 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { LIGHT } from '@/components/liquid-glass/engine'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
-import { linePath, smoothPath } from '@/lib/chart'
-import { cap, percent, price, rising } from '@/lib/format'
+import { linePath, nearest, prices, smoothPath } from '@/lib/chart'
+import { cap, percent, price, rising, when } from '@/lib/format'
 import { BACK, DEG_PER_PX, at, plan, speed } from '@/lib/spin'
 
 import { capyCatches, capyHolds, playCapy } from './capy-motion'
@@ -94,6 +94,15 @@ const TAG_CH = 6.6
 const TAG_GAP = 14
 // One span's chart fading into the next (ms).
 const SWAP = 200
+// Reading the chart at a point (see `drawSpark`). A finger starts to once it has moved this
+// far sideways (px), or rested this long (ms): a swipe up or down is the page scrolling.
+const SCRUB_SLOP = 4
+const SCRUB_HOLD = 140
+// How long each chart file's span is (ms): the files give no times, only a shape.
+const DAY = 864e5
+const SPAN_MS: Record<string, number> = { '1d': DAY, '7d': 7 * DAY, '30d': 30 * DAY }
+// The least time between two ticks of the phone's vibration (ms), where it has one.
+const TICK_EVERY = 30
 
 // The coins that are spinning (lib/spin.ts): the angle each is at and its next frame. Kept
 // outside the list's effect, which runs again with every refresh while a coin may be turning.
@@ -130,6 +139,63 @@ export function spin(coin: HTMLElement, a: number, v: number) {
   state.raf = requestAnimationFrame(tick)
 }
 let drawn = 0
+// What reads each slot's chart at a point: the latest drawing's (see `drawSpark`), called with
+// where the pointer is across the window, or null when it has gone. The slot's listeners are
+// put on once and outlive every drawing in it.
+const scrubs = new WeakMap<HTMLElement, (clientX: number | null) => void>()
+const wired = new WeakSet<HTMLElement>()
+let ticked = 0
+
+/** The points of a chart, as far as they can be read: see `drawSpark`. */
+type Reading = {
+  /** The price at each point, or null where the file's scale cannot be told (lib/chart.ts). */
+  prices: number[] | null
+  /** When each point was (ms). */
+  times: number[]
+  span: string
+}
+
+/**
+ * Lets the chart in `box` be read at a point. A mouse reads it by moving over it. A finger
+ * reads it by pressing and dragging sideways: the slot is `touch-action: pan-y`
+ * (globals.css), so a drag up or down still scrolls the page, and cancels this.
+ */
+function wireScrub(box: HTMLElement) {
+  if (wired.has(box)) return
+  wired.add(box)
+  const go = (x: number | null) => scrubs.get(box)?.(x)
+  let touch: { id: number; x: number; y: number; on: boolean; timer: number } | null = null
+  const end = () => {
+    if (!touch) return
+    clearTimeout(touch.timer)
+    touch = null
+    go(null)
+  }
+  box.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || !e.isPrimary) return
+    end()
+    const t = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, timer: 0 }
+    t.timer = window.setTimeout(() => {
+      t.on = true
+      go(t.x)
+    }, SCRUB_HOLD)
+    touch = t
+    // Held, so the drag can run past the chart's ends.
+    box.setPointerCapture(e.pointerId)
+  })
+  box.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') return go(e.clientX)
+    if (!touch || e.pointerId !== touch.id) return
+    const dx = Math.abs(e.clientX - touch.x)
+    if (!touch.on && dx > SCRUB_SLOP && dx > Math.abs(e.clientY - touch.y)) {
+      clearTimeout(touch.timer)
+      touch.on = true
+    }
+    if (touch.on) go(e.clientX)
+  })
+  box.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && go(null))
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) box.addEventListener(name, end)
+}
 const sparks = new Map<string, Promise<[number, number][]>>()
 // The span every chart opens on: a day, until a chip is pressed. Then that one, for every row
 // opened after, until the page is left.
@@ -183,8 +249,14 @@ function sparkPoints(file: string, id: string): Promise<[number, number][]> {
  * The first chart in a slot is played in: the line runs left to right over 750ms with the
  * dot on its tip, and the guide and the tag come up as it arrives. One that takes another's
  * place (another span) fades in over it. `still`: no motion, the finished chart at once.
+ *
+ * The chart can be read at a point (`wireScrub`): a hairline and a dot go to the point of the
+ * line nearest the pointer, with when it was above them; the line past it dims; and the
+ * guide and the tag go to that point and say its price. Where the prices cannot be told
+ * (`read.prices` null) the tag stays on the price now. A phone that can vibrate ticks from
+ * point to point. When the pointer goes, the chart is as it was.
  */
-function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up: boolean, now: string, calm: boolean) {
+function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up: boolean, now: string, calm: boolean, read: Reading) {
   const w = box.clientWidth
   const h = box.clientHeight
   if (!w || !h) return
@@ -205,7 +277,7 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up
   const ty = Math.max(TAG_H / 2, Math.min(h - TAG_H / 2, ey))
   // The row's own change decides the colour, so the chart never disagrees with the figure
   // beside it (the file's first and last points can differ from it by a hair).
-  const colour = up ? '#62d67e' : '#f07b7a'
+  const colour = up ? '#14c94d' : '#ff4a4d'
   // Each drawing has its own names for its gradients: two are in the slot during a fade.
   const id = `spark-${box.dataset.id}-${++drawn}`
   const old = box.querySelectorAll('svg')
@@ -219,6 +291,7 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up
       <linearGradient id="${id}-y" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${h}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.2" stop-color="#fff"/><stop offset="0.8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <mask id="${id}-mx" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${right.toFixed(1)}" height="${h}" fill="url(#${id}-x)"/></mask>
       <mask id="${id}-my" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="url(#${id}-y)"/></mask>
+      <clipPath id="${id}-c"><rect data-clip x="-20" y="-20" width="${w + 40}" height="${h + 40}"/></clipPath>
     </defs>
     <g mask="url(#${id}-mx)">
       <g mask="url(#${id}-my)"><rect width="${right.toFixed(1)}" height="${h}" fill="url(#${id}-g)"/></g>
@@ -229,8 +302,14 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up
       <rect x="${w - tag}" y="${(ty - TAG_H / 2).toFixed(1)}" width="${tag}" height="${TAG_H}" rx="5" fill="${colour}"/>
       <text class="font-mono" x="${w - tag / 2}" y="${(ty + 3.9).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#08110b">${now}</text>
     </g>
-    <path data-line d="${d}" fill="none" stroke="${colour}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 5px ${colour}73)"/>
+    <path data-ghost d="${d}" fill="none" stroke="${colour}" stroke-opacity="0.3" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" style="display:none"/>
+    <g clip-path="url(#${id}-c)"><path data-line d="${d}" fill="none" stroke="${colour}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 5px ${colour}73)"/></g>
     <g data-tip><circle class="spark-halo" r="5" fill="${colour}"/><circle r="9.5" fill="${colour}" fill-opacity="0.16" stroke="${colour}" stroke-opacity="0.5" stroke-width="1.25"/><circle r="5" fill="${colour}"/></g>
+    <g data-scrub style="display:none">
+      <line data-hair y1="15" y2="${h}" stroke="#fff" stroke-opacity="0.3" stroke-width="1"/>
+      <circle data-dot r="5" fill="${colour}" stroke="#0d0f14" stroke-width="2"/>
+      <text data-when class="font-mono" y="9.5" text-anchor="middle" font-size="10" fill="#fff" fill-opacity="0.62"></text>
+    </g>
   </svg>`,
   )
   const svg = box.lastElementChild as SVGSVGElement
@@ -240,7 +319,9 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up
   const live = svg.querySelector<SVGGElement>('[data-live]')
   if (!line || !area || !tip || !live) return
   const len = line.getTotalLength()
+  let whole = false // the line has been played in: it can be read
   const set = (t: number) => {
+    whole = t === 1
     line.style.strokeDasharray = `${len}`
     line.style.strokeDashoffset = `${len * (1 - t)}`
     area.style.opacity = `${t * t}`
@@ -248,6 +329,66 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up
     tip.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`)
     // The guide and the tag are the price now: they come up as the line gets there.
     live.style.opacity = `${Math.max(0, (t - 0.75) / 0.25)}`
+  }
+  // Reading it at a point.
+  const mark = svg.querySelector<SVGGElement>('[data-scrub]')
+  const hair = svg.querySelector('[data-hair]')
+  const dot = svg.querySelector('[data-dot]')
+  const stamp = svg.querySelector('[data-when]')
+  const ghost = svg.querySelector<SVGPathElement>('[data-ghost]')
+  const clip = svg.querySelector('[data-clip]')
+  const [guide, plate, figure] = [live.querySelector('line'), live.querySelector('rect'), live.querySelector('text')]
+  if (mark && hair && dot && stamp && ghost && clip && guide && plate && figure) {
+    const xs = at.map((p) => p[0])
+    /** The guide and the tag, level with y and saying `text`. */
+    const say = (y: number, text: string) => {
+      const width = Math.round(text.length * TAG_CH + 2 * TAG_PAD)
+      const mid = Math.max(TAG_H / 2, Math.min(h - TAG_H / 2, y))
+      guide.setAttribute('y1', y.toFixed(1))
+      guide.setAttribute('y2', y.toFixed(1))
+      guide.setAttribute('x2', String(w - width - 3))
+      plate.setAttribute('x', String(w - width))
+      plate.setAttribute('y', (mid - TAG_H / 2).toFixed(1))
+      plate.setAttribute('width', String(width))
+      figure.setAttribute('x', String(w - width / 2))
+      figure.setAttribute('y', (mid + 3.9).toFixed(1))
+      figure.textContent = text
+    }
+    let on = -1
+    scrubs.set(box, (clientX) => {
+      if (!svg.isConnected) return
+      if (clientX === null || !whole) {
+        if (on < 0) return
+        on = -1
+        mark.style.display = ghost.style.display = 'none'
+        clip.setAttribute('width', String(w + 40))
+        tip.style.opacity = ''
+        return say(ey, now)
+      }
+      const i = nearest(xs, clientX - box.getBoundingClientRect().left)
+      if (i === on) return
+      const t = performance.now()
+      if (on >= 0 && !still && t - ticked >= TICK_EVERY && 'vibrate' in navigator) {
+        ticked = t
+        navigator.vibrate(3)
+      }
+      on = i
+      const [x, y] = at[i]
+      mark.style.display = ghost.style.display = ''
+      hair.setAttribute('x1', x.toFixed(1))
+      hair.setAttribute('x2', x.toFixed(1))
+      dot.setAttribute('cx', x.toFixed(1))
+      dot.setAttribute('cy', y.toFixed(1))
+      const label = when(read.times[i], read.span, Date.now())
+      const half = (label.length * 6) / 2 + 2 // (10px mono: 6px a character)
+      stamp.textContent = label
+      stamp.setAttribute('x', Math.max(half, Math.min(right - half, x)).toFixed(1))
+      // The line is whole up to the point, and a ghost of itself past it.
+      clip.setAttribute('width', (x + 20).toFixed(1))
+      tip.style.opacity = '0.3'
+      if (read.prices) say(y, price(read.prices[i]))
+    })
+    wireScrub(box)
   }
   if (old.length) {
     set(1)
@@ -435,7 +576,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       const arrow = note.querySelector('svg')
       arrow?.classList.toggle('rotate-90', !up)
       arrow?.parentElement?.classList.toggle('hidden', pct === null)
-      note.style.color = pct === null ? 'rgb(255 255 255 / 0.45)' : up ? '#62d67e' : '#f07b7a'
+      note.style.color = pct === null ? 'rgb(255 255 255 / 0.45)' : up ? '#14c94d' : '#ff4a4d'
     }
     /** Back to the change the row shows shut. */
     const homeChange = (li: HTMLLIElement) => {
@@ -469,7 +610,20 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
           // (y is minus the price, so the ratio of the two is the ratio of the prices.)
           const change = pct ?? (pts[pts.length - 1][1] / pts[0][1] - 1) * 100
           if (pct === undefined) show(change)
-          drawSpark(box, pts, still, change >= 0, coin ? price(coin.price) : '', coin?.pegged ?? false)
+          // What the chart's points are, for reading it (drawSpark). A year's are prices and
+          // times as they stand; a file's are a shape, set against the span and its change.
+          const xs = pts.map((p) => p[0])
+          const [first, across] = [xs[0], xs[xs.length - 1] - xs[0] || 1]
+          const today = Date.now()
+          const read: Reading =
+            file === '1y'
+              ? { span: file, times: xs, prices: pts.map((p) => -p[1]) }
+              : {
+                  span: file,
+                  times: xs.map((x) => today - (SPAN_MS[file] ?? DAY) * (1 - (x - first) / across)),
+                  prices: coin ? prices(pts.map((p) => p[1]), coin.price, change) : null,
+                }
+          drawSpark(box, pts, still, change >= 0, coin ? price(coin.price) : '', coin?.pegged ?? false, read)
         },
         () => box.dataset.want === file && box.replaceChildren(),
       )
@@ -676,7 +830,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       } else {
         all[t]?.setAttribute('data-flip-target', '')
         readout(d.noteEl, `${multiple(self.cap, other.cap)} · at ${other.symbol} cap`)
-        d.noteEl.style.color = other.cap >= self.cap ? '#62d67e' : '#f07b7a'
+        d.noteEl.style.color = other.cap >= self.cap ? '#14c94d' : '#ff4a4d'
       }
     }
 
@@ -952,7 +1106,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
   }, [coins, router])
 
   return (
-    <ol ref={ref} className="flex flex-col gap-4">
+    <ol ref={ref} className="flex flex-col gap-2.5">
       {children}
     </ol>
   )
