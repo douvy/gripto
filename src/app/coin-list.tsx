@@ -13,6 +13,7 @@ import { KEPT_COOKIE, above, parseKept } from '@/lib/kept'
 import { CapyCoin } from './capy-motion'
 import { FlipList } from './flip-list'
 import { Keep, KeepToggle } from './kept'
+import { MiniSpark } from './mini-spark'
 import { Refresh } from './refresh'
 import milady from './milady.png'
 
@@ -288,7 +289,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                     hid that. The source is linked once, under the list. */}
                 {/* A press that does not move opens the row's figures (below); one that moves is
                     the drag. flip-list.tsx does both, and keeps `aria-expanded` true to it. */}
-                <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive flex items-center gap-3 rounded-[20px] px-4 py-3 tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
+                <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive relative flex items-center gap-3 rounded-[20px] px-4 py-3 tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
                   {/* The logos are the only full-colour things on the page and were louder than the
                       names and prices, so at rest they are turned down a notch; the row under the
                       pointer, and the card being dragged, get theirs at full colour.
@@ -306,7 +307,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                       className="size-10 rounded-full brightness-90 saturate-[0.8] transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100 group-data-open:brightness-100 group-data-open:saturate-100"
                     />
                   </span>
-                  <span className="min-w-0 flex-1">
+                  <span data-lines className="min-w-0 flex-1">
                     {/* First line: the name, and after it the ticker as a tag: mono capitals on a
                         flat patch of the card's own blue, with no edge, the way an editor marks a
                         command. No border and no lip, so it does not look like the period chips,
@@ -355,7 +356,21 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           turns the arrow). The word shows only on an open row (globals.css): on
                           the others it would repeat the chip in the header, which stays in view. Each is one string, so React and that code both set it
                           as the element's text. */}
-                      <span className={change === null ? 'hidden' : undefined}>
+                      {/* The small chart (mini-spark.tsx). On a phone it hangs off the left of
+                          the change: this is a point at the start of the line's text, of no
+                          size, level with the middle of the figures, and the chart is placed
+                          from it. From 640px the chart is placed from the row instead (which
+                          is `relative` for it), in its own column.
+                          For 24H and 7D only: there is a chart file for a day and for a week,
+                          none for an hour, and a day's line beside an hour's change would be
+                          a line and a figure about two different things. None either for a
+                          coin with no change to go beside. */}
+                      {p !== '1h' && change !== null && (
+                        <span className="inline-block size-0 align-middle max-sm:relative">
+                          <MiniSpark id={c.id} file={p === '7d' ? '7d' : '1d'} up={up} calm={pegged(c.tags)} delay={n < 10 ? Math.max(n, 0) * 30 + 150 : 0} />
+                        </span>
+                      )}
+                      <span data-arrow className={change === null ? 'hidden' : undefined}>
                         <Arrow up={up} />
                       </span>
                       <span data-change>{percent(change)}</span>

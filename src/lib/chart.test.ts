@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { controls, linePath, marks, nearest, prices, smoothPath } from './chart.ts'
+import { agrees, controls, fit, linePath, marks, nearest, prices, smoothPath, thin } from './chart.ts'
 
 const ZIGZAG: [number, number][] = [
   [0, 10],
@@ -161,4 +161,48 @@ test('marks gives no bead to a point inside the ring round the price now', () =>
 test('marks has nothing to say about a level line', () => {
   assert.deepEqual(mark([[0, 50], [100, 50], [200, 50]]), [])
   assert.deepEqual(mark([[0, 50]]), [])
+})
+
+test('fit sets a line into a box, its high on the top and its low on the bottom', () => {
+  const at = fit([[10, -5], [20, 5], [30, 0]], 2, 102, 4, 24)
+  assert.deepEqual(at, [[2, 4], [52, 24], [102, 14]])
+})
+
+test('fit runs a level line along the middle', () => {
+  assert.deepEqual(fit([[0, 7], [5, 7]], 0, 10, 0, 20), [[0, 10], [10, 10]])
+})
+
+test('thin keeps both ends, the high and the low', () => {
+  const pts: [number, number][] = Array.from({ length: 167 }, (_, i) => [i, Math.sin(i / 9) * 10])
+  pts[61][1] = -40 // the high (y runs downward), between the points an even pick would take
+  pts[130][1] = 55 // the low
+  const few = thin(pts, 24)
+  assert.ok(few.length <= 26 && few.length >= 22)
+  assert.deepEqual(few[0], pts[0])
+  assert.deepEqual(few[few.length - 1], pts[166])
+  assert.ok(few.some((p) => p[1] === -40))
+  assert.ok(few.some((p) => p[1] === 55))
+  // In order still.
+  assert.ok(few.every((p, i) => i === 0 || p[0] > few[i - 1][0]))
+})
+
+test('thin leaves a short line as it is', () => {
+  const pts: [number, number][] = [[0, 1], [1, 2], [2, 3]]
+  assert.equal(thin(pts, 24), pts)
+})
+
+test('agrees: a line that ends higher than it began goes with a gain only', () => {
+  const rose = [50, 60, 20, 10] // y runs downward: ends 40 of 50 above its start
+  assert.equal(agrees(rose, true), true)
+  assert.equal(agrees(rose, false), false)
+  const fell = [10, 5, 60, 55]
+  assert.equal(agrees(fell, false), true)
+  assert.equal(agrees(fell, true), false)
+})
+
+test('agrees: a line whose ends are nearly level goes with either', () => {
+  const level = [30, 0, 100, 33] // ends 3 of 100 apart
+  assert.equal(agrees(level, true), true)
+  assert.equal(agrees(level, false), true)
+  assert.equal(agrees([7, 7], false), true)
 })

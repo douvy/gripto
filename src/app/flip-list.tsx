@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { LIGHT } from '@/components/liquid-glass/engine'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
-import { linePath, marks, nearest, prices, smoothPath } from '@/lib/chart'
+import { fit, linePath, marks, nearest, prices, smoothPath } from '@/lib/chart'
 import { cap, percent, price, rising, when } from '@/lib/format'
 import { BACK, DEG_PER_PX, at, plan, speed } from '@/lib/spin'
 
@@ -222,8 +222,12 @@ const yearPoints = (id: string): Promise<[number, number][]> =>
       return rows.map(([ms, usd]): [number, number] => [ms, -usd]) // y runs downward, as in the files
     })
 
-/** The points of a coin's chart for a span, y running downward. Kept for the page's life. */
-function sparkPoints(file: string, id: string): Promise<[number, number][]> {
+/**
+ * The points of a coin's chart for a span, y running downward. Kept for the page's life, and
+ * shared with the small chart on each shut row (mini-spark.tsx): a row that has shown its
+ * own opens with its chart already here.
+ */
+export function sparkPoints(file: string, id: string): Promise<[number, number][]> {
   const key = `${file}/${id}`
   let got = sparks.get(key)
   if (!got && file === '1y') got = yearPoints(id)
@@ -280,16 +284,11 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up
   if (!w || !h) return
   const tag = Math.round(now.length * TAG_CH + 2 * TAG_PAD)
   const right = w - tag - TAG_GAP // where the line ends
-  const xs = pts.map((p) => p[0])
-  const ys = pts.map((p) => p[1])
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const px = (x: number) => SPARK_LEFT + ((x - x0) / (x1 - x0 || 1)) * (right - SPARK_LEFT)
-  // A price that did not move at all is a line across the middle.
+  // A price that did not move at all is a line across the middle (`fit`).
   // `calm`, a coin pegged to a currency: its line is kept to the middle of the chart. The
   // file is only a shape, and at full height a move of 0.03% was drawn as a spike.
   const pad = calm ? h * 0.36 : SPARK_PAD
-  const py = (y: number) => (y1 === y0 ? h / 2 : pad + ((y - y0) / (y1 - y0)) * (h - 2 * pad))
-  const at = pts.map(([x, y]): [number, number] => [px(x), py(y)])
+  const at = fit(pts, SPARK_LEFT, right, pad, h - pad)
   const d = pts.length > SPARK_DENSE ? linePath(at) : smoothPath(at)
   const [ex, ey] = at[at.length - 1]
   const ty = Math.max(TAG_H / 2, Math.min(h - TAG_H / 2, ey))
@@ -613,7 +612,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       figure.textContent = percent(pct)
       // No figure: the dash alone, in the label's grey.
       const up = pct === null || rising(pct)
-      const arrow = note.querySelector('svg')
+      const arrow = note.querySelector('[data-arrow] svg')
       arrow?.classList.toggle('rotate-90', !up)
       arrow?.parentElement?.classList.toggle('hidden', pct === null)
       note.style.color = pct === null ? 'rgb(255 255 255 / 0.45)' : up ? '#14c94d' : '#ff4a4d'

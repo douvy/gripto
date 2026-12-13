@@ -38,9 +38,49 @@ export function smoothPath(pts: [number, number][]): string {
   return `M${n1(pts[0][0])} ${n1(pts[0][1])}` + cs.map(([ax, ay, bx, by], i) => `C${n1(ax)} ${n1(ay)} ${n1(bx)} ${n1(by)} ${n1(pts[i + 1][0])} ${n1(pts[i + 1][1])}`).join('')
 }
 
+/**
+ * A chart's points set into a box: x from `left` to `right`, y from `top` to `bottom` (px, y
+ * running downward as in the points). Its highest point is on `top`, its lowest on `bottom`,
+ * nothing is stretched past either, and a line that does not move at all runs along the middle.
+ */
+export function fit(pts: [number, number][], left: number, right: number, top: number, bottom: number): [number, number][] {
+  const xs = pts.map((p) => p[0])
+  const ys = pts.map((p) => p[1])
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  return pts.map(([x, y]) => [left + ((x - x0) / (x1 - x0 || 1)) * (right - left), y1 === y0 ? (top + bottom) / 2 : top + ((y - y0) / (y1 - y0)) * (bottom - top)])
+}
+
+/**
+ * At most about `max` of a line's points, evenly taken, for drawing it small: a week's 167
+ * points in a chart 50px wide are more than its pixels. The first and the last are always
+ * kept (the last is the price now), and so are the highest and the lowest, so the small
+ * chart peaks and bottoms where the big one does.
+ */
+export function thin(pts: [number, number][], max: number): [number, number][] {
+  if (pts.length <= max || max < 2) return pts
+  const ys = pts.map((p) => p[1])
+  const keep = new Set([0, pts.length - 1, ys.indexOf(Math.min(...ys)), ys.indexOf(Math.max(...ys))])
+  const step = (pts.length - 1) / (max - 1)
+  for (let k = 1; k < max - 1; k++) keep.add(Math.round(k * step))
+  return pts.filter((_, i) => keep.has(i))
+}
+
 // A chart file's line is only a shape: px, with no prices on it. Below this share of the
 // line's height between its two ends, the ends are too nearly level to set a scale by.
 const LEVEL = 0.08
+
+/**
+ * Whether a chart file's line (`ys`: its y in px, running downward) ends the way the change
+ * beside it says: higher than it began for a gain (`up`), lower for a loss. The file and the
+ * change are fetched apart and can be minutes out of step, so a few lines in a hundred end
+ * the other way; those are not shown beside that change. A line whose ends are nearly level
+ * says neither, and agrees with both.
+ */
+export function agrees(ys: number[], up: boolean): boolean {
+  const height = Math.max(...ys) - Math.min(...ys)
+  const rise = ys[0] - ys[ys.length - 1]
+  return Math.abs(rise) < LEVEL * height || rise > 0 === up
+}
 
 /**
  * The price at each point of a chart file's line (`ys`: its y in px, running downward), or

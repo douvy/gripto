@@ -1,0 +1,115 @@
+'use client'
+
+import { useEffect, useRef } from 'react'
+
+import { agrees, fit, smoothPath, thin } from '@/lib/chart'
+
+import { sparkPoints } from './flip-list'
+
+// Kept clear between the small chart and the name or the cap at its left: with less, the row
+// goes without one.
+const ROOM = 8
+// The end's dot, and the room kept for it and for the line's own width inside the slot.
+const DOT = 1.75
+const EDGE = 2.5
+
+/**
+ * The small chart on a shut row: the shape of the coin's price over the header's period, as
+ * one thin line with a dot on its end, the price now. It is the open card's chart, small:
+ * the same points (`sparkPoints`, so a row that has shown this opens with its chart already
+ * fetched), in the green or red of the change beside it, which it takes from that line
+ * (`currentColor`).
+ *
+ * It is a shape only. The file has no prices on it, so the line fills the slot's height
+ * whatever the coin did: how tall it is says nothing of how far the price moved. (A scale
+ * can be worked out from the change, as the card does, but for a day it is not sure enough
+ * to draw by: worked out two ways, from the day's file and from the last day of the week's,
+ * the day's range came out more than twice as large one way as the other for 18 coins in 74.)
+ *
+ * Only a slot in the markup; the line is drawn here, at the slot's own size in px (nothing
+ * stretched), once the row is near the screen. On a phone the slot hangs off the left of the
+ * change, on its line; from 640px it is larger, in a column of its own between the names and
+ * the prices, both lines tall (coin-list.tsx places it). Where the name or the cap reaches
+ * it, nothing is drawn: a row never loses a letter to it.
+ * Narrower on a narrow phone (32px at 360, where 40 left ten rows in a hundred without
+ * one), and left out under 340px, where half the rows had no room.
+ *
+ * `up`: whether the change beside it is a gain. A line that ends the other way is not drawn
+ * (lib/chart.ts, `agrees`: about 3 rows in 100 over a day).
+ * `calm`, a coin pegged to a currency: kept to the middle, as on the card. Its file is only
+ * a shape, and at full height a move of 0.03% was a spike. Which way so flat a line ends
+ * cannot be seen, so it is not held to `up`.
+ * `delay`: ms before the line draws itself in, so the first rows' go one after another.
+ */
+export function MiniSpark({ id, file, up, calm, delay }: { id: number; file: '1d' | '7d'; up: boolean; calm: boolean; delay: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  // Only the first drawing waits: read once, so a later value does not run the effect again.
+  const wait = useRef(delay)
+
+  useEffect(() => {
+    const el = ref.current
+    const row = el?.closest<HTMLElement>('[data-row]')
+    if (!el || !row) return
+    let live = true
+    let pts: [number, number][] | null = null
+    let drawn = false
+
+    const draw = () => {
+      if (!pts) return
+      const [w, h] = [el.clientWidth, el.clientHeight]
+      // Not laid out: a hidden coin, or the change line showing a drag's reading.
+      if (!w || !h) return
+      // Is there room? Each line at the left that the slot is level with must end short of it.
+      const box = el.getBoundingClientRect()
+      const fits = [...(row.querySelector('[data-lines]')?.children ?? [])].every((line) => {
+        const at = line.getBoundingClientRect()
+        if (at.bottom <= box.top || at.top >= box.bottom) return true
+        return [...line.children].every((c) => c.getBoundingClientRect().right + ROOM <= box.left)
+      })
+      if (!fits || (!calm && !agrees(pts.map((p) => p[1]), up))) {
+        el.replaceChildren()
+        return
+      }
+      const pad = calm ? h * 0.36 : EDGE
+      const at = fit(thin(pts, Math.round(w / 2)), 1, w - EDGE, pad, h - pad)
+      const [ex, ey] = at[at.length - 1]
+      const first = !drawn && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      drawn = true
+      // `pathLength="1"`: the line draws itself in by a dash of its whole length (globals.css).
+      el.innerHTML =
+        `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" class="block overflow-visible${first ? ' mini-in' : ''}" style="--mini-wait:${wait.current}ms">` +
+        `<path pathLength="1" d="${smoothPath(at)}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<circle cx="${ex.toFixed(2)}" cy="${ey.toFixed(2)}" r="${DOT}" fill="currentColor"/>` +
+        `</svg>`
+    }
+
+    // Fetched when the row is within a screen or so of view, once.
+    const near = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return
+        near.disconnect()
+        sparkPoints(file, String(id)).then(
+          (got) => {
+            if (!live) return
+            pts = got
+            draw()
+          },
+          () => {}, // no chart for this coin: the row goes without
+        )
+      },
+      { rootMargin: '600px 0px' },
+    )
+    near.observe(row)
+    // The slot's size and the room for it change with the row's width.
+    const sized = new ResizeObserver(draw)
+    sized.observe(row)
+    return () => {
+      live = false
+      near.disconnect()
+      sized.disconnect()
+      el.replaceChildren()
+    }
+  }, [id, file, up, calm])
+
+  return <span ref={ref} data-mini aria-hidden className="mini pointer-events-none absolute top-1/2 right-2.5 h-[18px] w-8 -translate-y-1/2 max-[339px]:hidden min-[375px]:w-10 min-[390px]:w-12 sm:right-[168px] sm:h-7 sm:w-[88px]" />
+}
