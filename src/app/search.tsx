@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 
-import { price } from '@/lib/format'
+import { displayName, price } from '@/lib/format'
 import { search, type Hit } from '@/lib/search'
 
 import { unhide } from './hidden'
@@ -134,7 +134,12 @@ export function Search() {
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
       if (flat.length) setActive((a) => (a + (e.key === 'ArrowDown' ? 1 : flat.length - 1)) % flat.length)
-    } else if (e.key === 'Enter' && flat[active]) choose(flat[active])
+    } else if (e.key === 'Enter' && flat[active]) {
+      // Closing puts focus back on the button that opens the box, while Return is still going
+      // down: left to go on, the same press then pressed that button, and the box opened again.
+      e.preventDefault()
+      choose(flat[active])
+    }
   }
 
   return (
@@ -209,8 +214,8 @@ export function Search() {
                         >
                           <Image src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${h.id}.png`} alt="" width={22} height={22} unoptimized className="size-[22px] shrink-0 rounded-full" />
                           <span className="flex min-w-0 flex-1 items-start gap-2">
-                            <span className="truncate font-sans text-[15px] leading-snug font-semibold text-white/90">{h.name}</span>
-                            {h.symbol.toUpperCase() !== h.name.toUpperCase() && (
+                            <span className="truncate font-sans text-[15px] leading-snug font-semibold text-white/90">{displayName(h.name)}</span>
+                            {h.symbol.toUpperCase() !== displayName(h.name).toUpperCase() && (
                               <span className="mt-[4px] shrink-0 rounded-[3px] bg-[#232c48] px-[5px] font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#eef1fa]">{h.symbol}</span>
                             )}
                           </span>
