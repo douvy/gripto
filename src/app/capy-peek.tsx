@@ -5,15 +5,15 @@ import { useEffect } from 'react'
 import { best } from '@/lib/peek'
 
 import { capyBrings, capyCatches, playCapy } from './capy-motion'
-import { spin } from './flip-list'
+import { spin, yearChange } from './flip-list'
 
 // Press the capy in the header (page.tsx, `[data-capy-peek]`) and it goes to find the best
 // performer among the cards on screen: every card whose change can be seen. Nothing is written anywhere: the page shows the search.
 //   1. It gathers itself and dives, nose first, behind the header's lower edge.
 //   2. The search: the changes of those cards light one after another, down the
 //      list, as if it were passing behind each (search(), below).
-//   3. The find: the others are as they were. The winner's change stays lit, its card takes
-//      a little of that figure's colour, and its logo turns over once (the flick's spin).
+//   3. The find: the others are as they were. The winner's change stays lit, its card gets
+//      a hairline in that figure's colour, and its logo turns over once (the flick's spin).
 //   4. It comes up, nose first, from behind that card's top edge, with that coin on its head.
 //      The best is up: it sees the figure. The heavy lid flies open, the ear comes forward,
 //      the head pulls back (the take). It hops, eye shut in a smile, and the coin leaves its
@@ -290,6 +290,7 @@ type Card = { li: HTMLLIElement; row: HTMLElement; id: number; change: number | 
  */
 function cards(floor: number): Card[] {
   const out: Card[] = []
+  const year = new URLSearchParams(window.location.search).get('change') === '1y'
   for (const li of document.querySelectorAll<HTMLLIElement>('li[data-i]')) {
     const row = li.querySelector<HTMLElement>('[data-row]')
     if (!row || !li.offsetParent) continue // hidden (hidden.tsx)
@@ -299,8 +300,10 @@ function cards(floor: number): Card[] {
     if (figure.bottom > window.innerHeight) break
     // Under a coin found by search there is a line of words, where the copy would come up.
     const roomy = r.top >= floor + CLEAR && !li.previousElementSibling?.querySelector(':scope > p')
+    // The list has no figure for a year (`data-pct` is then missing): with the header on 1Y
+    // the row's change is the one worked out in the browser, as it shows (flip-list.tsx).
     const pct = li.dataset.pct
-    out.push({ li, row, id: Number(li.dataset.id), change: pct === undefined ? null : Number(pct), roomy })
+    out.push({ li, row, id: Number(li.dataset.id), change: pct !== undefined ? Number(pct) : year ? yearChange(li) : null, roomy })
   }
   return out
 }
@@ -308,7 +311,7 @@ function cards(floor: number): Card[] {
 /**
  * The search and the find, in real ms, over `total`. The change of each card lights for a
  * moment, one after another down the list. At `found` the winner's lights again and stays
- * lit until `away`, its card's glow takes the figure's colour, and (look(), below) its logo
+ * lit until `away`, its card gets a hairline in the figure's colour, and (look(), below) its logo
  * turns over. Only what the cards already have: their figures get brighter and a little
  * bigger from the right edge, where they are set.
  */
@@ -327,12 +330,15 @@ function search(seen: Card[], win: Card, sad: boolean, total: number, step: numb
     }
     all.push(run(note, 'transformOrigin', total, [[0, '100% 50%']]), run(note, 'filter', total, lit), run(note, 'scale', total, big))
   }
-  // The card's glow (.glow in globals.css: a blue one) goes over to the figure's green, or
-  // faintly to its red. Its own shadow first in both lists, so the two blend.
+  // The winner's card is marked the way a chosen thing is marked anywhere on a quiet page: a
+  // hairline round it in the figure's green or red, and the faintest wash of that over its
+  // fill. No light: it was a green glow from the card's foot, and that was a prize, not a
+  // mark. Drawn on the card's own fill layer (.glow in globals.css), whose blue haze stays
+  // as it is: its shadow is first in both lists, so only the line and the wash come and go.
   const c = sad ? '240 123 122' : '98 214 126'
-  const glow = (a: number, b: number) => `0 0 36px rgb(${a ? c : '26 44 160'} / ${a || 0.063}), inset 0 -34px 44px -30px rgb(${c} / ${b})`
-  const on = sad ? glow(0.08, 0.16) : glow(0.16, 0.3)
-  all.push(run(win.li.querySelector('.glow'), 'boxShadow', total, [[found, glow(0, 0), SOFT], [found + 500, on], [away, on, SOFT], [away + 500, glow(0, 0)]]))
+  const mark = (line: number, wash: number) => `0 0 36px rgb(26 44 160 / 0.063), inset 0 0 0 1px rgb(${c} / ${line}), inset 0 0 0 200px rgb(${c} / ${wash})`
+  const on = sad ? mark(0.4, 0.025) : mark(0.5, 0.035)
+  all.push(run(win.li.querySelector('.glow'), 'boxShadow', total, [[found, mark(0, 0), SOFT], [found + 400, on], [away, on, SOFT], [away + 400, mark(0, 0)]]))
   return all
 }
 
