@@ -33,7 +33,7 @@ const RANGES = [
 
 // An action in the last line of an open card (Pin, Hide).
 const FOOT =
-  'flex h-11 cursor-pointer items-center justify-center gap-2 font-mono text-[12px] leading-none tracking-[0.02em] text-white/62 transition-[color,transform] hover:text-white/90 active:scale-[0.985] active:text-white/75 aria-pressed:text-white/95'
+  'relative flex h-8 cursor-pointer items-center gap-[6px] font-mono text-[11px] leading-none tracking-[0.02em] text-white/50 transition-[color,transform] after:absolute after:-inset-x-2.5 after:-inset-y-1.5 hover:text-white/95 active:scale-[0.97] active:text-white/95 aria-pressed:text-white/95'
 
 // Each coin is its own sheet of glass on a near-black page. Thin tint, so the blue glow
 // behind each row (the `glow` layer below) is what colours it. `light: 1` turns the kit's
@@ -418,21 +418,23 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           </div>
                         ))}
                       </dl>
-                      {/* The card's last line, under a hairline: what can be done with the coin,
-                          set apart from the figures, and the card's end. Each is an icon and a
-                          word together in the middle of its half, with no box, quieter than a
-                          figure but brighter than a label (they are what can be pressed; a
-                          pinned coin's is near white, with its pin filled); the whole half is pressed, and dims and sinks a little under it.
-                          No line between the two: the space does it.
+                      {/* The card's last line: what can be done with the coin. Kept small, since it
+                          is done once to a coin and the card is opened to read: an icon and a word
+                          each, in the labels' own type and grey, together at the right edge
+                          under the figures (where the card's other controls are, the spans
+                          above the chart). No hairline and no box. Near white under the
+                          pointer or a press, and for a pinned coin, whose pin is filled.
+                          Drawn 32px tall; each takes a touch 44px tall and 10px wider than it
+                          is drawn (`after:` in FOOT).
                           Pin: the coin goes above the list and stays there on later visits,
                           whatever its rank (kept.tsx); then the word is Unpin, which puts it
                           back where its rank has it.
                           Hide: off the list (flip-list.tsx; it is put back from the row above
                           the list: HiddenShelf). */}
-                      <div className="rule-top mt-2 -mb-2.5 grid grid-cols-2">
+                      <div className="mt-0.5 -mb-2 flex justify-end gap-5">
                         <KeepToggle id={c.id} kept={over.kept.includes(c)} href={home(p, null)} className={FOOT} />
                         <button type="button" data-hide className={FOOT}>
-                          <svg viewBox="0 0 16 16" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                          <svg viewBox="0 0 16 16" aria-hidden className="size-[13px]" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" />
                             <circle cx="8" cy="8" r="1.8" />
                             <path d="M3 13L13 3" />
