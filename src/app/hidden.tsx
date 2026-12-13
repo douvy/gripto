@@ -102,10 +102,11 @@ export function HiddenShelf() {
   }
   return (
     // Pulled in (-mt, -mb): the logos are 18px in a 30px row, so the gaps as seen (to the count, which is
-    // all that shows at rest) are 21px under the header and 18px over the list, which the row belongs to.
+    // all that shows at rest) are about 15px under the header and 15px over the list, a little more than the
+    // 13px between cards, on a phone and on a wide screen (the page's top padding differs, so -mt does).
     // Always in the page, and shown by the rule that hides the cards (hiddenCss): the room
     // for it is there before paint, and before this has the coins to draw.
-    <div className={`${HIDDEN_SHELF} group -mt-3.5 -mb-3 hidden min-h-[30px] items-center gap-3 px-1`}>
+    <div className={`${HIDDEN_SHELF} group -mt-4 -mb-4 hidden min-h-[30px] items-center gap-3 px-1 sm:-mt-5`}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
