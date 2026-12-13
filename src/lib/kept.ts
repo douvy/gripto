@@ -62,3 +62,20 @@ export function above<T extends Ranked>(top: T[], all: T[], kept: number[], foun
     rest: top.filter((c) => !isKept.has(c.id)),
   }
 }
+
+/** The order of the list under the pinned coins: by market cap (null), or by the change shown. */
+export const SORTS = ['gain', 'loss'] as const
+export type Sort = (typeof SORTS)[number] | null
+
+/**
+ * The list ordered by each coin's change over the period shown: the biggest gain first
+ * (`gain`), or the biggest loss first (`loss`). Coins with the same change keep the order
+ * they came in (market cap), and one with no figure goes last either way.
+ */
+export function movers<T>(coins: T[], change: (c: T) => number | null, first: 'gain' | 'loss'): T[] {
+  const sign = first === 'gain' ? -1 : 1
+  return coins
+    .map((c) => [c, change(c)] as const)
+    .sort(([, a], [, b]) => (a === null || b === null ? Number(a === null) - Number(b === null) : sign * (a - b)))
+    .map(([c]) => c)
+}

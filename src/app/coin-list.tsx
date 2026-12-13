@@ -5,10 +5,11 @@ import { connection } from 'next/server'
 import type { ReactNode } from 'react'
 
 import { GlassCard } from '@/components/liquid-glass'
-import { getAllCoins, getFetched, getGlobal, getTopCaps } from '@/lib/coins'
+import { yearAgo } from '@/lib/chart'
+import { getAllCoins, getFetched, getGlobal, getTopCaps, getYear } from '@/lib/coins'
 import { pegged } from '@/lib/flip'
 import { cap, displayName, percent, price, rising, trim } from '@/lib/format'
-import { KEPT_COOKIE, above, parseKept } from '@/lib/kept'
+import { KEPT_COOKIE, type Sort, above, movers, parseKept } from '@/lib/kept'
 
 import { CapyCoin } from './capy-motion'
 import { FlipList } from './flip-list'
@@ -63,29 +64,72 @@ function listed(q: { percent_change_1h: number | null; percent_change_24h: numbe
   return p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : p === '1y' ? null : q.percent_change_24h
 }
 
-/** The page's address for a period, keeping the coin search found (if any) above the list. */
-function home(p: Period, coin: number | null): string {
-  const query = [p === DEFAULT ? '' : `change=${p}`, coin ? `coin=${coin}` : ''].filter(Boolean).join('&')
+/** The page's address for a period, keeping the coin search found (if any) above the list, and the list's order. */
+function home(p: Period, coin: number | null, sort: Sort = null): string {
+  const query = [p === DEFAULT ? '' : `change=${p}`, coin ? `coin=${coin}` : '', sort ? `sort=${sort}` : ''].filter(Boolean).join('&')
   return query ? `/?${query}` : '/'
 }
 
-/** The 1h / 24h / 7d / 1y chips. Small and quiet: only the current one has a fill and an edge, with a
- *  thicker bottom edge (a lip, like a key cap). */
-export async function PeriodChips({ period, found }: { period: Promise<Period>; found: Promise<number | null> }) {
-  const [current, coin] = await Promise.all([period, found])
+/** The 1h / 24h / 7d / 1y chips, in the header. Small and quiet: only the current one has a
+ *  fill and an edge, with a thicker bottom edge (a lip, like a key cap). Another period keeps
+ *  the list's order (SortChips). */
+export async function PeriodChips({ period, found, sort }: { period: Promise<Period>; found: Promise<number | null>; sort: Promise<Sort> }) {
+  const [current, coin, by] = await Promise.all([period, found, sort])
   return (
-    <nav aria-label="Price change over" data-period-nav="" className="flex gap-1 font-serif text-[12px] font-medium tabular-nums">
+    <nav aria-label="Price change over" data-period-nav="" className="flex gap-1 font-serif text-[12px] font-medium tabular-nums max-[359px]:gap-0.5">
       {PERIODS.map((p) => (
         <Link
           key={p}
-          href={home(p, coin)}
+          href={home(p, coin, by)}
           aria-current={p === current ? 'page' : undefined}
           // Switching the period must not jump the page back to the top.
           scroll={false}
           // On a phone each takes a touch 10px above and below what is drawn (`after:`): 46px tall.
-          className="relative rounded-md border border-b-[2.5px] border-transparent px-2 py-1 text-white/45 after:absolute after:-inset-x-0.5 after:-inset-y-2.5 hover:text-white/80 aria-[current]:border-white/12 aria-[current]:bg-white/6 aria-[current]:text-white/90 sm:after:hidden"
+          // Under 360px the four are set closer (less padding, a smaller gap): at 320 they
+          // pushed the search button onto the market total.
+          className="relative rounded-md border border-b-[2.5px] border-transparent px-2 py-1 whitespace-nowrap text-white/45 max-[359px]:px-1 after:absolute after:-inset-x-0.5 after:-inset-y-2.5 hover:text-white/80 aria-[current]:border-white/12 aria-[current]:bg-white/6 aria-[current]:text-white/90 sm:after:hidden"
         >
           {p.toUpperCase()}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+/**
+ * The list's order, as a row of small chips above the list, under the period chips and at
+ * their right edge: by market cap (as it comes), or by the change the rows show, the biggest
+ * gain first or the biggest loss first. Read with the row above: 24H, Gainers.
+ *
+ * A tier under the header's chips, not a second row of them (three key caps in a column,
+ * with the search box, were the same button three times): mono and small, like the card's
+ * span chips, and the chosen one a patch of the capy's own colour turned right down (a warm
+ * brown: blue was tried, and was nothing of the page's), with a hairline edge and a lip
+ * inside its foot.
+ * Words and nothing else. No label before them (the chosen one says what the row is), no
+ * second press of a period chip (not found, not understood), and no icon before each word
+ * (tried: they said the words again, and there was no room for them on a small phone).
+ * Each takes a touch 45px tall (`after:`).
+ * It shares its line with the count of hidden coins, at the left (page.tsx, hidden.tsx).
+ */
+export async function SortChips({ period, found, sort }: { period: Promise<Period>; found: Promise<number | null>; sort: Promise<Sort> }) {
+  const [p, coin, by] = await Promise.all([period, found, sort])
+  const ways: [Sort, string][] = [
+    [null, 'Market cap'],
+    ['gain', 'Gainers'],
+    ['loss', 'Losers'],
+  ]
+  return (
+    <nav aria-label="Sort the list by" className="flex shrink-0 gap-1 font-mono text-[11px] leading-none tracking-[0.04em] max-sm:group-has-[[aria-expanded=true]]/bar:hidden">
+      {ways.map(([way, word]) => (
+        <Link
+          key={word}
+          href={home(p, coin, way)}
+          aria-current={way === by ? 'true' : undefined}
+          scroll={false}
+          className="relative rounded-[5px] border border-transparent px-2 py-[5px] whitespace-nowrap text-white/60 transition-colors duration-150 max-[359px]:px-1.5 after:absolute after:-inset-x-0.5 after:-inset-y-3 hover:text-white/90 aria-[current]:border-[#543a2e]/75 aria-[current]:bg-[#2e1f19]/90 aria-[current]:text-[#efe4dd] aria-[current]:shadow-[inset_0_-2px_0_0_rgb(255_170_120/0.06)] sm:after:-inset-y-1.5"
+        >
+          {word}
         </Link>
       ))}
     </nav>
@@ -183,8 +227,8 @@ export function CoinListLoading() {
   )
 }
 
-export async function CoinList({ period, found }: { period: Promise<Period>; found: Promise<number | null> }) {
-  const [{ coins: top }, p, coin, jar] = await Promise.all([getTopCaps(), period, found, cookies()])
+export async function CoinList({ period, found, sort }: { period: Promise<Period>; found: Promise<number | null>; sort: Promise<Sort> }) {
+  const [{ coins: top }, p, coin, by, jar] = await Promise.all([getTopCaps(), period, found, sort, cookies()])
   // A coin found by search, from outside the top 100, goes above the list as a card like any
   // other (it opens, and it can be dragged onto the rest). One from the list is not repeated.
   // Under it are Keep and Clear. The coins this visitor has kept (lib/kept.ts; any coin can
@@ -196,7 +240,19 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
   const extra = over.found
   const lastKept = over.kept.at(-1)
   const before = (extra ? 1 : 0) + over.kept.length
-  const shown = [...(extra ? [extra] : []), ...over.kept, ...over.rest]
+  // The list itself, under those: by market cap, or by the change shown (SortChips). Each
+  // card keeps its market cap rank.
+  // For a year the list has no figure to order by: every coin's year is fetched for it (each
+  // is cached for a day, so this is slow once a day at most), and a coin not yet a year old,
+  // or whose year cannot be had, goes last.
+  const years = by && p === '1y' ? new Map(await Promise.all(over.rest.map(async (c) => [c.id, yearAgo(await getYear(c.id).catch(() => []))] as const))) : null
+  const moved = (c: (typeof top)[number]) => {
+    if (!years) return listed(c.quote.USD, p)
+    const ago = years.get(c.id)
+    return ago ? (c.quote.USD.price / ago - 1) * 100 : null
+  }
+  const rest = by ? movers(over.rest, moved, by) : over.rest
+  const shown = [...(extra ? [extra] : []), ...over.kept, ...rest]
   const inTop = new Set(top.map((c) => c.id))
   return (
     <>

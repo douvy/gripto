@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { KEPT_COOKIE, KEPT_MAX, above, keptCookie, parseKept, withKept, withMoved, withoutKept } from './kept.ts'
+import { KEPT_COOKIE, KEPT_MAX, above, keptCookie, movers, parseKept, withKept, withMoved, withoutKept } from './kept.ts'
 
 test('parseKept reads the ids from the cookie', () => {
   assert.deepEqual(parseKept('24478.5994'), [24478, 5994])
@@ -87,4 +87,20 @@ test('above keeps a kept coin over the list whichever side of the last place it 
   assert.deepEqual(outside.kept, [coin(2, 2)])
   assert.deepEqual(inside.rest, [coin(1, 1)])
   assert.deepEqual(outside.rest, [coin(1, 1)])
+})
+
+test('movers puts the biggest gain first, or the biggest loss, and a coin with no figure last', () => {
+  const coins = [
+    { id: 1, pct: 0.3 },
+    { id: 2, pct: -4 },
+    { id: 3, pct: null },
+    { id: 4, pct: 12 },
+    { id: 5, pct: 0.3 },
+  ]
+  const ids = (first: 'gain' | 'loss') => movers(coins, (c) => c.pct, first).map((c) => c.id)
+  // 1 and 5 are level: they stay in the order they came in, by market cap.
+  assert.deepEqual(ids('gain'), [4, 1, 5, 2, 3])
+  assert.deepEqual(ids('loss'), [2, 1, 5, 4, 3])
+  // The list given is left as it was.
+  assert.deepEqual(coins.map((c) => c.id), [1, 2, 3, 4, 5])
 })

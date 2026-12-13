@@ -1,9 +1,11 @@
 import { Suspense } from 'react'
 
+import { SORTS, type Sort } from '@/lib/kept'
+
 import { Capy } from './capy'
 import { CapyPeek } from './capy-peek'
 import { CapyToss } from './capy-motion'
-import { CoinList, CoinListLoading, DEFAULT, Fresh, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
+import { CoinList, CoinListLoading, DEFAULT, Fresh, MarketTotal, PeriodChips, PERIODS, SortChips, type Period } from './coin-list'
 import { HiddenShelf } from './hidden'
 import { Search } from './search'
 import { TabTitle } from './tab-title'
@@ -13,11 +15,17 @@ function parsePeriod(value: string | string[] | undefined): Period {
   return PERIODS.find((p) => p === value) ?? DEFAULT
 }
 
+/** `?sort=`: the list by its change (gain or loss first), or by market cap on anything else. */
+function parseSort(value: string | string[] | undefined): Sort {
+  return SORTS.find((s) => s === value) ?? null
+}
+
 export default function Page({ searchParams }: PageProps<'/'>) {
   // Reading the query makes the list dynamic; the shell around it prerenders.
   const period = searchParams.then((p) => parsePeriod(p.change))
   // `?coin=`: a coin found by search that is not in the top 100, shown above the list.
   const found = searchParams.then((p) => (typeof p.coin === 'string' && /^\d+$/.test(p.coin) ? Number(p.coin) : null))
+  const sort = searchParams.then((p) => parseSort(p.sort))
   return (
     <>
       {/* The header stays at the top while the list scrolls under it, with a hairline under
@@ -48,7 +56,7 @@ export default function Page({ searchParams }: PageProps<'/'>) {
           <div className="flex items-center gap-2">
             <Search />
             <Suspense>
-              <PeriodChips period={period} found={found} />
+              <PeriodChips period={period} found={found} sort={sort} />
             </Suspense>
           </div>
         </header>
@@ -59,10 +67,19 @@ export default function Page({ searchParams }: PageProps<'/'>) {
         </Suspense>
       </div>
       <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-5 pb-8 sm:pt-6 sm:pb-12">
-        {/* The coins this visitor has hidden, to be put back: nothing unless there are any. */}
-        <HiddenShelf />
+        {/* One line above the list. At its left the coins this visitor has hidden, to be put
+            back: a count, and nothing unless there are any. At its right the list's order.
+            A fixed height, so nothing under it moves as either arrives. On a phone the
+            hidden coins, once the count is pressed, need the whole line: the order steps
+            aside until it is pressed again (`group/bar`, in SortChips). */}
+        <div className="group/bar -mt-2 -mb-2.5 flex h-[23px] items-center justify-end gap-3">
+          <HiddenShelf />
+          <Suspense>
+            <SortChips period={period} found={found} sort={sort} />
+          </Suspense>
+        </div>
         <Suspense fallback={<CoinListLoading />}>
-          <CoinList period={period} found={found} />
+          <CoinList period={period} found={found} sort={sort} />
         </Suspense>
       </main>
     </>
