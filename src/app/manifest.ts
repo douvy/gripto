@@ -8,8 +8,10 @@ import type { MetadataRoute } from 'next'
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'gripto',
-    short_name: 'gripto',
+    // Capitalised here, as the page's title is: it is the label under the icon, beside other
+    // apps' names. The site writes itself lowercase.
+    name: 'Gripto',
+    short_name: 'Gripto',
     description: 'Crypto prices with zero bloat.',
     start_url: '/',
     display: 'standalone',
