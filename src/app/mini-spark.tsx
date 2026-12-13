@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 
 import { agrees, fit, smoothPath, thin } from '@/lib/chart'
 
-import { sparkPoints } from './flip-list'
+import { setChange, sparkPoints, yearChange } from './flip-list'
 
 // Kept clear between the small chart and the name or the cap at its left: with less, the row
 // goes without one.
@@ -36,12 +36,15 @@ const EDGE = 2.5
  *
  * `up`: whether the change beside it is a gain. A line that ends the other way is not drawn
  * (lib/chart.ts, `agrees`: about 3 rows in 100 over a day).
+ * For a year (`file` 1y, `up` null) there is no change beside it until this has the year's
+ * prices: the row's change is worked out from them and written with the line, so the two
+ * cannot disagree. A coin not yet a year old gets neither.
  * `calm`, a coin pegged to a currency: kept to the middle, as on the card. Its file is only
  * a shape, and at full height a move of 0.03% was a spike. Which way so flat a line ends
  * cannot be seen, so it is not held to `up`.
  * `delay`: ms before the line draws itself in, so the first rows' go one after another.
  */
-export function MiniSpark({ id, file, up, calm, delay }: { id: number; file: '1d' | '7d'; up: boolean; calm: boolean; delay: number }) {
+export function MiniSpark({ id, file, up, calm, delay }: { id: number; file: '1d' | '7d' | '1y'; up: boolean | null; calm: boolean; delay: number }) {
   const ref = useRef<HTMLSpanElement>(null)
   // Only the first drawing waits: read once, so a later value does not run the effect again.
   const wait = useRef(delay)
@@ -49,7 +52,8 @@ export function MiniSpark({ id, file, up, calm, delay }: { id: number; file: '1d
   useEffect(() => {
     const el = ref.current
     const row = el?.closest<HTMLElement>('[data-row]')
-    if (!el || !row) return
+    const li = row?.closest('li')
+    if (!el || !row || !li) return
     let live = true
     let pts: [number, number][] | null = null
     let drawn = false
@@ -66,7 +70,8 @@ export function MiniSpark({ id, file, up, calm, delay }: { id: number; file: '1d
         if (at.bottom <= box.top || at.top >= box.bottom) return true
         return [...line.children].every((c) => c.getBoundingClientRect().right + ROOM <= box.left)
       })
-      if (!fits || (!calm && !agrees(pts.map((p) => p[1]), up))) {
+      const told = up === null ? yearChange(li) !== null : calm || agrees(pts.map((p) => p[1]), up)
+      if (!fits || !told) {
         el.replaceChildren()
         return
       }
@@ -92,6 +97,9 @@ export function MiniSpark({ id, file, up, calm, delay }: { id: number; file: '1d
           (got) => {
             if (!live) return
             pts = got
+            // The year's change, beside the line it is read from. An open row's change is its
+            // card's; flip-list.tsx puts this one back when it shuts.
+            if (file === '1y' && !li.hasAttribute('data-open')) setChange(li, '1Y', yearChange(li))
             draw()
           },
           () => {}, // no chart for this coin: the row goes without

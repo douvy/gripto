@@ -213,14 +213,51 @@ const sparks = new Map<string, Promise<[number, number][]>>()
 // opened after, until the page is left.
 let range = '1d'
 
+// What each coin cost a year ago, by id, for the change over a year (the list has no such
+// figure). Only for a coin whose points do go back a year: one listed four months ago has
+// four months of them, and its change since then is not its change over a year.
+const yearAgo = new Map<string, number>()
+const NEARLY_A_YEAR = 350 * DAY
+
 /** A coin's price over the past year from this site's own route, as points like the files'. */
 const yearPoints = (id: string): Promise<[number, number][]> =>
   fetch(`/api/history/${id}`)
     .then((r) => (r.ok ? (r.json() as Promise<[number, number][]>) : Promise.reject(new Error(String(r.status)))))
     .then((rows) => {
       if (rows.length < 2) throw new Error('no points')
+      if (rows[rows.length - 1][0] - rows[0][0] >= NEARLY_A_YEAR && rows[0][1] > 0) yearAgo.set(id, rows[0][1])
       return rows.map(([ms, usd]): [number, number] => [ms, -usd]) // y runs downward, as in the files
     })
+
+/**
+ * A row's change over the past year, percent: its price now (`data-price`, which React keeps
+ * to the list's latest) against a year ago. Null until that coin's year has been fetched
+ * (`sparkPoints('1y', id)`), and for a coin not yet a year old.
+ */
+export function yearChange(li: HTMLElement): number | null {
+  const ago = yearAgo.get(li.dataset.id ?? '')
+  const now = Number(li.dataset.price)
+  return ago && now > 0 ? (now / ago - 1) * 100 : null
+}
+
+/**
+ * Write a row's change: what it is over, the percent, the arrow's turn and the colour. The
+ * parts are React's; each is written the way React writes it, so it can still update them.
+ */
+export function setChange(li: HTMLElement, over: string, pct: number | null) {
+  const note = li.querySelector<HTMLElement>('[data-flip-note]')
+  const word = note?.querySelector('[data-change-over]')
+  const figure = note?.querySelector('[data-change]')
+  if (!note || !word || !figure) return
+  word.textContent = over
+  figure.textContent = percent(pct)
+  // No figure: the dash alone, in the label's grey.
+  const up = pct === null || rising(pct)
+  const arrow = note.querySelector('[data-arrow] svg')
+  arrow?.classList.toggle('rotate-90', !up)
+  arrow?.parentElement?.classList.toggle('hidden', pct === null)
+  note.style.color = pct === null ? 'rgb(255 255 255 / 0.45)' : up ? '#14c94d' : '#ff4a4d'
+}
 
 /**
  * The points of a coin's chart for a span, y running downward. Kept for the page's life, and
@@ -602,25 +639,11 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     // pictures behind them are taken again once the 280ms is over.
     // Fetch (once) and draw an open row's chart for the span in `range`, and mark that span's
     // chip. Drawn only if, when the points arrive, the row is still open and still wants them.
-    // Write a row's change: what it is over, the percent, the arrow's turn and the colour.
-    const setChange = (li: HTMLLIElement, over: string, pct: number | null) => {
-      const note = li.querySelector<HTMLElement>('[data-flip-note]')
-      const word = note?.querySelector('[data-change-over]')
-      const figure = note?.querySelector('[data-change]')
-      if (!note || !word || !figure) return
-      word.textContent = over
-      figure.textContent = percent(pct)
-      // No figure: the dash alone, in the label's grey.
-      const up = pct === null || rising(pct)
-      const arrow = note.querySelector('[data-arrow] svg')
-      arrow?.classList.toggle('rotate-90', !up)
-      arrow?.parentElement?.classList.toggle('hidden', pct === null)
-      note.style.color = pct === null ? 'rgb(255 255 255 / 0.45)' : up ? '#14c94d' : '#ff4a4d'
-    }
     /** Back to the change the row shows shut. */
     const homeChange = (li: HTMLLIElement) => {
       const home = coins[Number(li.dataset.i)]?.home
-      if (home) setChange(li, ...home)
+      // The list has no figure for a year: that one is worked out here, once it can be.
+      if (home) setChange(li, home[0], home[1] ?? (home[0] === '1Y' ? yearChange(li) : null))
     }
 
     const spark = (li: HTMLLIElement) => {
@@ -1104,6 +1127,9 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     // React has then written the shut rows' change into a row left open: put its own back.
     const stillOpen = ol.querySelector<HTMLLIElement>('li[data-open]')
     if (stillOpen) spark(stillOpen)
+    // And the shut rows: a change written here (a year's, or one left from an open card) is
+    // not React's to correct when the period or the prices change, so each is set again.
+    for (const li of rows()) if (li !== stillOpen) homeChange(li)
 
     // Coins were hidden or shown again (hidden.tsx): rows came or went, and the glass on
     // the rest has moved without being told.

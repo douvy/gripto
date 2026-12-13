@@ -18,7 +18,10 @@ import { Refresh } from './refresh'
 import milady from './milady.png'
 
 // The window the change under each price covers. The list itself is always the top 100.
-export const PERIODS = ['1h', '24h', '7d'] as const
+// The list's data has a figure for the first three. A year's is worked out in the browser,
+// row by row as each comes near the screen, from that coin's year of prices (the same ones
+// its card's 1Y chart draws: flip-list.tsx, `yearChange`); until then the row shows a dash.
+export const PERIODS = ['1h', '24h', '7d', '1y'] as const
 export type Period = (typeof PERIODS)[number]
 export const DEFAULT: Period = '24h'
 
@@ -55,13 +58,18 @@ function Arrow({ up }: { up: boolean }) {
   )
 }
 
+/** A coin's change over a period, percent, as the list has it: it has none for a year. */
+function listed(q: { percent_change_1h: number | null; percent_change_24h: number | null; percent_change_7d: number | null }, p: Period): number | null {
+  return p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : p === '1y' ? null : q.percent_change_24h
+}
+
 /** The page's address for a period, keeping the coin search found (if any) above the list. */
 function home(p: Period, coin: number | null): string {
   const query = [p === DEFAULT ? '' : `change=${p}`, coin ? `coin=${coin}` : ''].filter(Boolean).join('&')
   return query ? `/?${query}` : '/'
 }
 
-/** The 1h / 24h / 7d chips. Small and quiet: only the current one has a fill and an edge, with a
+/** The 1h / 24h / 7d / 1y chips. Small and quiet: only the current one has a fill and an edge, with a
  *  thicker bottom edge (a lip, like a key cap). */
 export async function PeriodChips({ period, found }: { period: Promise<Period>; found: Promise<number | null> }) {
   const [current, coin] = await Promise.all([period, found])
@@ -203,14 +211,14 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
             cap: q.market_cap,
             pegged: pegged(c.tags),
             // The change the row shows shut, and the ones it shows open, by the chart's span.
-            home: [p.toUpperCase(), p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h] as [string, number | null],
+            home: [p.toUpperCase(), listed(q, p)] as [string, number | null],
             changes: { '1d': q.percent_change_24h, '7d': q.percent_change_7d, '30d': q.percent_change_30d },
           }
         })}
       >
         {shown.flatMap((c, i) => {
           const q = c.quote.USD
-          const change = p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : q.percent_change_24h
+          const change = listed(q, p)
           // No figure (null): a dash, in neither green nor red, with no arrow.
           const up = change === null || rising(change)
           // The figures a pressed row opens to show. All from the same response as the row:
@@ -361,13 +369,14 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           size, level with the middle of the figures, and the chart is placed
                           from it. From 640px the chart is placed from the row instead (which
                           is `relative` for it), in its own column.
-                          For 24H and 7D only: there is a chart file for a day and for a week,
-                          none for an hour, and a day's line beside an hour's change would be
-                          a line and a figure about two different things. None either for a
-                          coin with no change to go beside. */}
-                      {p !== '1h' && change !== null && (
+                          Not for 1H: there is a chart file for a day and for a week and a
+                          year of prices, none for an hour, and a day's line beside an hour's
+                          change would be a line and a figure about two different things. None
+                          either for a coin with no change to go beside. For 1Y the chart
+                          brings the change with it (see PERIODS). */}
+                      {p !== '1h' && (change !== null || p === '1y') && (
                         <span className="inline-block size-0 align-middle max-sm:relative">
-                          <MiniSpark id={c.id} file={p === '7d' ? '7d' : '1d'} up={up} calm={pegged(c.tags)} delay={n < 10 ? Math.max(n, 0) * 30 + 150 : 0} />
+                          <MiniSpark id={c.id} file={p === '7d' ? '7d' : p === '1y' ? '1y' : '1d'} up={p === '1y' ? null : up} calm={pegged(c.tags)} delay={n < 10 ? Math.max(n, 0) * 30 + 150 : 0} />
                         </span>
                       )}
                       <span data-arrow className={change === null ? 'hidden' : undefined}>
