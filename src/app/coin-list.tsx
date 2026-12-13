@@ -363,7 +363,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                   <div className="min-h-0 overflow-hidden">
                     {/* The full width of the card, from under the logo: set in under the name, the
                         panel left the whole column under the logo empty. */}
-                    <div className="mx-4 border-t border-white/7 pt-3 pb-4 sm:mx-5">
+                    <div className="rule-top mx-4 pt-3 pb-4 sm:mx-5">
                       {/* The price over a span of time, drawn by flip-list.tsx when the row opens,
                           and the spans to choose from (`data-range` names each). It opens on
                           a day. flip-list.tsx marks the one showing with `aria-pressed`.
@@ -375,12 +375,14 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           width; with a mouse 6px above and below. */}
                       <div className="flex items-baseline gap-1.5 sm:gap-1">
                         {/* The price at the start of the chart's span (where the chart's dotted
-                            line is): the label, then the figure, written by flip-list.tsx with
+                            line is): when that was ("24H ago", "1W ago": `data-from-when`), then the figure, both written by flip-list.tsx with
                             the change it goes with. In the panel's two voices, like the figures
-                            under the chart. */}
+                            under the chart. The label is lifted 1.5px off the shared baseline:
+                            its capitals are 3px shorter than the figure's digits, and on the
+                            baseline it looked sunk beside them. */}
                         <span className="mr-auto flex items-baseline gap-1.5 leading-none">
-                          <span className="font-mono text-[11px] tracking-[0.02em] text-white/45">from</span>
-                          <span data-from className="font-sans text-[12px] text-white/70 tabular-nums" />
+                          <span data-from-when className="relative -top-[1.5px] font-mono text-[11px] tracking-[0.02em] text-white/50">24H ago</span>
+                          <span data-from className="font-sans text-[15px] font-medium text-white/95 tabular-nums" />
                         </span>
                         {RANGES.map(([file, label]) => (
                           <button key={file} type="button" data-range={file} className="relative cursor-pointer rounded-[5px] px-2 py-[5px] font-mono text-[11px] leading-none tracking-[0.04em] text-white/45 transition-colors duration-150 after:absolute after:-inset-x-[3px] after:-inset-y-3 hover:text-white/75 aria-pressed:bg-white/9 aria-pressed:text-white/95 sm:px-1.5 sm:after:inset-x-0 sm:after:-inset-y-1.5">
@@ -396,11 +398,11 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           One hairline, under the chart; the lines are told apart by their even
                           spacing (a line between each read as a settings menu). One column on
                           a wide card too. Figures only: the chart is the one drawing in a card. */}
-                      <dl className="mt-2 border-t border-white/6 pt-1.5 tabular-nums">
+                      <dl className="rule-top mt-2 pt-2 tabular-nums">
                         {stats.map(([label, value]) => (
-                          <div key={label} className="flex h-[27px] items-center justify-between gap-4">
-                            <dt className="shrink-0 font-mono text-[11px] leading-none tracking-[0.02em] text-white/45">{label}</dt>
-                            <dd className="truncate font-sans text-[13px] leading-none text-white/85">{value}</dd>
+                          <div key={label} className="flex h-[29px] items-center justify-between gap-4">
+                            <dt className="shrink-0 font-mono text-[11px] leading-none tracking-[0.02em] text-white/50">{label}</dt>
+                            <dd className="truncate font-sans text-[14px] leading-none text-white/90">{value}</dd>
                           </div>
                         ))}
                       </dl>
@@ -414,7 +416,7 @@ export async function CoinList({ period, found }: { period: Promise<Period>; fou
                           back where its rank has it.
                           Hide: off the list (flip-list.tsx; it is put back from the row above
                           the list: HiddenShelf). */}
-                      <div className="mt-2 -mb-2.5 grid grid-cols-2 border-t border-white/[0.045]">
+                      <div className="rule-top mt-2 -mb-2.5 grid grid-cols-2">
                         <KeepToggle id={c.id} kept={over.kept.includes(c)} href={home(p, null)} className={FOOT} />
                         <button type="button" data-hide className={FOOT}>
                           <svg viewBox="0 0 16 16" aria-hidden className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">

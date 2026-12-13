@@ -82,6 +82,12 @@ li[data-i] [data-glass-host] > canvas {
   mask-composite: exclude;
 }
 
+/* A hairline along the top of a part of an open card, faded out at both ends: a solid line
+   from edge to edge boxed each part in. */
+.rule-top {
+  background: linear-gradient(to right, rgb(255 255 255 / 0), rgb(255 255 255 / 0.1) 20%, rgb(255 255 255 / 0.1) 80%, rgb(255 255 255 / 0)) top / 100% 1px no-repeat;
+}
+
 /* The strip under each card (see the lip in coin-list.tsx): a slate a step lighter than the
    card, with a hairline edge. Not there at the bottom left, the faint corner: with the lip
    under it that corner had two edges, 3px apart. It comes in toward the lit corner. */

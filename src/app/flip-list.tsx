@@ -81,9 +81,15 @@ const FADE = 180
 const SPARK = 'https://s3.coinmarketcap.com/generated/sparklines/web'
 const SPARK_PAD = 15 // above and below the line: room for the dot's ring at a high or a low
 const SPARK_LEFT = 2
-// The fill under the line and the field of dots behind it fade out over this much (px) at the
-// chart's two ends, and the dots at its top and bottom too: a ground with no edges, not a box.
+// What is under the line fades out over this much (px) at the chart's left end: a ground
+// with no edges, not a box. It is a field of fine dots in the line's colour, only under the
+// line (the line is its top edge) and thinning toward the bottom, over the faintest wash of
+// the colour. Dots across the whole slot, in white, read as noise on the near-black open
+// card, and a halo round the line as a smudge.
 const SPARK_EDGE = 30
+// At the right it is the last few px only: the ground runs up to the middle of the dot at the
+// line's end, and stops there.
+const SPARK_END = 4
 // A line of more points than this is a shape of its own, and is not smoothed (a week has 167).
 const SPARK_DENSE = 80
 // The tag with the price now, at the chart's right edge: its height, the room either side of
@@ -285,17 +291,19 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up
     'beforeend',
     `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
     <defs>
-      <linearGradient id="${id}-a" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${SPARK_PAD}" y2="${h}"><stop offset="0" stop-color="${colour}" stop-opacity="0.1"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></linearGradient>
-      <pattern id="${id}-g" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.7" fill="#fff" fill-opacity="0.1"/></pattern>
-      <linearGradient id="${id}-x" gradientUnits="userSpaceOnUse" x1="0" x2="${right.toFixed(1)}" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="${(SPARK_EDGE / right).toFixed(3)}" stop-color="#fff"/><stop offset="${(1 - SPARK_EDGE / right).toFixed(3)}" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <linearGradient id="${id}-y" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${h}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.2" stop-color="#fff"/><stop offset="0.8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <mask id="${id}-mx" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${right.toFixed(1)}" height="${h}" fill="url(#${id}-x)"/></mask>
+      <linearGradient id="${id}-a" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${SPARK_PAD}" y2="${h}"><stop offset="0" stop-color="${colour}" stop-opacity="0.13"/><stop offset="0.6" stop-color="${colour}" stop-opacity="0.04"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></linearGradient>
+      <pattern id="${id}-g" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="0.8" fill="${colour}"/></pattern>
+      <linearGradient id="${id}-y" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${SPARK_PAD}" y2="${h}"><stop offset="0" stop-color="#fff" stop-opacity="0.7"/><stop offset="0.75" stop-color="#fff" stop-opacity="0.18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <mask id="${id}-my" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="url(#${id}-y)"/></mask>
+      <linearGradient id="${id}-x" gradientUnits="userSpaceOnUse" x1="0" x2="${right.toFixed(1)}" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="${(SPARK_EDGE / right).toFixed(3)}" stop-color="#fff"/><stop offset="${(1 - SPARK_END / right).toFixed(3)}" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="${id}-mx" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${right.toFixed(1)}" height="${h}" fill="url(#${id}-x)"/></mask>
       <clipPath id="${id}-c"><rect data-clip x="-20" y="-20" width="${w + 40}" height="${h + 40}"/></clipPath>
     </defs>
     <g mask="url(#${id}-mx)">
-      <g mask="url(#${id}-my)"><rect width="${right.toFixed(1)}" height="${h}" fill="url(#${id}-g)"/></g>
-      <path data-area d="${d}L${ex.toFixed(1)} ${h}L${at[0][0].toFixed(1)} ${h}Z" fill="url(#${id}-a)"/>
+      <g data-area>
+        <path d="${d}L${ex.toFixed(1)} ${h}L${at[0][0].toFixed(1)} ${h}Z" fill="url(#${id}-a)"/>
+        <g mask="url(#${id}-my)"><path d="${d}L${ex.toFixed(1)} ${h}L${at[0][0].toFixed(1)} ${h}Z" fill="url(#${id}-g)"/></g>
+      </g>
     </g>
     <g data-live>
       <line x1="${SPARK_LEFT}" x2="${w - tag - 3}" y1="${ey.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${colour}" stroke-opacity="0.38" stroke-width="1" stroke-dasharray="2 4" stroke-linecap="round"/>
@@ -303,7 +311,7 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up
       <text class="font-mono" x="${w - tag / 2}" y="${(ty + 3.9).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#08110b">${now}</text>
     </g>
     <path data-ghost d="${d}" fill="none" stroke="${colour}" stroke-opacity="0.3" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" style="display:none"/>
-    <g clip-path="url(#${id}-c)"><path data-line d="${d}" fill="none" stroke="${colour}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 5px ${colour}73)"/></g>
+    <g clip-path="url(#${id}-c)"><path data-line d="${d}" fill="none" stroke="${colour}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /></g>
     <g data-tip><circle class="spark-halo" r="5" fill="${colour}"/><circle r="9.5" fill="${colour}" fill-opacity="0.16" stroke="${colour}" stroke-opacity="0.5" stroke-width="1.25"/><circle r="5" fill="${colour}"/></g>
     <g data-scrub style="display:none">
       <line data-hair y1="15" y2="${h}" stroke="#fff" stroke-opacity="0.3" stroke-width="1"/>
@@ -314,7 +322,7 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up
   )
   const svg = box.lastElementChild as SVGSVGElement
   const line = svg.querySelector<SVGPathElement>('[data-line]')
-  const area = svg.querySelector<SVGPathElement>('[data-area]')
+  const area = svg.querySelector<SVGGElement>('[data-area]')
   const tip = svg.querySelector<SVGGElement>('[data-tip]')
   const live = svg.querySelector<SVGGElement>('[data-live]')
   if (!line || !area || !tip || !live) return
@@ -601,6 +609,9 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         setChange(li, SPANS[file] ?? file, pct)
         const from = li.querySelector('[data-from]')
         if (from && coin && pct > -100) from.textContent = price(coin.price / (1 + pct / 100))
+        // And when that was, in the chip's own word: "1W ago".
+        const when = li.querySelector('[data-from-when]')
+        if (when) when.textContent = `${SPANS[file] ?? file} ago`
       }
       if (pct !== undefined) show(pct)
       for (const chip of li.querySelectorAll('[data-range]')) chip.setAttribute('aria-pressed', String(chip.getAttribute('data-range') === file))
