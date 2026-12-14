@@ -11,6 +11,7 @@ import { pegged } from '@/lib/flip'
 import { cap, displayName, percent, price, rising, trim } from '@/lib/format'
 import { KEPT_COOKIE, type Sort, above, movers, parseKept } from '@/lib/kept'
 
+import { Arrow } from './arrow'
 import { CapyCoin } from './capy-motion'
 import { FlipList } from './flip-list'
 import { Keep, KeepToggle } from './kept'
@@ -50,15 +51,6 @@ const FOOT =
 // and turns the text dark. These only apply where the WebGL glass draws.
 const TINT = 0.06
 const OPTICS = { light: 1, rim: 0.5, rimWidth: 0.4, bevel: 0.3, inner: 0, refraction: 0, mirror: 0, caustic: 0, reflection: 0, saturation: 1.15, dark: { tintColor: '#12151f', borderAlpha: 0, outlineAlpha: 0 } }
-
-/** Up-right for a gain, down-right for a loss. */
-function Arrow({ up }: { up: boolean }) {
-  return (
-    <svg viewBox="0 0 12 12" aria-hidden className={`mr-[0.35em] inline size-[0.75em] align-[-0.02em] ${up ? '' : 'rotate-90'}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2.5 9.5l7-7M4 2.5h5.5v5.5" />
-    </svg>
-  )
-}
 
 /** A coin's change over a period, percent, as the list has it: it has none for a year. */
 function listed(q: { percent_change_1h: number | null; percent_change_24h: number | null; percent_change_7d: number | null }, p: Period): number | null {

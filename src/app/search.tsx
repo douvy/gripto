@@ -2,17 +2,27 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 
-import { displayName, price } from '@/lib/format'
+import { displayName, percent, price, rising } from '@/lib/format'
 import { matched, search, type Hit } from '@/lib/search'
 
+import { Arrow } from './arrow'
 import { unhide } from './hidden'
 
-/** A key, as a small hairline box. */
-function Key({ children }: { children: string }) {
-  return <kbd className="rounded-[4px] border border-white/10 bg-white/4 px-1.5 py-0.5 font-mono text-[11px] leading-none text-white/60">{children}</kbd>
+/** A key, as a small hairline tag: the one beside the glass in the header. */
+function Key({ children }: { children: React.ReactNode }) {
+  return <kbd className="flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-white/10 bg-white/3 px-[5px] font-mono text-[11px] leading-none text-white/60">{children}</kbd>
+}
+
+/** An arrow on a key, drawn (as a letter each came from whichever font had it). `d`: its path. */
+function Glyph({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden className="size-2.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  )
 }
 
 /** A piece of a result, with the letters that were typed lit in it (`on`), if they are there. */
@@ -57,34 +67,53 @@ function reveal(id: number, top = false): boolean {
  */
 export function Search() {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
+  // 'leaving': shut by the user, still on screen for the moment it takes to go.
+  const [stage, setStage] = useState<'shut' | 'open' | 'leaving'>('shut')
   const [typed, setTyped] = useState('')
   const [coins, setCoins] = useState<Hit[] | 'failed' | null>(null)
   const [active, setActive] = useState(0)
+  // Nothing typed yet in this opening: the rows arrive one after another (search-row). Not
+  // again once the box has been typed in, or clearing it would set them all off again.
+  const [fresh, setFresh] = useState(true)
   const apple = useSyncExternalStore(noStore, isApple, () => true)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
+  const rows = useRef<HTMLDivElement>(null)
+  const cap = useRef<HTMLSpanElement>(null)
+  // Where the cap last was: which result, of which search.
+  const capAt = useRef<{ i: number; q: string } | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+
+  // A new opening starts empty, even one that interrupts the last one's leaving.
+  const show = () => {
+    setTyped('')
+    setActive(0)
+    setFresh(true)
+    setStage('open')
+  }
+  const close = () => setStage((s) => (s === 'open' ? 'leaving' : s))
 
   // ⌘K / Ctrl K anywhere; `/` when not typing somewhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase()
-      if (k === 'k' && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault()
-        setOpen((o) => !o)
-      } else if (k === '/' && !(e.target as Element).closest('input, textarea, [contenteditable]')) {
-        e.preventDefault()
-        setOpen(true)
-      }
+      const slash = k === '/' && !(e.target as Element).closest('input, textarea, [contenteditable]')
+      if (!slash && !(k === 'k' && (e.metaKey || e.ctrlKey))) return
+      e.preventDefault()
+      if (stage !== 'open') {
+        setTyped('')
+        setActive(0)
+        setFresh(true)
+        setStage('open')
+      } else if (!slash) setStage('leaving')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [stage])
 
   // Open: fetch the coins if there are none yet, and hold the page still under the box.
   useEffect(() => {
-    if (!open) return
+    if (stage !== 'open') return
     let gone = false
     if (!Array.isArray(coins)) {
       fetch('/api/coins')
@@ -102,26 +131,31 @@ export function Search() {
     }
     // `coins` is read once per opening: a fetch that lands must not start another.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }, [stage])
+
+  // Leaving: the page is the user's again at once (focus, scrolling: the effect above has let
+  // go of it), and the box is taken away when it has faded (search-out in globals.css, 130ms),
+  // or at once where motion is reduced and nothing fades.
+  useEffect(() => {
+    if (stage !== 'leaving') return
+    // Back to the button that opens it: left alone, focus fell to the page, and the next Tab
+    // started from the top. Without the focus ring, though (`data-quiet`, until focus leaves):
+    // after Esc the browser drew it round the button, as if something there wanted attention.
+    const button = trigger.current
+    if (button) {
+      button.dataset.quiet = ''
+      button.addEventListener('blur', () => delete button.dataset.quiet, { once: true })
+      button.focus()
+    }
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const gone = window.setTimeout(() => setStage('shut'), still ? 0 : 130)
+    return () => window.clearTimeout(gone)
+  }, [stage])
 
   // Keep the chosen result in sight as the arrows move it.
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [active])
-
-  const close = () => {
-    setOpen(false)
-    setTyped('')
-    setActive(0)
-    // Back to the button that opens it: left alone, focus fell to the page, and the next Tab
-    // started from the top. Without the focus ring, though (`data-quiet`, until focus leaves):
-    // after Esc the browser drew it round the button, as if something there wanted attention.
-    const button = trigger.current
-    if (!button) return
-    button.dataset.quiet = ''
-    button.addEventListener('blur', () => delete button.dataset.quiet, { once: true })
-    button.focus()
-  }
 
   const hits = Array.isArray(coins) ? search(coins, typed) : []
   // Two groups, each in the order search gave: the list's own coins, then the ones outside it.
@@ -131,10 +165,38 @@ export function Search() {
   ].filter((g) => g.hits.length)
   const flat = groups.flatMap((g) => g.hits)
   const q = typed.trim()
+  const found = flat.length
+
+  // The chosen result's cap (.search-cap in globals.css): one, for the whole list, put behind
+  // the chosen row by its top and bottom edges. From a row beside it, it slides there (the
+  // edge going first leads, the other follows: `data-back` says which). From further off, or
+  // when the results under it are other results, it is simply there: a slide down a list
+  // that has just changed would be a slide past coins that were never chosen.
+  useLayoutEffect(() => {
+    const box = cap.current
+    const all = rows.current
+    const row = all?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (!box || !all || !row) {
+      capAt.current = null
+      return
+    }
+    const was = capAt.current
+    const slides = was !== null && was.q === q && was.i !== active && Math.abs(was.i - active) <= 2
+    capAt.current = { i: active, q }
+    if (slides) box.toggleAttribute('data-back', active < was.i)
+    else box.style.transition = 'none'
+    box.style.top = `${row.offsetTop}px`
+    box.style.bottom = `${all.offsetHeight - row.offsetTop - row.offsetHeight}px`
+    if (!slides) {
+      // Read, so the place is taken before the transition is given back.
+      void box.offsetHeight
+      box.style.transition = ''
+    }
+  }, [active, q, found, stage])
 
   const choose = (hit: Hit) => {
     close()
-    // After the box is gone and the page can scroll again.
+    // After the page can scroll again.
     requestAnimationFrame(() => {
       if (reveal(hit.id)) return
       // Not a card of the list: ask the server for it, then open it when it has arrived.
@@ -150,6 +212,8 @@ export function Search() {
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') close()
+    // The box has one thing to focus, and Tab would take focus to the page behind it.
+    else if (e.key === 'Tab') e.preventDefault()
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
       if (flat.length) setActive((a) => (a + (e.key === 'ArrowDown' ? 1 : flat.length - 1)) % flat.length)
@@ -167,7 +231,7 @@ export function Search() {
         ref={trigger}
         type="button"
         aria-label="Search coins"
-        onClick={() => setOpen(true)}
+        onClick={show}
         // On touch it is the glass alone, and takes a press 8px beyond what is drawn: 44px, a
         // finger's width.
         // Where there is a keyboard it is the glass and the shortcut, and no box of its own:
@@ -197,15 +261,26 @@ export function Search() {
           <span>K</span>
         </kbd>
       </button>
-      {open &&
+      {stage !== 'shut' &&
         createPortal(
           // `data-glass-skip`: the cards' glass draws a picture of the page; not of this.
-          <div data-glass-skip="" className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-3 pt-[9vh] backdrop-blur-[6px] sm:pt-[14vh]" onPointerDown={(e) => e.target === e.currentTarget && close()}>
-            <div role="dialog" aria-modal="true" aria-label="Search coins" onKeyDown={onKeyDown} className="search-in flex max-h-[min(34rem,calc(100dvh-18vh))] w-full max-w-[560px] flex-col overflow-hidden rounded-lg border border-white/10 bg-[#0e0f14] shadow-[inset_0_1px_0_0_rgb(255_255_255/0.04),0_2px_6px_rgb(0_0_0/0.4),0_24px_80px_rgb(0_0_0/0.6)]">
+          <div
+            data-glass-skip=""
+            data-leaving={stage === 'leaving' ? '' : undefined}
+            className="search-veil fixed inset-0 z-50 flex items-start justify-center bg-[#04050a]/65 px-3 pt-[9vh] backdrop-blur-[8px] sm:pt-[14vh]"
+            onPointerDown={(e) => e.target === e.currentTarget && close()}
+          >
+            {/* The box is made of what the cards are (.search-box): their fill, their blue rising
+                from the bottom edge, their corners. 16px corners, and the rows stand 8px in with
+                8px corners of their own: one centre for both curves.
+                One height from 640px, however many results: sized to them, its bottom edge and
+                its row of keys went up and down with every letter typed. On a phone it is as
+                tall as its results: the keyboard has the rest of the screen. */}
+            <div role="dialog" aria-modal="true" aria-label="Search coins" onKeyDown={onKeyDown} className="search-in search-box flex max-h-[min(35rem,calc(100dvh-18vh))] w-full max-w-[560px] flex-col sm:h-[35rem] overflow-hidden rounded-2xl border border-white/10">
               {/* The glass stands in the results' column of logos, and what is typed begins where
                   their names do: one left edge down the box. */}
               <label className="relative block shrink-0 border-b border-white/8">
-                <svg viewBox="0 0 16 16" aria-hidden className="pointer-events-none absolute top-1/2 left-[23px] size-4 -translate-y-1/2 text-white/35" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                <svg viewBox="0 0 16 16" aria-hidden className="pointer-events-none absolute top-1/2 left-6 size-4 -translate-y-1/2 text-white/40" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
                   <circle cx="7" cy="7" r="4.6" />
                   <path d="M10.5 10.5 14 14" />
                 </svg>
@@ -216,77 +291,136 @@ export function Search() {
                   onChange={(e) => {
                     setTyped(e.target.value)
                     setActive(0)
+                    setFresh(false)
                   }}
                   placeholder="Search coins…"
                   aria-label="Search coins"
                   role="combobox"
                   aria-expanded="true"
                   aria-controls="search-results"
+                  aria-activedescendant={flat[active] ? `search-hit-${flat[active].id}` : undefined}
                   autoComplete="off"
                   autoCorrect="off"
                   autoCapitalize="none"
                   enterKeyHint="search"
                   spellCheck={false}
-                  className="w-full bg-transparent py-4 pr-5 pl-[54px] font-mono text-[16px] leading-none text-white/90 caret-[#e08a4a] outline-none placeholder:text-white/30"
+                  className="h-14 w-full bg-transparent pr-16 pl-14 font-mono text-[16px] leading-none text-white/90 caret-[#e08a4a] outline-none placeholder:text-white/30"
                 />
+                {/* The way out, where it is looked for: the key to press, as a tag that can be
+                    pressed too. On touch there is no such key, and it is a cross, with a
+                    finger's width round it. Not a stop for Tab: Esc is the key. */}
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-label="Close search"
+                  onClick={close}
+                  className="group absolute top-1/2 right-4 flex -translate-y-1/2 cursor-pointer items-center text-white/45 after:absolute after:-inset-3 hover:text-white/85 [@media(pointer:fine)]:after:-inset-1.5"
+                >
+                  <kbd className="hidden h-5 items-center rounded-[4px] border border-white/10 bg-white/3 px-[5px] font-mono text-[11px] leading-none text-white/60 transition-colors group-hover:border-white/16 group-hover:text-white/90 [@media(pointer:fine)]:flex">esc</kbd>
+                  <svg viewBox="0 0 16 16" aria-hidden className="size-4 [@media(pointer:fine)]:hidden" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                    <path d="m4 4 8 8M12 4l-8 8" />
+                  </svg>
+                </button>
               </label>
-              <div ref={list} id="search-results" role="listbox" aria-label="Coins" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
-                {coins === null && <p className="px-5 py-4 font-mono text-[13px] text-white/35">Loading…</p>}
-                {coins === 'failed' && <p className="px-5 py-4 font-mono text-[13px] text-white/45">Search is not loading right now.</p>}
-                {Array.isArray(coins) && !flat.length && <p className="px-5 py-4 font-mono text-[13px] text-white/45">No coin by that name in the top 500.</p>}
-                {groups.map((g, gi) => (
-                  <div key={g.label} className={gi ? 'mt-2 border-t border-white/8' : ''}>
-                    <p className="px-5 pt-3.5 pb-1.5 font-mono text-[11px] leading-none tracking-[0.08em] text-white/35 uppercase">{g.label}</p>
-                    {g.hits.map((h) => {
-                      const i = flat.indexOf(h)
-                      return (
-                        <div
-                          key={h.id}
-                          role="option"
-                          aria-selected={i === active}
-                          onPointerMove={() => i !== active && setActive(i)}
-                          onClick={() => choose(h)}
-                          className="mx-2 flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 aria-selected:bg-white/6"
-                        >
-                          <Image src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${h.id}.png`} alt="" width={22} height={22} unoptimized className="size-[22px] shrink-0 rounded-full" />
-                          <span className="flex min-w-0 flex-1 items-start gap-2">
-                            {/* With something typed, the name steps back and the letters that were typed stay
-                                white: why this coin is here. The same in the ticker. */}
-                            <span className={`truncate font-sans text-[15px] leading-snug font-semibold ${q ? 'text-white/60' : 'text-white/90'}`}>
-                              <Lit text={displayName(h.name)} typed={q} on="text-white" />
-                            </span>
-                            {h.symbol.toUpperCase() !== displayName(h.name).toUpperCase() && (
-                              <span className="mt-[4px] shrink-0 rounded-[3px] bg-[#5c74d6]/[0.17] shadow-[inset_0_0_0_1px_rgb(134_156_236/0.09)] px-[5px] font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#b7c3f0]">
-                                <Lit text={h.symbol} typed={q} on="text-white" />
+              {/* `search-list`: the last rows in sight fade out at the bottom edge, and the bar
+                  it scrolls by is a thin one (globals.css). `scroll-pt`: the height of the line
+                  of labels, which a row brought into view by the arrows must be clear of. */}
+              <div ref={list} id="search-results" role="listbox" aria-label="Coins" className="search-list min-h-0 flex-1 scroll-pt-10 scroll-pb-4 overflow-y-auto overscroll-contain">
+                {/* What each column is, over its column (the rows' own widths and gaps), in the
+                    box's mono caps. The change is the one that needs saying: it is over 24 hours
+                    here whatever period the header is on. It stays as the rows go by under it
+                    (`sticky`, in the list and not above it, so a scroll bar narrows both alike),
+                    and they fade into it (the `after`: the box's fill, thinning out below).
+                    Each of the three is moved right by the tracking after its last letter, which
+                    stood it that much short of its column's right edge. */}
+                <p aria-hidden className="sticky top-0 z-10 flex gap-3 bg-[#0f1016] px-5 pt-4 pb-1 font-mono text-[11px] leading-none tracking-[0.08em] whitespace-nowrap text-white/35 uppercase after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-2 after:bg-linear-to-b after:from-[#0f1016] after:to-transparent">
+                  <span className="min-w-0 flex-1">Coin</span>
+                  <span className="translate-x-[0.08em]">Price</span>
+                  <span className="w-[60px] translate-x-[0.08em] text-right sm:w-[68px] max-[359px]:hidden">24h</span>
+                  <span className="hidden w-10 translate-x-[0.08em] text-right sm:block">Rank</span>
+                </p>
+                {coins === null && <p className="px-5 pt-4 pb-3 font-mono text-[13px] text-white/35">Loading…</p>}
+                {coins === 'failed' && <p className="px-5 pt-4 pb-3 font-mono text-[13px] text-white/45">Search is not loading right now.</p>}
+                {Array.isArray(coins) && !flat.length && <p className="px-5 pt-4 pb-3 font-mono text-[13px] text-white/45">No coin by that name in the top 500.</p>}
+                {/* `relative`: the cap is placed in this, so it goes with the rows as they scroll.
+                    `pt-2`: the height of the fade under the labels, so the first row is clear of
+                    it until the list is scrolled. */}
+                <div ref={rows} className="relative pt-2 pb-4">
+                  <span ref={cap} aria-hidden className="search-cap" hidden={!flat.length} />
+                  {groups.map((g, gi) => (
+                    <div key={g.label} role="group" aria-label={g.label} className={gi ? 'mt-3 border-t border-white/8' : ''}>
+                      {/* The coins from outside the list are named as that, under a line, when the
+                          list's own come before them. Alone they are not: the name stood under
+                          the line of labels as a second one, and their rank says it. */}
+                      {gi > 0 && <p aria-hidden className="px-5 pt-4 pb-2 font-mono text-[11px] leading-none tracking-[0.08em] text-white/35 uppercase">{g.label}</p>}
+                      {g.hits.map((h) => {
+                        const i = flat.indexOf(h)
+                        const up = h.change === null || rising(h.change)
+                        return (
+                          <div
+                            key={h.id}
+                            id={`search-hit-${h.id}`}
+                            role="option"
+                            aria-selected={i === active}
+                            onPointerMove={() => i !== active && setActive(i)}
+                            onClick={() => choose(h)}
+                            // `--n`: its place down the box, for the order the rows arrive in when
+                            // the box opens (search-row).
+                            style={{ '--n': Math.min(i, 12) } as React.CSSProperties}
+                            className={`group/hit relative mx-2 flex h-11 cursor-pointer items-center gap-3 rounded-lg px-3 active:translate-y-px ${fresh ? 'search-row' : ''}`}
+                          >
+                            <Image src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${h.id}.png`} alt="" width={24} height={24} unoptimized className="size-6 shrink-0 rounded-full" />
+                            <span className="flex min-w-0 flex-1 items-start gap-2">
+                              {/* With something typed, the name steps back and the letters that were typed stay
+                                  white: why this coin is here. The same in the ticker. */}
+                              <span className={`truncate font-sans text-[15px] leading-snug font-semibold ${q ? 'text-white/60' : 'text-white/90 group-aria-selected/hit:text-white'}`}>
+                                <Lit text={displayName(h.name)} typed={q} on="text-white" />
                               </span>
-                            )}
-                          </span>
-                          <span className="shrink-0 font-sans text-[14px] text-white/75 tabular-nums">{price(h.price)}</span>
-                          {/* The rank: a dim figure in the box's mono, as on the list's rows, in a column
-                              of its own width so the prices before it line up. Not a tag: the ticker
-                              is the row's one tag. */}
-                          <span className="w-10 shrink-0 text-right font-mono text-[11px] tracking-[0.02em] text-white/40 tabular-nums">#{h.rank}</span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                ))}
+                              {h.symbol.toUpperCase() !== displayName(h.name).toUpperCase() && (
+                                <span className="mt-[4px] shrink-0 rounded-[3px] bg-[#5c74d6]/[0.17] shadow-[inset_0_0_0_1px_rgb(134_156_236/0.09)] px-[5px] font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#b7c3f0]">
+                                  <Lit text={h.symbol} typed={q} on="text-white" />
+                                </span>
+                              )}
+                            </span>
+                            <span className="shrink-0 font-sans text-[14px] text-white/80 tabular-nums group-aria-selected/hit:text-white">{price(h.price)}</span>
+                            {/* Its change over 24 hours, as under a price on the list: the arrow,
+                                the figure, the green or the red. In a column of its own width, so the
+                                prices before it line up. Not under 360px: there it left a
+                                letter or two of the name. */}
+                            <span className={`w-[60px] shrink-0 text-right font-mono text-[12px] sm:w-[68px] max-[359px]:hidden tabular-nums opacity-[0.94] ${h.change === null ? 'text-white/45' : up ? 'text-[#14c94d]' : 'text-[#ff4a4d]'}`}>
+                              {h.change !== null && <Arrow up={up} />}
+                              {percent(h.change)}
+                            </span>
+                            {/* The rank: a dim figure in the box's mono, as on the list's rows, and
+                                bare like theirs: the label over the column says what it is. Not on
+                                a phone: the name, the price and the change are what there is room
+                                for. */}
+                            <span className="hidden w-10 shrink-0 text-right font-mono text-[11px] tracking-[0.02em] text-white/40 tabular-nums sm:block">{h.rank}</span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ))}
+                </div>
               </div>
-              {/* The keys, where there is a keyboard. */}
-              <div className="hidden shrink-0 items-center gap-3 border-t border-white/8 bg-white/[0.02] px-4 py-2.5 font-mono text-[12px] text-white/45 [@media(pointer:fine)]:flex">
-                <span className="mr-auto flex items-center gap-2">
+              {/* The keys, where there is a keyboard. Esc is up beside what is typed. */}
+              <div className="hidden h-10 shrink-0 items-center justify-between border-t border-white/8 px-4 font-mono text-[11px] text-white/45 [@media(pointer:fine)]:flex">
+                <span className="flex items-center gap-2">
                   <span className="flex gap-1">
-                    <Key>↑</Key>
-                    <Key>↓</Key>
+                    <Key>
+                      <Glyph d="M6 10V2M2.5 5.5 6 2l3.5 3.5" />
+                    </Key>
+                    <Key>
+                      <Glyph d="M6 2v8M2.5 6.5 6 10l3.5-3.5" />
+                    </Key>
                   </span>
                   to move
                 </span>
                 <span className="flex items-center gap-2">
-                  <Key>esc</Key> to dismiss
-                </span>
-                <span className="h-4 w-px bg-white/10" />
-                <span className="flex items-center gap-2">
-                  <Key>return</Key> to open
+                  <Key>
+                    <Glyph d="M10 2.5v3a2 2 0 0 1-2 2H2.5M5 5 2.5 7.5 5 10" />
+                  </Key>
+                  to open
                 </span>
               </div>
             </div>

@@ -879,16 +879,119 @@ li[data-open] .mini {
   pointer-events: none;
 }
 
-/* The search box arrives (search.tsx): up 6px and out of nothing, quickly. It was simply
-   there. Not when motion is reduced. */
+/* The search box (search.tsx) is made of what the cards are: their dark fill, and their royal
+   blue rising from the bottom edge, here behind the row of keys. A top edge of light, and a
+   long shadow under it: it stands over the page. */
+.search-box {
+  background:
+    radial-gradient(58% 120px at 46% calc(100% + 34px), rgb(22 34 112 / 0.36) 0%, rgb(18 26 82 / 0.17) 44%, rgb(17 18 25 / 0) 100%),
+    #0f1016;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 2px 6px rgb(0 0 0 / 0.4),
+    0 28px 90px rgb(0 0 0 / 0.65),
+    0 0 48px rgb(26 44 160 / 0.07);
+}
+/* The results go out of sight under a fade at the bottom, not at a cut: there is more below.
+   The list ends with as much padding as the fade is tall, so its last row is clear of it. */
+.search-list {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+  /* Where a scroll bar takes room (Windows, a mouse on a Mac), a thin quiet one. */
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.14) transparent;
+}
+/* The chosen result's cap: one for the list, moved to the chosen row by its top and bottom
+   (search.tsx). Cut like the current period chip in the header: a fill, an edge, a thicker
+   bottom edge. Under a press it goes down a pixel and its bottom edge thins, as a key does. */
+.search-cap {
+  position: absolute;
+  inset-inline: 8px;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-bottom-width: 2px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.055);
+  pointer-events: none;
+}
+.search-list:has([role='option']:active) .search-cap {
+  translate: 0 1px;
+  border-bottom-width: 1px;
+  background: rgb(255 255 255 / 0.075);
+}
+/* How the box moves. None of it when motion is reduced.
+   Arriving: the page dims, and the box comes up 10px and out of nothing as it grows the last
+   of its size. Its rows follow, one after another down the box.
+   The cap slides from a row to the one beside it: the edge going first leads, the other
+   follows, so it reaches for the row and then lets go of the last. Quick: the pointer goes
+   down a list faster than it goes along the header.
+   Leaving: the same way back, in less time. */
 @media (prefers-reduced-motion: no-preference) {
+  .search-veil {
+    animation: veil-in 150ms ease-out backwards;
+  }
   .search-in {
-    animation: search-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation: search-in 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .search-row {
+    animation: search-row 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--n) * 20ms + 50ms);
+  }
+  .search-cap {
+    --lead: 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --tail: 180ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition:
+      bottom var(--lead),
+      top var(--tail),
+      translate 80ms,
+      background-color 80ms;
+  }
+  .search-cap[data-back] {
+    transition:
+      top var(--lead),
+      bottom var(--tail),
+      translate 80ms,
+      background-color 80ms;
+  }
+  .search-veil[data-leaving] {
+    animation: veil-out 130ms ease-in forwards;
+  }
+  .search-veil[data-leaving] .search-in {
+    animation: search-out 130ms ease-in forwards;
   }
 }
+/* Going: it is not there to be pressed. */
+.search-veil[data-leaving] {
+  pointer-events: none;
+}
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes veil-out {
+  to {
+    opacity: 0;
+  }
+}
+/* Solid well before it has stopped moving: for as long as it is see-through, the page's
+   figures show through its own. */
 @keyframes search-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.985);
+    transform: translateY(10px) scale(0.965);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes search-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+}
+@keyframes search-row {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
