@@ -155,15 +155,17 @@ li[data-i] {
     opacity 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
     filter 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-/* While a card is open, the rest stand back: half way to the page's black, and half
-   of their colour gone (further, and their prices stop being readable at a glance), so the open card has the only white figures, the only green or red
-   and the only logo in colour on the screen, and the eye stays in it. Eased in and out with
+/* While a card is open, the rest stand back: a third of the way to the page's black, and
+   a third of their colour gone, so the open card has the only white figures and the only
+   full green or red on the screen, and the eye stays in it. (It was half and half, set when
+   a row was a name and a price: at that, a row's small chart was a grey thread and its
+   ticker tag was gone, and the rows looked switched off, not set back.) Eased in and out with
    the card's own opening (one card is open at a time, flip-list.tsx). They still work: under
    a mouse the one pointed at comes most of the way back, to say it can be opened or picked
    up. The header is not part of the list and is left alone. */
 ol:has(> li[data-open]) > li[data-i]:not([data-open]) {
-  opacity: 0.5;
-  filter: saturate(0.5);
+  opacity: 0.65;
+  filter: saturate(0.7);
 }
 @media (hover: hover) {
   ol:has(> li[data-open]) > li[data-i]:not([data-open]):hover {
