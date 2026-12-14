@@ -17,10 +17,14 @@
 The top 100 coins by market cap.
 Search reaches rank 500.
 
+- Switch every coin's change between 1 hour, 24 hours, 7 days and 1 year
+- Sort by market cap, gainers or losers
+- A small chart on each row for 24 hours, 7 days and 1 year
 - Open a card for its chart and supply figures
 - Drag one coin onto another to see its price at that market cap
 - Hide the coins you don't want to see
 - Pin any coin above the list, and drag the pinned coins into your order
+- Press the capy to find the best performer on screen
 
 No accounts, no ads. Data from CoinMarketCap, refreshed every 5 minutes.
 
@@ -40,7 +44,8 @@ pnpm test
 - `src/lib/coins.ts` — The cached top 100, the coins search reaches beyond it (to rank 500), market total and per-coin year of prices
 - `src/lib/search.ts` — How typed text is matched to coins
 - `src/lib/hidden.ts` — Hidden coins: storage, and the rule that takes their cards out before paint
-- `src/lib/kept.ts` — Kept coins: the cookie that holds them, and which cards go above the list
+- `src/lib/kept.ts` — Kept coins: the cookie that holds them, which cards go above the list, and the order of the rest
+- `src/lib/chart.ts` — A chart's geometry: fitting a run of prices to a box, and its high and low
 - `src/app/coin-list.tsx` — The list and its cards, rendered on the server
 - `src/app/flip-list.tsx` — Everything a card does in the browser: opening, the chart, drag to compare, hiding
 - `src/components/liquid-glass/` — Vendored from liquidglass.onemorethink.dev (MIT), copied verbatim
