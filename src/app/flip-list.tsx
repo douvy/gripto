@@ -209,9 +209,14 @@ function wireScrub(box: HTMLElement) {
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) box.addEventListener(name, end)
 }
 const sparks = new Map<string, Promise<[number, number][]>>()
-// The span every chart opens on: a day, until a chip is pressed. Then that one, for every row
-// opened after, until the page is left.
+// The span every chart opens on: the header's period (a row on 7D showed a week's line and
+// figure, and opened on a day's), or a day where there is no chart of it (1H). Then, once a
+// chip is pressed, that one, for every row opened after, until the header's period changes.
+// One way only: a card's chip is that coin's chart, and never the header's period.
 let range = '1d'
+// The header's period as last seen (a row's `home`: 1H, 24H, 7D, 1Y), and the span for each.
+let header = ''
+const OPENS: Record<string, string> = { '7D': '7d', '1Y': '1y' }
 
 // What each coin cost a year ago, by id, for the change over a year (the list has no such
 // figure). Only for a coin whose points do go back a year (lib/chart.ts, `yearAgo`).
@@ -1124,6 +1129,13 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
 
     // This runs again when the server sends the list afresh (new prices, another period), and
     // React has then written the shut rows' change into a row left open: put its own back.
+    // Another period in the header: charts open on it from here on, and one left open goes
+    // over to it (just below).
+    const period = coins[0]?.home[0] ?? ''
+    if (period !== header) {
+      header = period
+      range = OPENS[period] ?? '1d'
+    }
     const stillOpen = ol.querySelector<HTMLLIElement>('li[data-open]')
     if (stillOpen) spark(stillOpen)
     // And the shut rows: a change written here (a year's, or one left from an open card) is
