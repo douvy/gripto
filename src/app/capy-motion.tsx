@@ -45,8 +45,11 @@ export function CapyToss() {
       const chip = (e.target as Element).closest?.('[data-period-nav] a:not([aria-current])')
       if (chip) playCapy('toss')
     }
-    document.addEventListener('click', onClick)
-    return () => document.removeEventListener('click', onClick)
+    // On the way down (capture): the chips mark the pressed one as showing in their own
+    // handler (slide-nav.tsx), so on the way back up every press would look like one on
+    // the chip already showing.
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
   }, [])
   return null
 }

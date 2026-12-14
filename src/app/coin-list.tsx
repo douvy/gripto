@@ -16,6 +16,7 @@ import { FlipList } from './flip-list'
 import { Keep, KeepToggle } from './kept'
 import { MiniSpark } from './mini-spark'
 import { Refresh } from './refresh'
+import { PeriodNav, SortNav } from './slide-nav'
 import milady from './milady.png'
 
 // The window the change under each price covers. The list itself is always the top 100.
@@ -72,28 +73,11 @@ function home(p: Period, coin: number | null, sort: Sort = null): string {
 
 /** The 1h / 24h / 7d / 1y chips, in the header. Small and quiet: only the current one has a
  *  fill and an edge, with a thicker bottom edge (a lip, like a key cap). Another period keeps
- *  the list's order (SortChips). */
+ *  the list's order (SortChips). The fill is one box, and slides to the chip pressed
+ *  (slide-nav.tsx). */
 export async function PeriodChips({ period, found, sort }: { period: Promise<Period>; found: Promise<number | null>; sort: Promise<Sort> }) {
   const [current, coin, by] = await Promise.all([period, found, sort])
-  return (
-    <nav aria-label="Price change over" data-period-nav="" className="flex gap-1 font-serif text-[12px] font-medium tabular-nums max-[359px]:gap-0.5">
-      {PERIODS.map((p) => (
-        <Link
-          key={p}
-          href={home(p, coin, by)}
-          aria-current={p === current ? 'page' : undefined}
-          // Switching the period must not jump the page back to the top.
-          scroll={false}
-          // On a phone each takes a touch 10px above and below what is drawn (`after:`): 46px tall.
-          // Under 360px the four are set closer (less padding, a smaller gap): at 320 they
-          // pushed the search button onto the market total.
-          className="relative rounded-md border border-b-[2.5px] border-transparent px-2 py-1 whitespace-nowrap text-white/45 max-[359px]:px-1 after:absolute after:-inset-x-0.5 after:-inset-y-2.5 hover:text-white/80 aria-[current]:border-white/12 aria-[current]:bg-white/6 aria-[current]:text-white/90 sm:after:hidden"
-        >
-          {p.toUpperCase()}
-        </Link>
-      ))}
-    </nav>
-  )
+  return <PeriodNav ways={PERIODS.map((p) => ({ href: home(p, coin, by), word: p.toUpperCase() }))} at={PERIODS.indexOf(current)} />
 }
 
 /**
@@ -104,7 +88,8 @@ export async function PeriodChips({ period, found, sort }: { period: Promise<Per
  * A tier under the header's chips, not a second row of them (three key caps in a column,
  * with the search box, were the same button three times; a chip in the capy's brown was
  * quieter and still too much): plain words, mono and small, the chosen one near white with
- * a thin line under it in the capy's orange. The rest are grey and have no line.
+ * a thin line under it in the capy's orange. The rest are grey and have no line. The line
+ * is one line, and slides to the word pressed (slide-nav.tsx).
  * Words and nothing else. No label before them (the chosen one says what the row is), no
  * second press of a period chip (not found, not understood), and no icon before each word
  * (tried: they said the words again, and there was no room for them on a small phone).
@@ -118,21 +103,7 @@ export async function SortChips({ period, found, sort }: { period: Promise<Perio
     ['gain', 'Gainers'],
     ['loss', 'Losers'],
   ]
-  return (
-    <nav aria-label="Sort the list by" className="flex shrink-0 gap-1 font-mono text-[11px] leading-none tracking-[0.04em] max-sm:group-has-[[aria-expanded=true]]/bar:hidden">
-      {ways.map(([way, word]) => (
-        <Link
-          key={word}
-          href={home(p, coin, way)}
-          aria-current={way === by ? 'true' : undefined}
-          scroll={false}
-          className="relative px-2 py-[5px] whitespace-nowrap text-white/50 decoration-[#e08a4a]/45 decoration-1 underline-offset-[5px] transition-colors duration-150 max-[359px]:px-1.5 after:absolute after:-inset-x-0.5 after:-inset-y-3 hover:text-white/85 aria-[current]:text-white/95 aria-[current]:underline sm:after:-inset-y-1.5"
-        >
-          {word}
-        </Link>
-      ))}
-    </nav>
-  )
+  return <SortNav ways={ways.map(([way, word]) => ({ href: home(p, coin, way), word }))} at={Math.max(0, ways.findIndex(([way]) => way === by))} />
 }
 
 /**

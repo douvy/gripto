@@ -821,6 +821,64 @@ li[data-open] .mini {
   }
 }
 
+/* The marks that slide (slide-nav.tsx): the key cap behind the chosen period chip and the
+   line under the chosen sort word. Each is placed by its two ends, `left` and `right`, and
+   the ends do not move together. The end that is going first sets off at once and is there
+   in 180ms; the other holds a moment, then follows and is there in 300ms. So the mark reaches
+   out to the new place and then lets go of the old one. `data-back`: it is going left, so
+   the left end leads. No overshoot: neither end ever passes where it is going.
+   It only jumps when motion is reduced. */
+@media (prefers-reduced-motion: no-preference) {
+  .slides {
+    --lead: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --tail: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition:
+      right var(--lead),
+      left var(--tail);
+  }
+  .slides[data-back] {
+    transition:
+      left var(--lead),
+      right var(--tail);
+  }
+}
+
+/* The key cap behind the chosen period chip: the chip's own box, as tall as the row.
+   Nothing until it has been placed (`data-live`); until then the chosen chip wears the same
+   fill and edge itself, and gives them up when the box is there. */
+.period-cap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+[data-period-nav][data-live] .period-cap {
+  visibility: visible;
+}
+[data-period-nav]:not([data-live]) a[aria-current] {
+  border-color: rgb(255 255 255 / 0.12);
+  background-color: rgb(255 255 255 / 0.06);
+}
+
+/* The line under the chosen word in the sort row: 1px, the capy's orange at 45%, 5px under
+   the words' baseline, where the text underline it replaces was drawn.
+   The words are monospace, so it is placed by counting, with nothing measured: a letter is
+   1ch and its tracking wide. --k is which word and --before the letters in the words before
+   it; --rest is how many words come after it and --after their letters. --pad is a word's
+   side padding; 4px is the gap between words. */
+.sort-line {
+  --letter: calc(1ch + 0.04em);
+  --word: calc(2 * var(--pad) + 4px);
+  position: absolute;
+  bottom: 1px;
+  left: calc(var(--pad) + var(--k) * var(--word) + var(--before) * var(--letter));
+  right: calc(var(--pad) + var(--rest) * var(--word) + var(--after) * var(--letter));
+  height: 1px;
+  background: rgb(224 138 74 / 0.45);
+  pointer-events: none;
+}
+
 /* The search box arrives (search.tsx): up 6px and out of nothing, quickly. It was simply
    there. Not when motion is reduced. */
 @media (prefers-reduced-motion: no-preference) {
