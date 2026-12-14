@@ -83,6 +83,8 @@ export function Search() {
   // Where the cap last was: which result, of which search.
   const capAt = useRef<{ i: number; q: string } | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  // Whether the press now under way began outside the box.
+  const outside = useRef(false)
 
   // A new opening starts empty, even one that interrupts the last one's leaving.
   const show = () => {
@@ -268,7 +270,15 @@ export function Search() {
             data-glass-skip=""
             data-leaving={stage === 'leaving' ? '' : undefined}
             className="search-veil fixed inset-0 z-50 flex items-start justify-center bg-[#04050a]/65 px-3 pt-[9vh] backdrop-blur-[8px] sm:pt-[14vh]"
-            onPointerDown={(e) => e.target === e.currentTarget && close()}
+            // A press outside the box shuts it: when the press is over (the click), not when it
+            // starts. Shut on the way down, the box was already going by the time the finger
+            // lifted, and a phone gave the tap to the card that had been under it, which opened.
+            // The press must have started outside too: a drag begun in the box (selecting
+            // what is typed) and let go outside it is a click out here as well.
+            onPointerDown={(e) => {
+              outside.current = e.target === e.currentTarget
+            }}
+            onClick={(e) => e.target === e.currentTarget && outside.current && close()}
           >
             {/* The box is made of what the cards are (.search-box): their fill, their blue rising
                 from the bottom edge, their corners. 16px corners, and the rows stand 8px in with
