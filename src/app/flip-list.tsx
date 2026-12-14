@@ -271,20 +271,25 @@ export function setChange(li: HTMLElement, over: string, pct: number | null) {
 export function sparkPoints(file: string, id: string): Promise<[number, number][]> {
   const key = `${file}/${id}`
   let got = sparks.get(key)
-  if (!got && file === '1y') got = yearPoints(id)
   if (!got) {
-    got = fetch(`${SPARK}/${file}/2781/${id}.svg`)
-      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-      .then((svg) => {
-        const pts: [number, number][] = []
-        for (const [line] of svg.matchAll(/<line\b[^>]*>/g)) {
-          const at = (name: string) => Number(line.match(new RegExp(`\\b${name}="([^"]+)"`))?.[1])
-          if (!pts.length) pts.push([at('x1'), at('y1')])
-          pts.push([at('x2'), at('y2')])
-        }
-        if (pts.length < 2 || pts.some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y))) throw new Error('no points')
-        return pts
-      })
+    // A year's are kept like the files': left out of the map, a coin's year was asked for
+    // again each time its chart was shown (the row's small one, then the card's, then every
+    // press of 1Y).
+    got =
+      file === '1y'
+        ? yearPoints(id)
+        : fetch(`${SPARK}/${file}/2781/${id}.svg`)
+            .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+            .then((svg) => {
+              const pts: [number, number][] = []
+              for (const [line] of svg.matchAll(/<line\b[^>]*>/g)) {
+                const at = (name: string) => Number(line.match(new RegExp(`\\b${name}="([^"]+)"`))?.[1])
+                if (!pts.length) pts.push([at('x1'), at('y1')])
+                pts.push([at('x2'), at('y2')])
+              }
+              if (pts.length < 2 || pts.some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y))) throw new Error('no points')
+              return pts
+            })
     sparks.set(key, got)
     got.catch(() => sparks.delete(key)) // a failure is not kept: the next opening tries again
   }
@@ -340,6 +345,8 @@ function drawSpark(box: HTMLElement, pts: [number, number][], still: boolean, up
   // Each drawing has its own names for its gradients: two are in the slot during a fade.
   const id = `spark-${box.dataset.id}-${++drawn}`
   const old = box.querySelectorAll('svg')
+  // The line that said an earlier chart could not be had (`spark`, below).
+  box.querySelector(':scope > p')?.remove()
   box.insertAdjacentHTML(
     'beforeend',
     `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
@@ -694,7 +701,15 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
                 }
           drawSpark(box, pts, still, change >= 0, coin ? price(coin.price) : '', coin?.pegged ?? false, read)
         },
-        () => box.dataset.want === file && box.replaceChildren(),
+        () => {
+          if (box.dataset.want !== file) return
+          // No chart to be had (the request failed, or this coin has none): said where it
+          // would be. Left empty, the card had a pressed chip over a blank space.
+          const none = document.createElement('p')
+          none.className = 'absolute inset-0 flex items-center justify-center font-mono text-[12px] text-white/35'
+          none.textContent = 'Chart is not loading right now.'
+          box.replaceChildren(none)
+        },
       )
     }
 
