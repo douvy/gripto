@@ -168,23 +168,32 @@ export function Search() {
         type="button"
         aria-label="Search coins"
         onClick={() => setOpen(true)}
-        // On touch the button takes a press 8px beyond what is drawn: 44px, a finger's width.
-        // Where there is a keyboard the glass and the shortcut share one box, so they read as
-        // one control. It is cut like the current period chip beside it (PeriodChips in
-        // coin-list.tsx): its height, its corner, its edge and its thicker bottom edge. A
-        // fainter fill: it is not a choice.
+        // On touch it is the glass alone, and takes a press 8px beyond what is drawn: 44px, a
+        // finger's width.
+        // Where there is a keyboard it is the glass and the shortcut, and no box of its own:
+        // it was cut like the current period chip beside it, and the header had the same
+        // key cap twice. Only the keys are boxed, small, as a tag. The control shows itself
+        // when the pointer is on it: a soft fill behind both, and both brighten. It gives a
+        // pixel when pressed.
+        // As tall as the period chips (29px), so the fill lines up with theirs.
         // `my-1.5`: the 12px the button's padding used to add, so the header is no shorter.
-        className="relative flex cursor-pointer items-center gap-2 rounded-md p-1.5 text-white/45 transition-colors data-quiet:outline-none after:absolute after:-inset-2 hover:text-white/85 [@media(pointer:fine)]:my-1.5 [@media(pointer:fine)]:h-[29px] [@media(pointer:fine)]:border [@media(pointer:fine)]:border-b-[2.5px] [@media(pointer:fine)]:border-white/12 [@media(pointer:fine)]:bg-white/3 [@media(pointer:fine)]:px-2 [@media(pointer:fine)]:py-0 [@media(pointer:fine)]:text-white/60 [@media(pointer:fine)]:after:hidden [@media(pointer:fine)]:hover:border-white/20"
+        className="group relative flex cursor-pointer items-center gap-2 rounded-md p-1.5 text-white/45 transition-colors data-quiet:outline-none after:absolute after:-inset-2 hover:text-white/85 [@media(pointer:fine)]:my-1.5 [@media(pointer:fine)]:h-[29px] [@media(pointer:fine)]:py-0 [@media(pointer:fine)]:pr-[5px] [@media(pointer:fine)]:pl-2 [@media(pointer:fine)]:text-white/50 [@media(pointer:fine)]:after:hidden [@media(pointer:fine)]:hover:bg-white/6 [@media(pointer:fine)]:active:translate-y-px"
       >
         <svg viewBox="0 0 16 16" aria-hidden className="size-4 [@media(pointer:fine)]:size-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
           <circle cx="7" cy="7" r="4.6" />
           <path d="M10.5 10.5 14 14" />
         </svg>
-        {/* The shortcut, where there is a keyboard. */}
-        {/* The keys set apart, a size up from the keys in the box's footer: this one has to
-            be found. In the button's own colour, so the glass and the keys light together. */}
-        <kbd className="hidden items-center gap-1.5 font-sans text-[12px] leading-none font-medium [@media(pointer:fine)]:flex">
-          <span className={apple ? 'text-[13px]' : ''}>{apple ? '⌘' : 'Ctrl'}</span>
+        {/* The shortcut, where there is a keyboard: a tag, an edge and a faint fill of one
+            white, with the keys in mono. The command key is drawn, not a letter: as a letter
+            it came from whichever font the system had, a different weight on each. */}
+        <kbd className="hidden h-5 items-center gap-[3px] rounded-[4px] border border-white/10 bg-white/3 px-[5px] font-mono text-[11px] leading-none text-white/60 transition-colors group-hover:border-white/16 group-hover:text-white/90 [@media(pointer:fine)]:flex">
+          {apple ? (
+            <svg viewBox="0 0 24 24" aria-label="Command" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" />
+            </svg>
+          ) : (
+            <span>Ctrl</span>
+          )}
           <span>K</span>
         </kbd>
       </button>
