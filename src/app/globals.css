@@ -154,8 +154,8 @@ li[data-i] {
     transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-/* While a card is open, the rest stand back a little: a fifth of the way to the page's
-   black, with their colour left alone. The open card is five times a row's height and has
+/* While a card is open, the rest stand back a little: over a quarter of the way to the
+   page's black (at a fifth they were hardly back at all), with their colour left alone. The open card is five times a row's height and has
    the chart; it does not need the rest put out to be found. (It was half way and half the
    colour, then a third: at either, the whole screen went dark and came back with every
    card opened and shut, and the rows under the card were two sorts of grey to read at
@@ -163,7 +163,7 @@ li[data-i] {
    flip-list.tsx). They still work: under a mouse the one pointed at comes back, to say it
    can be opened or picked up. The header is not part of the list and is left alone. */
 ol:has(> li[data-open]) > li[data-i]:not([data-open]) {
-  opacity: 0.8;
+  opacity: 0.72;
 }
 @media (hover: hover) {
   ol:has(> li[data-open]) > li[data-i]:not([data-open]):hover {
