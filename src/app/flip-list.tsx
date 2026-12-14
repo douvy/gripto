@@ -27,7 +27,7 @@ export type FlipCoin = {
 }
 
 // The chart spans' names on the page, for the word beside a row's change.
-const SPANS: Record<string, string> = { '1d': '24H', '7d': '1W', '30d': '1M', '1y': '1Y' }
+const SPANS: Record<string, string> = { '1d': '24H', '7d': '7D', '30d': '1M', '1y': '1Y' }
 
 // The glass kit lays white over a glass where it is pressed: 16% on a dark page, a grey patch
 // across a third of a card. Turned down to a just-visible lift. It is the kit's own setting
@@ -662,7 +662,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         setChange(li, SPANS[file] ?? file, pct)
         const from = li.querySelector('[data-from]')
         if (from && coin && pct > -100) from.textContent = price(coin.price / (1 + pct / 100))
-        // And when that was, in the chip's own word: "1W ago".
+        // And when that was, in the chip's own word: "7D ago".
         const when = li.querySelector('[data-from-when]')
         if (when) when.textContent = `${SPANS[file] ?? file} ago`
       }

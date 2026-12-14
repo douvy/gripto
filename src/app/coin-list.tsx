@@ -31,7 +31,7 @@ export const DEFAULT: Period = '24h'
 // /api/history. There is no longer one: the plan's history stops at 12 months.
 const RANGES = [
   ['1d', '24H'],
-  ['7d', '1W'],
+  ['7d', '7D'],
   ['30d', '1M'],
   ['1y', '1Y'],
 ] as const
@@ -468,7 +468,7 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                           width; with a mouse 6px above and below. */}
                       <div className="flex items-baseline gap-1.5 sm:gap-1">
                         {/* The price at the start of the chart's span (where the chart's dotted
-                            line is): when that was ("24H ago", "1W ago": `data-from-when`), then the figure, both written by flip-list.tsx with
+                            line is): when that was ("24H ago", "7D ago": `data-from-when`), then the figure, both written by flip-list.tsx with
                             the change it goes with. In the panel's two voices, like the figures
                             under the chart. The label is lifted 1.5px off the shared baseline:
                             its capitals are 3px shorter than the figure's digits, and on the
