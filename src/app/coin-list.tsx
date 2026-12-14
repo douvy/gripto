@@ -330,6 +330,10 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                       width={40}
                       height={40}
                       unoptimized
+                      // The first screenful's are fetched with the page: left lazy like the rest,
+                      // each waited to be found near the screen first, and the framework warned
+                      // that the page's largest picture was one of them.
+                      loading={i < 10 ? 'eager' : 'lazy'}
                       className="size-10 rounded-full brightness-90 saturate-[0.8] transition-[filter] duration-200 group-hover:brightness-100 group-hover:saturate-100 group-data-flip-drag:brightness-100 group-data-flip-drag:saturate-100 group-data-open:brightness-100 group-data-open:saturate-100"
                     />
                   </span>
