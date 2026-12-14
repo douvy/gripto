@@ -210,9 +210,23 @@ li[data-flip-drag] {
   cursor: auto;
   user-select: text;
   -webkit-user-select: text;
+  /* Shutting (this rule is the one in force once `data-open` is gone): quicker than opening,
+     200ms to its 280. The card has been read. */
   transition:
-    grid-template-rows 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    visibility 0s 280ms;
+    grid-template-rows 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s 200ms;
+}
+/* What is in the panel fades, so the panel's moving edge never cuts through lit text (it
+   did: half a line of figures at the foot of an opening card, like a blind coming down over
+   a page). Out at once on the way shut, ahead of the edge; in a little behind it on the way
+   open. */
+.detail > * {
+  opacity: 0;
+  transition: opacity 110ms ease-out;
+}
+li[data-open] .detail > * {
+  opacity: 1;
+  transition: opacity 200ms ease-out 70ms;
 }
 /* The chart's slot in the panel: flip-list.tsx draws an <svg> into it at its size in px.
    Laid over the slot, so the chart of another span can fade in over the one it replaces. */
@@ -260,13 +274,19 @@ li[data-flip-drag] {
 li[data-open] .detail {
   grid-template-rows: 1fr;
   visibility: visible;
-  transition-delay: 0s;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
 }
-ol[data-snap] .detail {
+ol[data-snap] .detail,
+ol[data-snap] .detail > * {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .detail {
+  .detail,
+  .detail > *,
+  li[data-open] .detail,
+  li[data-open] .detail > * {
     transition: none;
   }
 }
