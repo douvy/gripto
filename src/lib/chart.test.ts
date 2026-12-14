@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { agrees, controls, fit, linePath, marks, nearest, prices, smoothPath, thin, yearAgo } from './chart.ts'
+import { agrees, controls, fit, linePath, marks, nearest, prices, slight, smoothPath, thin, yearAgo } from './chart.ts'
 
 const ZIGZAG: [number, number][] = [
   [0, 10],
@@ -198,6 +198,13 @@ test('agrees: a line that ends higher than it began goes with a gain only', () =
   const fell = [10, 5, 60, 55]
   assert.equal(agrees(fell, false), true)
   assert.equal(agrees(fell, true), false)
+})
+
+test('slight: a change under 1% either way', () => {
+  assert.equal(slight(0.25), true)
+  assert.equal(slight(-0.93), true)
+  assert.equal(slight(1), false)
+  assert.equal(slight(-4.2), false)
 })
 
 test('agrees: a line whose ends are nearly level goes with either', () => {

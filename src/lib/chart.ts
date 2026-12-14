@@ -95,6 +95,16 @@ export function agrees(ys: number[], up: boolean): boolean {
 }
 
 /**
+ * Whether a change (percent) is too small to hold a chart file's line to (`agrees`). The
+ * files are redrawn about hourly, and a coin near 0% crosses it within the hour: on a quiet
+ * day the line of one top coin in three ended the other way, and those rows had no line.
+ * Under 1% either way the line is shown as it is, in the change's colour.
+ */
+export function slight(pct: number): boolean {
+  return Math.abs(pct) < 1
+}
+
+/**
  * The price at each point of a chart file's line (`ys`: its y in px, running downward), or
  * null when it cannot be told. Two prices are known: the last point is the price `now`, and
  * the first is that with the span's change (`pct`, percent) undone. The file's scale is
