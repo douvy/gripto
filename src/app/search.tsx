@@ -83,6 +83,8 @@ export function Search() {
   // Where the cap last was: which result, of which search.
   const capAt = useRef<{ i: number; q: string } | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  // When the coins held were fetched (ms): see the opening, below.
+  const fetched = useRef(0)
   // Whether the press now under way began outside the box.
   const outside = useRef(false)
 
@@ -113,16 +115,24 @@ export function Search() {
     return () => window.removeEventListener('keydown', onKey)
   }, [stage])
 
-  // Open: fetch the coins if there are none yet, and hold the page still under the box.
+  // Open: fetch the coins if there are none yet, or if the ones held are older than the
+  // server keeps a price for (5 minutes: a page left open all day showed the morning's prices
+  // in the box, under a list that had been kept fresh). The old ones stay until the new ones
+  // land, and stay if they do not. And hold the page still under the box.
   useEffect(() => {
     if (stage !== 'open') return
     let gone = false
-    if (!Array.isArray(coins)) {
+    const have = Array.isArray(coins)
+    if (!have || Date.now() - fetched.current > 5 * 60_000) {
       fetch('/api/coins')
         .then((r) => (r.ok ? (r.json() as Promise<Hit[]>) : Promise.reject(new Error(String(r.status)))))
         .then(
-          (all) => !gone && setCoins(all),
-          () => !gone && setCoins('failed'),
+          (all) => {
+            if (gone) return
+            fetched.current = Date.now()
+            setCoins(all)
+          },
+          () => !gone && !have && setCoins('failed'),
         )
     }
     document.documentElement.style.overflow = 'hidden'
