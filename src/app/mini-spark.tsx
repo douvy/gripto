@@ -3,8 +3,10 @@
 import { useEffect, useRef } from 'react'
 
 import { agrees, fit, smoothPath, thin } from '@/lib/chart'
+import { seamAt } from '@/lib/seen'
 
 import { setChange, sparkPoints, yearChange } from './flip-list'
+import { landed, since } from './seen'
 
 // Kept clear between the small chart and the name or the cap at its left: with less, the row
 // goes without one.
@@ -12,6 +14,13 @@ const ROOM = 8
 // The end's dot, and the room kept for it and for the line's own width inside the slot.
 const DOT = 1.75
 const EDGE = 2.5
+// How long each chart covers (ms), to place the visitor's last look on it.
+const SPAN = { '1d': 864e5, '7d': 7 * 864e5, '1y': 365 * 864e5 }
+// The mark at that look: under this much line after it (px), it would sit on the end's dot.
+const APART = 8
+// A line with that mark is drawn in two parts, and its dot lands this much later (ms) than
+// the dot of a line drawn in one (globals.css, `mini-two`).
+const TWO = 240
 
 /**
  * The small chart on a shut row: the shape of the coin's price over the header's period, as
@@ -44,6 +53,15 @@ const EDGE = 2.5
  * a shape, and at full height a move of 0.03% was a spike. Which way so flat a line ends
  * cannot be seen, so it is not held to `up`.
  * `delay`: ms before the line draws itself in, so the first rows' go one after another.
+ *
+ * On arriving again, for a coin whose price has changed since this visitor's last look
+ * (seen.tsx): the stretch of the line since that look is drawn in white and cools to the
+ * line's colour, as the price beside it is coloured and fades. The same line, drawn a
+ * second time over the first and cut off at the look, so the two cannot part.
+ * And it is drawn in two parts: up to the look, where a mark goes up and the line stops for
+ * a moment, and then on to the end. What was there to see last time comes first and what
+ * has happened since is added to it: drawn straight through, the white was only a change
+ * of colour, and nothing said what it stood for.
  */
 export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; file: '1d' | '7d' | '1y'; up: boolean | null; slight: boolean; calm: boolean; delay: number }) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -58,6 +76,7 @@ export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; f
     let live = true
     let pts: [number, number][] | null = null
     let drawn = false
+    let said = false
 
     const draw = () => {
       if (!pts) return
@@ -71,22 +90,64 @@ export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; f
         if (at.bottom <= box.top || at.top >= box.bottom) return true
         return [...line.children].every((c) => c.getBoundingClientRect().right + ROOM <= box.left)
       })
+      // The first time there is something to draw, or to go without: the price beside it
+      // is coloured in step with this (seen.tsx). `looked`: when, if it is due that.
+      const looked = said ? null : since(li)
+      const first = !said
+      said = true
       const told = up === null ? yearChange(li) !== null : calm || slight || agrees(pts.map((p) => p[1]), up)
       if (!fits || !told) {
         el.replaceChildren()
+        if (first) landed(li, wait.current)
         return
       }
       const pad = calm ? h * 0.36 : EDGE
       const at = fit(thin(pts, Math.round(w / 2)), 1, w - EDGE, pad, h - pad)
       const [ex, ey] = at[at.length - 1]
-      const first = !drawn && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      const moving = !drawn && !matchMedia('(prefers-reduced-motion: reduce)').matches
       drawn = true
+      const d = smoothPath(at)
+      const along = moving && looked !== null ? seamAt(looked, Date.now(), SPAN[file]) : null
+      // From the look to the end, with room for the line's round end and the dot. A look
+      // from before the chart began: all of it.
+      const from = along ? 1 + along * (w - EDGE - 1) : -4
+      // Where the line is at the look: between the two points either side of it, which are
+      // 2px apart, so a straight line between them is the curve to a fraction of a px.
+      const k = at.findIndex((p) => p[0] >= from)
+      const y = k > 0 ? at[k - 1][1] + ((from - at[k - 1][0]) / (at[k][0] - at[k - 1][0] || 1)) * (at[k][1] - at[k - 1][1]) : null
+      // A short upright stroke through the line there: where the white begins.
+      const tick = h > 20 ? 4 : 3
+      const then = y === null || ex - from < APART ? '' : `<path class="mini-then" d="M${from.toFixed(2)} ${(y - tick).toFixed(2)}v${tick * 2}" stroke="#fff" stroke-width="1" stroke-linecap="round"/>`
+      const fresh =
+        along === null
+          ? ''
+          : `<clipPath id="mini-new-${id}"><rect x="${from.toFixed(2)}" y="-4" width="${(w + 4 - from).toFixed(2)}" height="${h + 8}"/></clipPath>` +
+            `<g class="mini-new" clip-path="url(#mini-new-${id})">` +
+            `<path pathLength="1" d="${d}" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+            `<circle cx="${ex.toFixed(2)}" cy="${ey.toFixed(2)}" r="${DOT}" fill="#fff"/>` +
+            `</g>` +
+            then
       // `pathLength="1"`: the line draws itself in by a dash of its whole length (globals.css).
       el.innerHTML =
-        `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" class="block overflow-visible${first ? ' mini-in' : ''}" style="--mini-wait:${wait.current}ms">` +
-        `<path pathLength="1" d="${smoothPath(at)}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" class="block overflow-visible${moving ? ' mini-in' : ''}${then ? ' mini-two' : ''}" style="--mini-wait:${wait.current}ms">` +
+        `<path pathLength="1" d="${d}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>` +
         `<circle cx="${ex.toFixed(2)}" cy="${ey.toFixed(2)}" r="${DOT}" fill="currentColor"/>` +
+        fresh +
         `</svg>`
+      if (then) {
+        // How far along the line the look is, as a part of its length (not of its width:
+        // the line is drawn in by its length): found by halving, x only ever rising along it.
+        const line = el.querySelector('path')
+        const all = line?.getTotalLength() ?? 0
+        let [lo, hi] = [0, all]
+        for (let i = 0; line && i < 12; i++) {
+          const mid = (lo + hi) / 2
+          if (line.getPointAtLength(mid).x < from) lo = mid
+          else hi = mid
+        }
+        el.querySelector('svg')?.style.setProperty('--mini-at', (all ? lo / all : 0).toFixed(4))
+      }
+      if (first) landed(li, wait.current + (then ? TWO : 0))
     }
 
     // Fetched when the row is within a screen or so of view, once.

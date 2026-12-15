@@ -17,6 +17,7 @@ import { FlipList } from './flip-list'
 import { Keep, KeepToggle } from './kept'
 import { MiniSpark } from './mini-spark'
 import { Refresh } from './refresh'
+import { Seen } from './seen'
 import { PeriodNav, SortNav } from './slide-nav'
 import milady from './milady.png'
 
@@ -529,6 +530,8 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
         })}
       </FlipList>
       <CapyCoin id={extra?.id ?? null} />
+      {/* Shows what has changed since this visitor's last visit, once (seen.tsx). */}
+      <Seen />
       {/* Below the list, in Plex Serif like the ranks and chips: what the drag does, then the
           source a notch dimmer. Two lines, so the hint is not read as part of the attribution. */}
       <div className="pt-2 text-center font-serif text-[12px] leading-relaxed font-medium tabular-nums">

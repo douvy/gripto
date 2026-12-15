@@ -71,6 +71,25 @@ function turn(figure: HTMLElement, before: string, after: string, way: 'up' | 'd
   )
 }
 
+// A price coloured against the visitor's last visit (seen.tsx): how long in all, and the
+// parts of that by which the colour is fully in and at which it starts to go.
+const SEEN = 900
+const SEEN_IN = 80 / SEEN
+const SEEN_OUT = 300 / SEEN
+
+/**
+ * Colour a price for a moment, in the green of a rise or the red of a fall: all of it, as
+ * when it turns over (`turn`). Coloured only from the first digit that had changed, it was
+ * a number in two colours. Nothing is written and nothing moves: the figure is the price
+ * as it stands. The colour is in by 80ms (not at once: the figure is already on screen,
+ * and a cut to green is a flicker), stays until 300ms and is gone by 900ms.
+ */
+export function tint(figure: HTMLElement, way: 'up' | 'down') {
+  // The first and last keyframes name no colour: they are the figure's own. The easing is
+  // the last stretch's alone.
+  figure.animate([{}, { color: TINT[way], offset: SEEN_IN }, { color: TINT[way], offset: SEEN_OUT, easing: 'ease-out' }, {}], SEEN)
+}
+
 /**
  * Keeps an open page's prices fresh: every five minutes while the tab is in view, and at once
  * on coming back to it. The server renders the list again and React

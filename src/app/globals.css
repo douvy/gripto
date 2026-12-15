@@ -820,6 +820,88 @@ li[data-open] .mini {
     transform: scale(0.2);
   }
 }
+/* The stretch of the line since the visitor's last look (seen.tsx), in white over the line:
+   it draws in with the line under it, stays while the price beside it is coloured, and goes
+   as that colour goes. The price is coloured 500ms in (the dot landing), holds its colour to
+   800ms and has lost it by 1.4s (refresh.tsx, `tint`): so does this. */
+.mini-in .mini-new {
+  animation: mini-cool 1400ms var(--mini-wait, 0ms) forwards;
+  filter: drop-shadow(0 0 2.5px rgb(255 255 255 / 0.55));
+}
+@keyframes mini-cool {
+  0%,
+  57% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* A line with a mark at the look (`mini-two`) is drawn in two parts: to the mark by 320ms,
+   where it stops until 480ms, then on to its end by 860ms. `--mini-at`: how far along its
+   length the mark is. The dot lands 240ms later than on a line drawn in one, so the price
+   is coloured from 740ms (mini-spark.tsx, `TWO`), holds to 1040ms and is clear by 1640ms:
+   the white keeps to that. Not the mark, which is no line to draw in. */
+.mini-two path:not(.mini-then) {
+  animation: mini-two 860ms var(--mini-wait, 0ms) backwards;
+}
+.mini-two circle {
+  animation-delay: calc(var(--mini-wait, 0ms) + 740ms);
+}
+.mini-two .mini-new {
+  animation: mini-cool-two 1640ms var(--mini-wait, 0ms) forwards;
+}
+@keyframes mini-two {
+  0% {
+    stroke-dashoffset: 1;
+    animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  37%,
+  56% {
+    stroke-dashoffset: calc(1 - var(--mini-at, 1));
+    animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes mini-cool-two {
+  0%,
+  63% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* The mark: up at 220ms, by when the first part, which slows into it, looks to have arrived
+   (so the stop has something happen in it), and gone with the white (1640ms). */
+.mini-in .mini-then {
+  stroke-dasharray: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mini-then 1420ms calc(var(--mini-wait, 0ms) + 220ms) both;
+}
+@keyframes mini-then {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  11% {
+    opacity: 1;
+    transform: none;
+  }
+  58% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 
 /* The marks that slide (slide-nav.tsx): the key cap behind the chosen period chip and the
    line under the chosen sort word. Each is placed by its two ends, `left` and `right`, and
