@@ -1170,6 +1170,28 @@ li[data-kept]:not([data-open]) .coin-figures:has([data-reading]) {
     min-width: 88px;
   }
 }
+/* Larger phones: the width a 390px phone has not got goes to the gaps between the three
+   and to the chart. Left to the row, all of it lay between the ticker and the chart, and
+   the figures stood in a knot against the price. Sized so a five-letter ticker keeps its
+   chart at each width. */
+@media (min-width: 412px) and (max-width: 639.98px) {
+  li[data-kept]:not([data-open]) .coin-figures {
+    gap: 12px;
+  }
+  li[data-kept]:not([data-open]) .mini {
+    right: calc(100% + 14px);
+    width: 40px;
+  }
+}
+@media (min-width: 428px) and (max-width: 639.98px) {
+  li[data-kept]:not([data-open]) .coin-figures {
+    gap: 14px;
+  }
+  li[data-kept]:not([data-open]) .mini {
+    right: calc(100% + 18px);
+    width: 44px;
+  }
+}
 /* Wider: a chart as tall as the line of figures beside it (20px), not a card's 88 by 28:
    in a row of 56px that one ran from near the line over it to near the line under, and the
    six of them read as one jagged band down the panel, louder than the figures. */
