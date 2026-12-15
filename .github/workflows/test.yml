@@ -20,3 +20,5 @@ jobs:
       # Route types (RouteContext) are generated, not checked in.
       - run: pnpm exec next typegen && pnpm exec tsc --noEmit
       - run: pnpm test
+      # Compiled, not rendered: rendering the page asks CoinMarketCap, and there is no key here.
+      - run: pnpm exec next build --experimental-build-mode compile
