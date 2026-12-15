@@ -238,6 +238,10 @@ function search(seen: Card[], win: Card, sad: boolean, total: number, step: numb
   // fill. No light: it was a green glow from the card's foot, and that was a prize, not a
   // mark. Drawn on the card's own fill layer (.glow in globals.css), whose blue haze stays
   // as it is: its shadow is first in both lists, so only the line and the wash come and go.
+  // Not on a pinned coin's slim row (globals.css, `li[data-kept]`): that is a row of the
+  // pins' panel and not a card with an edge of its own, and all that showed of the hairline
+  // was a green line across the panel. Its figure and the capy behind it say which it is.
+  if (win.li.matches('[data-kept]:not([data-open])')) return all
   const c = sad ? '240 123 122' : '98 214 126'
   const mark = (line: number, wash: number) => `0 0 36px rgb(26 44 160 / 0.063), inset 0 0 0 1px rgb(${c} / ${line}), inset 0 0 0 200px rgb(${c} / ${wash})`
   const on = sad ? mark(0.4, 0.025) : mark(0.5, 0.035)
