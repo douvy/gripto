@@ -716,9 +716,8 @@ html[data-flipping] {
 }
 
 /* The legend (legend.tsx): the keys that work the list, in the corner of a wide window. At
-   rest only its `?` shows, dimmer than a key is anywhere else: it is there to be found, not
-   read. `data-open` brings the rows up over it, each a step after the one under it (`--i`:
-   how many rows up from the `?`), 4px up into place. They go together and more slowly:
+   rest only its `?` shows. `data-open` brings the rows up over it, each a step after the
+   one under it (`--i`: how many rows up from the `?`), 4px up into place. They go together and more slowly:
    coming is an answer to a key or the pointer, going is not. Hidden (not only clear) when
    down, so they are not read out. */
 .legend-rows > li,
@@ -743,21 +742,22 @@ html[data-flipping] {
 [data-legend][data-open] .legend-rows {
   pointer-events: auto;
 }
-/* Asked to stay (a press on the `?`): its tag is held down, as a key that is down is, and
-   stays so. A legend that is only being looked at has it up. */
-[data-legend][data-kept] [data-cap='help'] {
-  border-color: rgb(255 255 255 / 0.22);
-  background-color: rgb(255 255 255 / 0.11);
-  color: #fff;
-  translate: 0 1px;
+/* A row with two words (legend.tsx, `data-turn`) shows the one its key would do now.
+   Enter is "close" when the keyboard is on the row of an open card. P is "unpin" when its
+   coin is pinned: the coin the keyboard is on or, with the keyboard on none, the open one
+   (the same coin keys.tsx gives P). */
+[data-legend] [data-or] {
+  display: none;
 }
-[data-legend] button {
-  opacity: 0.55;
-  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-[data-legend][data-open] button,
-[data-legend] button:is(:hover, :focus-visible) {
-  opacity: 1;
+:root:has(li[data-i][data-open] [data-row]:focus-visible) [data-legend] [data-turn='close'],
+:root:has(li[data-i][data-kept] :focus-visible) [data-legend] [data-turn='unpin'],
+:root:not(:has(li[data-i] :focus-visible)):has(li[data-i][data-kept][data-open]) [data-legend] [data-turn='unpin'] {
+  > [data-does] {
+    display: none;
+  }
+  > [data-or] {
+    display: inline;
+  }
 }
 /* A key that is down: brighter, and 1px lower, as a key goes. Quickly down and slowly up. */
 [data-legend] [data-cap] {
@@ -774,11 +774,40 @@ html[data-flipping] {
   translate: 0 1px;
   transition-duration: 70ms;
 }
+/* The `?` is the one key here that is also a button, and the only thing in the corner at
+   rest: it is in the capy's orange, where the rest are grey. Flat colours, one hue (20deg,
+   a little short of the capy's #ff7a2e), in three steps that each say something:
+     rest   the dark fill and soft edge of a button that is waiting
+     up     the legend is showing, or the pointer or the keyboard is on the `?`: a step
+            brighter, which under the pointer says it can be pressed
+     held   asked to stay (a press on the `?`), or the `?` key is down: brightest, and 1px
+            lower as a key that is down is. It stays so while the legend is kept, which is
+            how to tell that from one only being looked at.
+   The steps are those of zed.dev's tinted button and the key on it (fill, edge, cream
+   letter), turned from its rose towards this page's orange. `button` in the last two: to
+   come after the grey key that is down (above), whichever is written first. */
+[data-legend] [data-cap='help'] {
+  border-color: #593e30;
+  background-color: #2d211a;
+  color: rgb(251 229 214 / 0.8);
+}
+[data-legend][data-open] button [data-cap='help'],
+[data-legend] button:is(:hover, :focus-visible) [data-cap='help'] {
+  border-color: #764c38;
+  background-color: #422e24;
+  color: #fbe5d6;
+}
+[data-legend][data-kept] button [data-cap='help'],
+[data-legend] button [data-cap='help'][data-lit] {
+  border-color: #9e5c38;
+  background-color: #583828;
+  color: #fff3ea;
+  translate: 0 1px;
+}
 @media (prefers-reduced-motion: reduce) {
   .legend-rows > li,
   .legend-word,
   [data-legend][data-open] :is(.legend-rows > li, .legend-word),
-  [data-legend] button,
   [data-legend] [data-cap] {
     transition: none;
   }

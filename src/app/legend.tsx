@@ -8,8 +8,15 @@ import { DOWN, tell, type Told } from '@/lib/legend'
 import { Glyph, Key } from './search'
 
 // The keys that work the list (keys.tsx), in the bottom left corner of the window. Each row
-// is a key and what it does, as the foot of the search box says it: a flat tag, then the
-// words. At rest there is one tag, `?`, and nothing else.
+// is a key and what it does: the search box's flat tag, then one word or two. No "to"
+// before them: six rows each starting with it was a column of the same word. At rest there
+// is one tag, `?`, and nothing else.
+//
+// Two rows say what their key would do now, to the coin it would do it to (keys.tsx):
+// Enter is "close" on a row that is open, P is "unpin" on a coin that is pinned. Both
+// words are in the page and the styles show one (globals.css, "The legend"), from what the
+// list itself says (`data-open`, `data-kept`, where the focus is), so there is nothing here
+// to keep in step with it.
 //
 // When it is up, and for how long, is lib/legend.ts (a look under the pointer, kept by a
 // press on the `?`, in passing while the keyboard is used). This file tells that of what
@@ -78,14 +85,18 @@ export function legendDismiss() {
   told('esc')
 }
 
-/** A row of it: the keys, in a column as wide as the widest pair, then what they do. */
-function Row({ i, children, does }: { i: number; children: React.ReactNode; does: string }) {
+/**
+ * A row of it: the keys, in a column as wide as the widest pair, then what they do. `or`:
+ * what they do instead, to a coin that is already so (globals.css shows one of the two).
+ */
+function Row({ i, children, does, or }: { i: number; children: React.ReactNode; does: string; or?: string }) {
   return (
     // `--i`: how many rows up from the `?` it is. The rows come up one after another from
     // there (globals.css).
-    <li style={{ '--i': i } as React.CSSProperties} className="flex items-center gap-2">
+    <li style={{ '--i': i } as React.CSSProperties} data-turn={or} className="flex items-center gap-2">
       <span className="flex w-14 items-center gap-1">{children}</span>
-      {does}
+      <span data-does="">{does}</span>
+      {or && <span data-or="">{or}</span>}
     </li>
   )
 }
@@ -132,22 +143,22 @@ export function Legend() {
       {/* The space under each row is the row's own (padding, not a gap between them), so
           the pointer goes from the `?` up the rows without ever being off the legend. */}
       <ul id="legend-keys" className="legend-rows flex flex-col *:pb-[7px]">
-        <Row i={5} does="to move">
+        <Row i={5} does="move">
           <Key cap="j">J</Key>
           <Key cap="k">K</Key>
         </Row>
-        <Row i={4} does="to open">
+        <Row i={4} does="open" or="close">
           <Key cap="enter">
             <Glyph d="M10 2.5v3a2 2 0 0 1-2 2H2.5M5 5 2.5 7.5 5 10" />
           </Key>
         </Row>
-        <Row i={3} does="to pin">
+        <Row i={3} does="pin" or="unpin">
           <Key cap="p">P</Key>
         </Row>
-        <Row i={2} does="to hide">
+        <Row i={2} does="hide">
           <Key cap="h">H</Key>
         </Row>
-        <Row i={1} does="to change period">
+        <Row i={1} does="change period">
           <Key cap="n">1</Key>
           <span className="-mx-px text-white/30">–</span>
           <Key cap="n">4</Key>
@@ -162,7 +173,7 @@ export function Legend() {
             <Key cap="help">?</Key>
           </button>
         </span>
-        <span className="legend-word">to dismiss</span>
+        <span className="legend-word">dismiss</span>
       </div>
     </aside>
   )
