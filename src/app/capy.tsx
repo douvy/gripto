@@ -7,16 +7,17 @@
  * sits motionless with things on its head.
  *
  * `data-capy="drop"` is in the markup so the drop needs no script: it starts with the first
- * paint, and the coin is never seen sitting there first.
+ * paint, and the coin is never seen sitting there first. Not with `drop` false: the capy of a
+ * page that is not there is out of sight when the page loads, and has its coin (lost.tsx).
  *
  * The favicon (app/icon.svg) is this drawing, still, and the home-screen icon
  * (app/apple-icon.png) is the same drawing, paler, on a red, gold and green tile. Change the drawing here and it changes in
  * neither: redo both. The ids are prefixed: inline, they are ids of the whole page.
  * `overflow-visible`: the drawing reaches past the bottom of its box, and the dip goes further.
  */
-export function Capy({ className }: { className?: string }) {
+export function Capy({ className, drop = true }: { className?: string; drop?: boolean }) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden data-capy-root="" data-capy="drop" className={`overflow-visible ${className ?? ''}`}>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden data-capy-root="" data-capy={drop ? 'drop' : undefined} className={`overflow-visible ${className ?? ''}`}>
       <defs>
         {/* Not one colour but a run of them, hot at the nose and cooling down the neck: orange,
             red, a wide band of brown, old gold, matcha green at the foot of the neck. The blurred patches in the head (below) break

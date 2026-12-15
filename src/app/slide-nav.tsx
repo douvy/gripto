@@ -104,6 +104,8 @@ export function PeriodNav({ ways, at }: { ways: Way[]; at: number }) {
           key={word}
           href={href}
           aria-current={i === now ? 'page' : undefined}
+          // The digit that is a press on this chip (keys.tsx): 1 to 4.
+          aria-keyshortcuts={String(i + 1)}
           // Switching the period must not jump the page back to the top.
           scroll={false}
           onNavigate={go(i, href)}

@@ -36,8 +36,38 @@ const SPANS: Record<string, string> = { '1d': '24H', '7d': '7D', '30d': '1M', '1
 // (read every frame), set here so that the kit's files stay as they came.
 LIGHT.strengthDark = 0.035
 
-// The gap left between the header and a row that has just been opened.
-const UNDER = 16
+// The gap left between the header and a row that has just been opened, or that the keyboard
+// has moved to (keys.tsx).
+export const UNDER = 16
+// And between the header and the list's line of words, when that line is what is over the
+// row: the gap it has at the top of the page (page.tsx).
+const LINE = 10
+
+/**
+ * The list's line of words (ListBar, coin-list.tsx), if it is what is over this row, with no
+ * card between them: a row of the list under the pinned coins, or, for the first row on
+ * the page, the line over the list.
+ */
+function lineOver(li: HTMLElement): HTMLElement | null {
+  let over = li.previousElementSibling as HTMLElement | null
+  // A hidden coin's row has no place on the page.
+  while (over && !over.offsetParent) over = over.previousElementSibling as HTMLElement | null
+  // (A card has no such line in it. With coins pinned the one over the list is not shown.)
+  const line = (over ?? document).querySelector<HTMLElement>('[data-list-bar]')
+  return line?.offsetParent ? line : null
+}
+
+/**
+ * How far down the page has to go (px) for a row to sit just under the header: UNDER px
+ * clear of it. A row with the list's line of words over it brings the line too, whole, and
+ * is as far under the header as it is at the top of the page: at UNDER the header covered
+ * the words and left the line under the chosen one showing, a 2px dash on its own.
+ */
+export function rest(li: HTMLElement): number {
+  const bar = document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0
+  const line = lineOver(li)
+  return (line ?? li).getBoundingClientRect().top - bar - (line ? LINE : UNDER)
+}
 
 // A pinned coin's card is slim while it is shut and a card like any other once it is opened
 // (globals.css, `li[data-kept]`), so the parts of its top line are in other places then.
@@ -406,14 +436,24 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     const open = (li: HTMLLIElement | null) => {
       const was = ol.querySelector<HTMLLIElement>('li[data-open]')
       // Where the page goes so that the row being opened sits just under the header, with
-      // its whole panel in view. Measured before anything changes: an open row above this one
-      // is about to shut, and takes its panel's height out from over it.
+      // its whole panel in view. Measured on the list as it is about to be: this row open,
+      // and the one that was open shut. One above this takes its panel out from over it, and
+      // a pinned coin's card is a slim row again and gives its margins back; a pinned coin
+      // that opens takes margins of its own. None of that is worked out here (the panel's
+      // height alone was, and a row opened under an open pinned coin came to rest 17px too
+      // high, its top edge under the header). The list is put in that state for the length
+      // of the measurement, with the panels' transitions off (`data-snap`), and put back:
+      // nothing is painted in between, and what follows opens and shuts them as ever.
       let top: number | null = null
       if (li && li !== was) {
-        const above = was && was.compareDocumentPosition(li) & Node.DOCUMENT_POSITION_FOLLOWING
-        const lost = above ? (was.querySelector<HTMLElement>('[data-detail]')?.offsetHeight ?? 0) : 0
-        const bar = document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0
-        top = window.scrollY + li.getBoundingClientRect().top - lost - bar - UNDER
+        ol.setAttribute('data-snap', '')
+        was?.removeAttribute('data-open')
+        li.setAttribute('data-open', '')
+        top = window.scrollY + rest(li)
+        li.removeAttribute('data-open')
+        was?.setAttribute('data-open', '')
+        void ol.offsetHeight // back as it was, before the transitions are
+        ol.removeAttribute('data-snap')
       }
       // A pinned card's top line is laid out again as it opens or shuts: see `placed`.
       const pinned = still ? [] : [was, li === was ? null : li].flatMap((card) => (card?.hasAttribute('data-kept') ? placed(card) : []))

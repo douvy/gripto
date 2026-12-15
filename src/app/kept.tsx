@@ -60,6 +60,9 @@ export function KeepToggle({ id, kept, href, className }: { id: number; kept: bo
   return (
     <button
       type="button"
+      // `data-pin`: the P key is a press on this (keys.tsx).
+      data-pin=""
+      aria-keyshortcuts="P"
       aria-pressed={kept}
       className={className}
       onClick={(e) => {

@@ -11,13 +11,19 @@ import { matched, search, type Hit } from '@/lib/search'
 import { Arrow } from './arrow'
 import { unhide } from './hidden'
 
-/** A key, as a small hairline tag: the one beside the glass in the header. */
-function Key({ children }: { children: React.ReactNode }) {
-  return <kbd className="flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-white/10 bg-white/3 px-[5px] font-mono text-[11px] leading-none text-white/60">{children}</kbd>
+/**
+ * A key, where the page says what a key does: a small flat tag with a hairline, then the
+ * words ("to move"). The key is the brighter of the two, and the words are read after it.
+ * Nothing more to it than that: no depth, no lip. The tag beside the glass in the header
+ * is the same tag, dimmer, since there it is a note on a button and not the thing said.
+ * `cap`: which of the legend's keys it is, there (legend.tsx lights it by that name).
+ */
+export function Key({ children, cap }: { children: React.ReactNode; cap?: string }) {
+  return <kbd data-cap={cap} className="flex h-5 min-w-5 items-center justify-center rounded-[3px] border border-white/10 bg-white/4 px-[5px] font-mono text-[11px] leading-none text-white/80">{children}</kbd>
 }
 
 /** An arrow on a key, drawn (as a letter each came from whichever font had it). `d`: its path. */
-function Glyph({ d }: { d: string }) {
+export function Glyph({ d }: { d: string }) {
   return (
     <svg viewBox="0 0 12 12" aria-hidden className="size-2.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
       <path d={d} />

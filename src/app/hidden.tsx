@@ -116,7 +116,7 @@ export function HiddenShelf() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="relative shrink-0 cursor-pointer font-mono text-[11px] leading-none tracking-[0.04em] text-white/35 transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 aria-expanded:text-white/55 sm:group-hover:text-white/55"
+        className="relative shrink-0 cursor-pointer font-mono text-[11px] leading-none tracking-[0.04em] text-white/35 transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 focus-visible:outline-offset-4 aria-expanded:text-white/55 sm:group-hover:text-white/55"
       >
         {hidden.length} hidden
       </button>
@@ -137,7 +137,7 @@ export function HiddenShelf() {
                 onClick={() => putBack(id)}
                 title={name ? `Show ${name}` : 'Show'}
                 aria-label={name ? `Show ${name}` : 'Show hidden coin'}
-                className="block cursor-pointer rounded-full bg-[#07080c] ring-2 ring-[#07080c] transition-transform duration-150 hover:-translate-y-0.5 [&>img]:opacity-35 [&>img]:grayscale [&>img]:transition-[opacity,filter] [&>img]:duration-150 hover:[&>img]:opacity-100 hover:[&>img]:grayscale-0"
+                className="block cursor-pointer rounded-full bg-[#07080c] ring-2 ring-[#07080c] transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-offset-2 [&>img]:opacity-35 [&>img]:grayscale [&>img]:transition-[opacity,filter] [&>img]:duration-150 hover:[&>img]:opacity-100 hover:[&>img]:grayscale-0"
               >
                 <Image src={`https://s2.coinmarketcap.com/static/img/coins/64x64/${id}.png`} alt="" width={18} height={18} unoptimized className="size-[18px] rounded-full" />
               </button>
@@ -150,7 +150,7 @@ export function HiddenShelf() {
         onClick={putAll}
         // Right after the coins it puts back, not at the far end of the line (there it sat
         // against the list's order, and read as one of its chips). In the line's own type.
-        className={`${shown} shrink-0 cursor-pointer font-mono text-[11px] leading-none tracking-[0.04em] text-white/45 underline decoration-white/20 decoration-1 underline-offset-[4px] transition-[color,opacity] duration-200 hover:text-white/90 hover:decoration-white/50`}
+        className={`${shown} shrink-0 cursor-pointer font-mono text-[11px] leading-none tracking-[0.04em] text-white/45 underline decoration-white/20 decoration-1 underline-offset-[4px] transition-[color,opacity] duration-200 hover:text-white/90 focus-visible:outline-offset-4 hover:decoration-white/50`}
       >
         Show all
       </button>

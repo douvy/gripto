@@ -41,8 +41,13 @@ const RANGES = [
 ] as const
 
 // An action in the last line of an open card (Pin, Hide).
+// Its box is 8px wider each side than the icon and the word, and 24px tall: nothing is drawn
+// in it, and it is where the keyboard's focus line goes (globals.css, `:focus-visible`),
+// which round the icon and the word alone touched both. The margins take all of it back
+// (the line is still 32px tall, and each icon and word is where it was), and `after:` is
+// drawn in to match: the touch is the 44px by 20px-more it was.
 const FOOT =
-  'relative flex h-8 cursor-pointer items-center gap-[6px] font-mono text-[11px] leading-none tracking-[0.02em] text-white/50 transition-[color,transform] after:absolute after:-inset-x-2.5 after:-inset-y-1.5 hover:text-white/95 active:scale-[0.97] active:text-white/95 aria-pressed:text-white/95'
+  'relative -mx-2 my-1 flex h-6 cursor-pointer items-center gap-[6px] rounded-[5px] px-2 font-mono text-[11px] leading-none tracking-[0.02em] text-white/50 transition-[color,transform] after:absolute after:-inset-x-0.5 after:-inset-y-2.5 hover:text-white/95 active:scale-[0.97] active:text-white/95 aria-pressed:text-white/95'
 
 // Each coin is its own sheet of glass on a near-black page. Thin tint, so the blue glow
 // behind each row (the `glow` layer below) is what colours it. `light: 1` turns the kit's
@@ -111,10 +116,12 @@ export async function SortChips({ period, found, sort }: { period: Promise<Perio
  *
  * It is above the list it orders: at the top of the page (page.tsx), or, with coins pinned,
  * under those (CoinList), since they are not put in order by it.
+ *
+ * `data-list-bar`: the row under it, opened, keeps this line in view over it (flip-list.tsx, `rest`).
  */
 export function ListBar({ period, found, sort, className = '' }: { period: Promise<Period>; found: Promise<number | null>; sort: Promise<Sort>; className?: string }) {
   return (
-    <div className={`group/bar flex h-[23px] items-center justify-end gap-3 ${className}`}>
+    <div data-list-bar="" className={`group/bar flex h-[23px] items-center justify-end gap-3 ${className}`}>
       <HiddenShelf />
       <Suspense>
         <SortChips period={period} found={found} sort={sort} />
@@ -364,8 +371,10 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                     is not a link: it is there to be dragged (flip-list.tsx), and a link's cursor
                     hid that. The source is linked once, under the list. */}
                 {/* A press that does not move opens the row's figures (below); one that moves is
-                    the drag. flip-list.tsx does both, and keeps `aria-expanded` true to it. */}
-                <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive relative flex items-center gap-3 rounded-[20px] px-4 py-3 tabular-nums outline-none focus-visible:ring-1 focus-visible:ring-white/35 sm:gap-4 sm:px-5">
+                    the drag. flip-list.tsx does both, and keeps `aria-expanded` true to it.
+                    `outline-none`: the keyboard's focus is shown by the whole card, lit
+                    (globals.css, "The card the keyboard is on"), not by a line round the row. */}
+                <div data-row role="button" tabIndex={0} aria-expanded={false} style={arrive} className="arrive relative flex items-center gap-3 rounded-[20px] px-4 py-3 tabular-nums outline-none sm:gap-4 sm:px-5">
                   {/* The logos are the only full-colour things on the page and were louder than the
                       names and prices, so at rest they are turned down a notch; the row under the
                       pointer, and the card being dragged, get theirs at full colour.
@@ -525,8 +534,8 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                           under the figures (where the card's other controls are, the spans
                           above the chart). No hairline and no box. Near white under the
                           pointer or a press, and for a pinned coin, whose pin is filled.
-                          Drawn 32px tall; each takes a touch 44px tall and 10px wider than it
-                          is drawn (`after:` in FOOT).
+                          The line is 32px tall; each takes a touch 44px tall, and 10px wider
+                          each side than its icon and word (FOOT).
                           Pin: the coin goes above the list and stays there on later visits,
                           whatever its rank (kept.tsx); then the word is Unpin, which puts it
                           back where its rank has it.
@@ -534,7 +543,7 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                           the list: HiddenShelf). */}
                       <div className="mt-0.5 -mb-2 flex justify-end gap-5">
                         <KeepToggle id={c.id} kept={over.kept.includes(c)} href={home(p, null)} className={FOOT} />
-                        <button type="button" data-hide className={FOOT}>
+                        <button type="button" data-hide aria-keyshortcuts="H" className={FOOT}>
                           <svg viewBox="0 0 16 16" aria-hidden className="size-[13px]" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" />
                             <circle cx="8" cy="8" r="1.8" />
@@ -599,7 +608,7 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
         <p className="hidden text-balance text-white/45 [@media(pointer:coarse)]:block">Hold a coin, then drag it up or down to see its price at another coin&apos;s market cap</p>
         <p className="text-white/30">
           Data from{' '}
-          <a href="https://coinmarketcap.com/" target="_blank" rel="noreferrer" className="transition-colors hover:text-white/60">
+          <a href="https://coinmarketcap.com/" target="_blank" rel="noreferrer" className="transition-colors hover:text-white/60 focus-visible:outline-offset-2">
             CoinMarketCap
           </a>
         </p>
@@ -611,7 +620,7 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
             href="https://github.com/douvy/gripto"
             target="_blank"
             rel="noreferrer"
-            className="group/star inline-flex items-center gap-2 text-white/30 transition-colors hover:text-white/60"
+            className="group/star inline-flex items-center gap-2 text-white/30 transition-colors hover:text-white/60 focus-visible:outline-offset-4"
           >
             <Image src={milady} alt="" width={20} height={20} unoptimized className="size-5 rounded-full opacity-70 transition-opacity group-hover/star:opacity-100" />
             <span className="underline decoration-white/25 decoration-1 underline-offset-[5px] transition-colors group-hover/star:decoration-white/50">Star on GitHub</span>

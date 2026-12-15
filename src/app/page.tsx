@@ -6,6 +6,8 @@ import { Capy } from './capy'
 import { CapyPeek } from './capy-peek'
 import { CapyToss } from './capy-motion'
 import { CoinList, CoinListLoading, DEFAULT, Fresh, ListBar, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
+import { Keys } from './keys'
+import { Legend } from './legend'
 import { Search } from './search'
 import { TabTitle } from './tab-title'
 
@@ -40,12 +42,13 @@ export default function Page({ searchParams }: PageProps<'/'>) {
             {/* 38px drawn in 34px of room (-my): bigger, and the header no taller. */}
             {/* A button: pressed, the capy goes to look at the best performer among the cards
                 on screen (capy-peek.tsx). Nothing says so. */}
-            <button type="button" data-capy-peek aria-label="Find the best performer on screen" className="capy-button -my-0.5 size-[38px] shrink-0 cursor-pointer rounded-full outline-none focus-visible:ring-1 focus-visible:ring-white/35">
+            <button type="button" data-capy-peek aria-label="Find the best performer on screen" className="capy-button -my-0.5 size-[38px] shrink-0 cursor-pointer rounded-full">
               <Capy className="size-full" />
             </button>
             <CapyToss />
             <CapyPeek />
             <TabTitle />
+            <Keys />
             <Suspense>
               <MarketTotal />
             </Suspense>
@@ -75,6 +78,9 @@ export default function Page({ searchParams }: PageProps<'/'>) {
           <CoinList period={period} found={found} sort={sort} />
         </Suspense>
       </main>
+      {/* Last in the page, so it is the last thing Tab comes to, not one more stop between
+          the header and the list. */}
+      <Legend />
     </>
   )
 }

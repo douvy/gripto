@@ -21,6 +21,25 @@ body {
   overflow-x: clip;
 }
 
+/* The keyboard's focus on a control: a 2px band in the page's own blue (the ticker tags',
+   paler), standing 2px off the control so it is a ring round it and not a second edge on
+   it. It was a 1px white line on the control's edge, which on anything with an edge of its
+   own read as that edge drawn twice. The browser's own is a brighter blue than any on the
+   page. A control with no corners (a word, a link in a line) is given soft ones for the
+   band to follow, which show nowhere else, since it has no fill or edge to be cut by them.
+   And one with no padding (a word in the line over the list, a link under it) moves the
+   band further off its letters with a class of its own (`focus-visible:outline-offset-*`).
+   In the base layer: a control that shows it another way (a card, below; the x beside a
+   card) or not at all (the search box's field) says so with a class, and a class is not
+   overridden from here. */
+@layer base {
+  :focus-visible {
+    border-radius: 6px;
+    outline: 2px solid rgb(124 147 232 / 0.6);
+    outline-offset: 2px;
+  }
+}
+
 /* Each row's fill: dark grey with a little navy in it, and a glow of royal blue rising from
    the bottom edge, just left of centre, that is gone well before the ends and the top, and
    before the price at the right: the price is read on the plain dark fill. Most
@@ -32,6 +51,47 @@ body {
     #111219;
   box-shadow: 0 0 36px rgb(26 44 160 / 0.063);
 }
+/* While the keyboard is moving through the list (`data-keys`, keys.tsx) the pointer points
+   at nothing: the row it happens to be resting on, or that the page scrolled under it, is
+   not lit as a second card beside the keyboard's, nor left lit when Esc takes the keyboard
+   off. These two are the card's resting rank and logo (coin-list.tsx), put back over their
+   `group-hover`; the other hover rules in this file say `html:not([data-keys])` themselves.
+   The open card keeps its full colour, and the keyboard's own card is lit by the rule
+   under this one. */
+html[data-keys] li[data-i]:not([data-open]):hover {
+  > [data-rank] {
+    color: rgb(255 255 255 / 0.6);
+  }
+  [data-coin] img {
+    filter: brightness(0.9) saturate(0.8);
+  }
+}
+/* The card the keyboard is on (keys.tsx: J and K, or Tab). No line is added to it: a card
+   has an edge, and a ring round that was two lines where there should be one. The card
+   itself is lit, as the chosen result is in the search box (`.search-cap`): a wash of white
+   over its fill, its own edge brighter (`.rim`, below), its rank white and its logo at full
+   colour, which are what the pointer does to it too. P and H act on this card (keys.tsx),
+   so which one it is has to be plain at a glance.
+   A pinned coin's slim row is not a card of its own but a row of the pins' panel, and shows
+   the keyboard the way it shows the pointer: the dark well (`li[data-kept]`, far below).
+   `[data-card]`: the one card of the page for an address that is not there (not-found.tsx). */
+:is(li[data-i]:not([data-kept]:not([data-open])), [data-card]):has(:is([data-row], [data-card-link]):focus-visible) {
+  .glow {
+    box-shadow:
+      0 0 36px rgb(26 44 160 / 0.063),
+      inset 0 0 0 400px rgb(255 255 255 / 0.045);
+  }
+  .rim {
+    background: linear-gradient(to bottom right, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.3) 25%, rgb(255 255 255 / 0.2) 50%, rgb(255 255 255 / 0.28) 75%, rgb(255 255 255 / 0.42) 100%);
+  }
+  > [data-rank] {
+    color: rgb(255 255 255 / 0.95);
+  }
+  [data-coin] img {
+    filter: none;
+  }
+}
+
 /* An open card is several times as tall, and a glow sized to it (125% of its height) was a
    wash of blue and grey behind the figures. Open, the card is near-black (a step above the page's #07080c, so it is still a
    surface and not a hole in it), so the chart and
@@ -166,7 +226,7 @@ ol:has(> li[data-open]) > li[data-i]:not([data-open]) {
   opacity: 0.72;
 }
 @media (hover: hover) {
-  ol:has(> li[data-open]) > li[data-i]:not([data-open]):hover {
+  html:not([data-keys]) ol:has(> li[data-open]) > li[data-i]:not([data-open]):hover {
     opacity: 1;
   }
 }
@@ -655,6 +715,75 @@ html[data-flipping] {
   }
 }
 
+/* The legend (legend.tsx): the keys that work the list, in the corner of a wide window. At
+   rest only its `?` shows, dimmer than a key is anywhere else: it is there to be found, not
+   read. `data-open` brings the rows up over it, each a step after the one under it (`--i`:
+   how many rows up from the `?`), 4px up into place. They go together and more slowly:
+   coming is an answer to a key or the pointer, going is not. Hidden (not only clear) when
+   down, so they are not read out. */
+.legend-rows > li,
+.legend-word {
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 4px;
+  transition:
+    opacity 300ms cubic-bezier(0.4, 0, 0.2, 1),
+    translate 300ms cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s 300ms;
+}
+[data-legend][data-open] :is(.legend-rows > li, .legend-word) {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+  transition:
+    opacity 150ms cubic-bezier(0.4, 0, 0.2, 1) calc(var(--i, 0) * 18ms),
+    translate 240ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 18ms),
+    visibility 0s;
+}
+[data-legend][data-open] .legend-rows {
+  pointer-events: auto;
+}
+/* Asked to stay (a press on the `?`): its tag is held down, as a key that is down is, and
+   stays so. A legend that is only being looked at has it up. */
+[data-legend][data-kept] [data-cap='help'] {
+  border-color: rgb(255 255 255 / 0.22);
+  background-color: rgb(255 255 255 / 0.11);
+  color: #fff;
+  translate: 0 1px;
+}
+[data-legend] button {
+  opacity: 0.55;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+[data-legend][data-open] button,
+[data-legend] button:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+/* A key that is down: brighter, and 1px lower, as a key goes. Quickly down and slowly up. */
+[data-legend] [data-cap] {
+  transition:
+    color 200ms,
+    background-color 200ms,
+    border-color 200ms,
+    translate 200ms;
+}
+[data-legend] [data-cap][data-lit] {
+  border-color: rgb(255 255 255 / 0.22);
+  background-color: rgb(255 255 255 / 0.11);
+  color: #fff;
+  translate: 0 1px;
+  transition-duration: 70ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .legend-rows > li,
+  .legend-word,
+  [data-legend][data-open] :is(.legend-rows > li, .legend-word),
+  [data-legend] button,
+  [data-legend] [data-cap] {
+    transition: none;
+  }
+}
+
 /* While a dragged row's change line shows the comparison, its own parts are hidden. */
 [data-reading] > :not([data-readout]) {
   display: none;
@@ -732,7 +861,7 @@ html[data-flipping] {
     opacity: 0;
     color: rgb(255 255 255 / 0.28);
   }
-  li:hover > .hide-x,
+  html:not([data-keys]) li:hover > .hide-x,
   .hide-x:focus-visible {
     opacity: 1;
   }
@@ -1002,12 +1131,17 @@ li[data-kept] + li[data-kept]:not([data-flip-drag])::before,
     transition: opacity 200ms ease;
     pointer-events: none;
   }
-  html:not([data-flipping]) li[data-kept]:not([data-open]) [data-row]:hover::after {
+  html:not([data-flipping], [data-keys]) li[data-kept]:not([data-open]) [data-row]:hover::after {
     opacity: 0.28;
   }
   html:not([data-flipping]) li[data-kept]:not([data-open]) [data-row]:active::after {
     opacity: 0.4;
     transition-duration: 60ms;
+  }
+  /* The keyboard on a pinned row: the same well, as deep as a press makes it. It has to be
+     found without a pointer near it to say where to look. */
+  li[data-kept]:not([data-open]) [data-row]:focus-visible::after {
+    opacity: 0.4;
   }
 }
 /* Where a row was lifted from, the panel keeps its shape: a well a little darker than the

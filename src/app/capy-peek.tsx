@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 
 import { best } from '@/lib/peek'
 
+import { BOX_H, BOX_W, IN, type Key, LEFT, OUT, SIZE, SOFT, type Track, UP, cut, deg, dismay, rig, run, to, tracker, xy } from './capy-act'
 import { capyBrings, capyCatches, playCapy } from './capy-motion'
 import { spin } from './flip-list'
 import { yearChange } from './spark'
@@ -35,25 +36,18 @@ import { yearChange } from './spark'
 // found coin's line of words), the winner is still the winner: the search and the find are
 // the same, and the capy comes back up in the header with the coin, not behind the card.
 //
-// The copy has an eye the header's capy does not (rig(), below): the same eye wide open, and
-// shut in a smile. The header's stays as it is drawn: half shut.
+// The copy has an eye the header's capy does not (rig() in capy-act.ts): the same eye wide
+// open, and shut in a smile. The header's stays as it is drawn: half shut.
+//
+// The copy's size, its box, its eyes and the way a movement is written down are in
+// capy-act.ts, with the bad news itself (dismay()): the page for an address that is not
+// there plays the same one (lost.tsx).
 
-// The copy is bigger than the header's capy (38px): it is further forward, and its eye has to
-// be read.
-const SIZE = 52
-// The box it comes up in: `LEFT` px of room behind the copy and the rest in front, for the
-// dive. Its height is all that is ever seen of the copy.
-const BOX_W = 124
-const BOX_H = 48
-const LEFT = 30
 // Where the copy stands, until the coin on its head has been measured: its coin this far (px)
 // from the copy's left edge. It stands so that its coin is over the gap between a card's logo
 // and its name: the card above has the same gap, and the coin goes up into it, between that
 // card's logo and its figures, and over neither.
 const COIN_AT = 21
-// How far it comes up past the card's edge (px): the whole eye, with room under it. The hop
-// on top of that is kept clear of the logo of the card above (clearance(), below).
-const UP = 31
 // The copy comes up behind a card only if this much of the page is clear between the header
 // and its top edge. Less than the copy needs: it may come up over the header's lower edge, where the
 // header has nothing but the place the capy left.
@@ -94,11 +88,9 @@ const NEAR = 8
 
 // The two reactions as written below, with no search in them: how long each takes, when the
 // copy starts up (`rise`) and down again (`away`), and when the header's capy starts back.
-// The search goes in after the dive: every later time is moved on by `lead`.
+// The search goes in after the dive: every later time is moved on by that much (tracker() in
+// capy-act.ts).
 const TIMES = { up: { total: 4700, rise: 950, away: 4000, back: 4250 }, down: { total: 5800, rise: 1000, away: 4850, back: 5350 } }
-// The dive is over by now (ms): times up to this are not moved.
-const DIVED = 660
-let lead = 0
 // The search: the first change lights at SWEEP and the next a step later, and so on. The
 // whole of it takes about SWEPT however many cards are on screen: a step is that shared out
 // among them, no longer than SLOW (a few cards, looked at one by one) and no shorter than
@@ -114,79 +106,8 @@ const pace = (cards: number) => Math.max(FAST, Math.min(SLOW, SWEPT / Math.max(1
 const REVEAL = 550
 const HOME = 1100
 
-const INK = '#1a0906'
-const OUT = 'cubic-bezier(0.2, 0.8, 0.3, 1)' // arrives and settles
-const IN = 'cubic-bezier(0.5, 0, 0.9, 0.4)' // falls: slow, then fast
-const SOFT = 'ease-in-out'
 const DIVE = 'cubic-bezier(0.45, 0, 0.75, 0.3)' // over the edge: gathers, then goes
 const LEAVE = 'cubic-bezier(0.45, 0, 0.6, 1)' // behind the card again: no hurry at either end
-
-// One value of one property at a time (ms). The easing is for the way from it to the next.
-type Key = [ms: number, value: string, easing?: string]
-
-/**
- * Animates one property of one element over `total` ms. It holds the first value until its
- * time comes and the last one to the end.
- */
-function run(el: Element | null | undefined, prop: string, total: number, keys: Key[]): Animation | undefined {
-  if (!el) return
-  const list = [...keys]
-  if (list[0][0] > 0) list.unshift([0, list[0][1]])
-  if (list[list.length - 1][0] < total) list.push([total, list[list.length - 1][1]])
-  const frames = list.map(([ms, value, easing]) => ({ offset: ms / total, [prop]: value, easing: easing ?? 'linear' }))
-  return el.animate(frames, { duration: total, fill: 'both' })
-}
-
-/** The same, for a reaction's own times: all that follows the dive is `lead` later. */
-function track(el: Element | null | undefined, prop: string, total: number, keys: Key[]): Animation | undefined {
-  return run(el, prop, total + lead, keys.map(([ms, value, easing]): Key => [ms > DIVED ? ms + lead : ms, value, easing]))
-}
-
-/** A value that changes at once at `ms`: from `a` to `b`. */
-const cut = (ms: number, a: string, b: string): Key[] => [
-  [ms - 1, a],
-  [ms, b],
-]
-
-const xy = (x: number, y: number) => `${x}px ${y}px`
-const deg = (r: number) => `${r}deg`
-const to = (x: number, y: number, r = 0, sx = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scaleX(${sx})`
-
-const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>) => {
-  const el = document.createElementNS('http://www.w3.org/2000/svg', tag)
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v))
-  return el
-}
-
-/**
- * Gives the copy the eyes it acts with. The drawing's eye (the lower part of an oval under a
- * flat lid) becomes `half`; over it, unseen until they are wanted, the oval whole with a
- * light in it (`wide`) and an arch (`glad`: shut, smiling). In the eye's own coordinates.
- */
-function rig(twin: SVGSVGElement) {
-  const eye = twin.querySelector<SVGGElement>('.capy-eye')
-  const inner = eye?.firstElementChild
-  if (!eye || !inner) return null
-  const half = svg('g', {})
-  half.append(...inner.children)
-  const wide = svg('g', {})
-  wide.append(
-    svg('ellipse', { cx: 104, cy: 85, rx: 7.6, ry: 8.8, transform: 'rotate(7 104 85)', fill: INK }),
-    svg('circle', { cx: 107, cy: 81.2, r: 2.4, fill: '#fff7ea' }),
-  )
-  const glad = svg('path', { d: 'M95.5 89C98.5 79.5 109.5 79 113 90', fill: 'none', stroke: INK, 'stroke-width': 3.8, 'stroke-linecap': 'round' })
-  // The lid's bar, which tilts into a worried brow.
-  const brow = half.querySelector<SVGPathElement>('path')
-  for (const el of [wide, glad, brow]) {
-    if (!el) continue
-    el.style.transformBox = 'fill-box'
-    // The eye opens upward from its lower edge. The brow turns about its middle.
-    el.style.transformOrigin = el === wide ? '50% 100%' : 'center'
-  }
-  wide.style.opacity = glad.style.opacity = '0'
-  inner.append(half, wide, glad)
-  return { eye, half, wide, glad, brow }
-}
 
 type Parts = {
   head: SVGSVGElement // the header's capy
@@ -194,10 +115,11 @@ type Parts = {
   sink: number // how far down the header's capy goes to be out of sight (px)
   note: HTMLElement | null // the winner's change, the figure it has come to look at
   air: Air // how high the hop and the coin may go
+  track: Track // plays a movement at this look's times (tracker() in capy-act.ts)
 }
 
 /** Good news. Every track of it, in the order things happen. */
-function glad({ head, twin, sink, note, air }: Parts): (Animation | undefined)[] {
+function glad({ head, twin, sink, note, air, track }: Parts): (Animation | undefined)[] {
   const { total: T, back } = TIMES.up
   const r = twin && rig(twin)
   const ear = twin?.querySelector('.capy-ear-b')
@@ -245,13 +167,9 @@ function glad({ head, twin, sink, note, air }: Parts): (Animation | undefined)[]
   ]
 }
 
-/** Bad news. */
-function sorry({ head, twin, sink }: Parts): (Animation | undefined)[] {
+/** Bad news. The header's capy's part; the copy's is dismay() in capy-act.ts. */
+function sorry({ head, twin, sink, track }: Parts): (Animation | undefined)[] {
   const { total: T, back } = TIMES.down
-  const r = twin && rig(twin)
-  const droop = 3500 // the head goes
-  const slide = droop + 420 // the coin starts down its nose
-  const gone = 4850 // the copy starts down
   return [
     // The header's capy leaves as it always does. It comes back slowly and sits a little low.
     track(head, 'translate', T, [[160, xy(0, 0), SOFT], [330, xy(0, -4), DIVE], [640, xy(8, sink)], [back, xy(0, sink), 'cubic-bezier(0.3, 0.6, 0.4, 1)'], [T - 120, xy(0, 2), SOFT], [T, xy(0, 0)]]),
@@ -261,23 +179,7 @@ function sorry({ head, twin, sink }: Parts): (Animation | undefined)[] {
     // It lost its coin behind the card. It comes back without one.
     track(head.querySelector('.capy-coin'), 'opacity', T, cut(650, '1', '0')),
     track(head.querySelector('.capy-shadow'), 'opacity', T, cut(650, '0.3', '0')),
-
-    // The copy. As far as the ear, and no further for a while. Then the rest.
-    track(twin, 'translate', T, [[1000, xy(3, 16), SOFT], [1900, xy(1, -12)], [2300, xy(1, -12), SOFT], [2900, xy(0, -UP)],
-      // It looks. Then the head goes down at the nose, and stays.
-      [droop, xy(0, -UP), SOFT], [droop + 600, xy(1, -UP + 1)],
-      [gone, xy(1, -UP + 1), 'cubic-bezier(0.45, 0, 0.7, 0.6)'], [gone + 500, xy(4, 18)]]),
-    track(twin, 'rotate', T, [[1000, deg(-5), SOFT], [2300, deg(-5), SOFT], [2900, deg(0)], [droop, deg(0), SOFT], [droop + 600, deg(8)], [gone, deg(8), 'ease-in'], [gone + 500, deg(15)]]),
-    track(twin, 'scale', T, [[droop, '1 1', SOFT], [droop + 600, '1.02 0.97']]),
-
-    // The eye goes to the figure. The brow goes up at the nose. A long blink, and it does not
-    // open all the way again.
-    track(r?.half, 'transform', T, [[3000, 'translate(0px, 0px)', SOFT], [3160, 'translate(1.6px, 1.2px)']]),
-    track(r?.brow, 'transform', T, [[3200, 'rotate(0deg)', SOFT], [3480, 'rotate(-13deg) translateY(-1px)']]),
-    // The ear goes back, slowly.
-    track(twin?.querySelector('.capy-ear-b'), 'transform', T, [[3350, 'rotate(0deg)', SOFT], [droop + 560, 'rotate(-30deg)']]),
-    // The coin: down the nose, slowly, to the end of it, and off.
-    track(twin?.querySelector('.capy-coin'), 'transform', T, [[slide, to(0, 0), 'cubic-bezier(0.5, 0, 0.8, 0.5)'], [slide + 480, to(34, 12, 24), 'cubic-bezier(0.5, 0, 0.9, 0.5)'], [slide + 720, to(62, 170, 110)]]),
+    ...dismay(twin, track, T),
   ]
 }
 
@@ -367,7 +269,7 @@ function look() {
   const lit = seen.filter((c) => c.change !== null).length
   const step = pace(lit)
   const found = SWEEP + lit * step + FOUND
-  lead = win.roomy ? found + REVEAL - times.rise : found + HOME - times.back
+  const lead = win.roomy ? found + REVEAL - times.rise : found + HOME - times.back
   const back = times.back + lead
   const total = times.total + lead
   const away = win.roomy ? times.away + lead : found + HOME - 200
@@ -444,7 +346,7 @@ function look() {
   button.setAttribute('data-busy', '')
   capy.style.transformOrigin = '50% 100%'
 
-  const all = [...(sad ? sorry : glad)({ head: capy, twin, sink, note: li.querySelector<HTMLElement>('[data-flip-note]'), air: clearance(room, tall) }), ...search(seen, win, sad, total, step, found, away)]
+  const all = [...(sad ? sorry : glad)({ head: capy, twin, sink, note: li.querySelector<HTMLElement>('[data-flip-note]'), air: clearance(room, tall), track: tracker(lead) }), ...search(seen, win, sad, total, step, found, away)]
   const head = all[0]
   if (!head) return
 
