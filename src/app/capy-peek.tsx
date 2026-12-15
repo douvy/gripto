@@ -5,7 +5,8 @@ import { useEffect } from 'react'
 import { best } from '@/lib/peek'
 
 import { capyBrings, capyCatches, playCapy } from './capy-motion'
-import { spin, yearChange } from './flip-list'
+import { spin } from './flip-list'
+import { yearChange } from './spark'
 
 // Press the capy in the header (page.tsx, `[data-capy-peek]`) and it goes to find the best
 // performer among the cards on screen: every card whose change can be seen. Nothing is written anywhere: the page shows the search.
@@ -301,7 +302,7 @@ function cards(floor: number): Card[] {
     // Under a coin found by search there is a line of words, where the copy would come up.
     const roomy = r.top >= floor + CLEAR && !li.previousElementSibling?.querySelector(':scope > p')
     // The list has no figure for a year (`data-pct` is then missing): with the header on 1Y
-    // the row's change is the one worked out in the browser, as it shows (flip-list.tsx).
+    // the row's change is the one worked out in the browser, as it shows (spark.ts).
     const pct = li.dataset.pct
     out.push({ li, row, id: Number(li.dataset.id), change: pct !== undefined ? Number(pct) : year ? yearChange(li) : null, roomy })
   }

@@ -24,7 +24,7 @@ import milady from './milady.png'
 // The window the change under each price covers. The list itself is always the top 100.
 // The list's data has a figure for the first three. A year's is worked out in the browser,
 // row by row as each comes near the screen, from that coin's year of prices (the same ones
-// its card's 1Y chart draws: flip-list.tsx, `yearChange`); until then the row shows a dash.
+// its card's 1Y chart draws: spark.ts, `yearChange`); until then the row shows a dash.
 export const PERIODS = ['1h', '24h', '7d', '1y'] as const
 export type Period = (typeof PERIODS)[number]
 export const DEFAULT: Period = '24h'
@@ -425,7 +425,7 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                     {/* The full width of the card, from under the logo: set in under the name, the
                         panel left the whole column under the logo empty. */}
                     <div className="rule-top mx-4 pt-3 pb-4 sm:mx-5">
-                      {/* The price over a span of time, drawn by flip-list.tsx when the row opens,
+                      {/* The price over a span of time, drawn (card-spark.ts) when the row opens,
                           and the spans to choose from (`data-range` names each). It opens on
                           a day. flip-list.tsx marks the one showing with `aria-pressed`.
                           The slot keeps its height while a chart loads, and if it fails. The

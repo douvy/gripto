@@ -5,8 +5,9 @@ import { useEffect, useRef } from 'react'
 import { agrees, fit, smoothPath, thin } from '@/lib/chart'
 import { seamAt } from '@/lib/seen'
 
-import { setChange, sparkPoints, yearChange } from './flip-list'
+import { setChange } from './flip-list'
 import { landed, since } from './seen'
+import { sparkPoints, yearChange } from './spark'
 
 // Kept clear between the small chart and the name or the cap at its left: with less, the row
 // goes without one.
