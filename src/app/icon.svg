@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8 200 226">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 -8 226 226">
   <!-- The favicon: the capybara from the header (capy.tsx), still, on no tile, so a browser tab
        shows the capy itself. Made from capy.tsx: change the drawing there, then here. The
-       view box is taller than the header's 200: there the drawing runs past its box. -->
+       view box is taller than the header's 200: there the drawing runs past its box. And
+       as wide as it is tall, with the drawing in the middle: Google asks for a square icon. -->
   <defs>
     <linearGradient id="capy-g" gradientUnits="userSpaceOnUse" x1="190" y1="50" x2="75" y2="195">
       <stop offset="0" stop-color="#ff7a2e" />
