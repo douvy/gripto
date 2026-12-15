@@ -775,8 +775,9 @@ html[data-flipping] {
   transition-duration: 70ms;
 }
 /* The `?` is the one key here that is also a button, and the only thing in the corner at
-   rest: it is in the capy's orange, where the rest are grey. Flat colours, one hue (20deg,
-   a little short of the capy's #ff7a2e), in three steps that each say something:
+   rest: it is in the capy's orange, where the rest are grey, and muted: a warm key, not a
+   lit one. Flat colours, one hue (20deg, a little short of the capy's #ff7a2e), in three
+   steps that each say something:
      rest   the dark fill and soft edge of a button that is waiting
      up     the legend is showing, or the pointer or the keyboard is on the `?`: a step
             brighter, which under the pointer says it can be pressed
@@ -787,20 +788,20 @@ html[data-flipping] {
    letter), turned from its rose towards this page's orange. `button` in the last two: to
    come after the grey key that is down (above), whichever is written first. */
 [data-legend] [data-cap='help'] {
-  border-color: #593e30;
-  background-color: #2d211a;
+  border-color: #4b3c34;
+  background-color: #28211d;
   color: rgb(251 229 214 / 0.8);
 }
 [data-legend][data-open] button [data-cap='help'],
 [data-legend] button:is(:hover, :focus-visible) [data-cap='help'] {
-  border-color: #764c38;
-  background-color: #422e24;
+  border-color: #60493e;
+  background-color: #392e28;
   color: #fbe5d6;
 }
 [data-legend][data-kept] button [data-cap='help'],
 [data-legend] button [data-cap='help'][data-lit] {
-  border-color: #9e5c38;
-  background-color: #583828;
+  border-color: #7e5744;
+  background-color: #4c382f;
   color: #fff3ea;
   translate: 0 1px;
 }
