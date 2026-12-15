@@ -2,18 +2,19 @@ import Image from 'next/image'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { connection } from 'next/server'
-import type { ReactNode } from 'react'
+import { Suspense, type CSSProperties, type ReactNode } from 'react'
 
 import { GlassCard } from '@/components/liquid-glass'
 import { slight, yearAgo } from '@/lib/chart'
 import { getAllCoins, getFetched, getGlobal, getTopCaps, getYear } from '@/lib/coins'
 import { pegged } from '@/lib/flip'
 import { cap, displayName, percent, price, rising, trim } from '@/lib/format'
-import { KEPT_COOKIE, type Sort, above, movers, parseKept } from '@/lib/kept'
+import { KEPT_COOKIE, KEPT_MAX, type Sort, above, movers, parseKept } from '@/lib/kept'
 
 import { Arrow } from './arrow'
 import { CapyCoin } from './capy-motion'
 import { FlipList } from './flip-list'
+import { HiddenShelf } from './hidden'
 import { Keep, KeepToggle } from './kept'
 import { MiniSpark } from './mini-spark'
 import { Refresh } from './refresh'
@@ -51,6 +52,8 @@ const FOOT =
 // The tint colour must stay dark: from about #8a8d93 up the kit treats the glass as light
 // and turns the text dark. These only apply where the WebGL glass draws.
 const TINT = 0.06
+// The rows that come in one after another when the page arrives: about a screenful.
+const FIRST = 12
 const OPTICS = { light: 1, rim: 0.5, rimWidth: 0.4, bevel: 0.3, inner: 0, refraction: 0, mirror: 0, caustic: 0, reflection: 0, saturation: 1.15, dark: { tintColor: '#12151f', borderAlpha: 0, outlineAlpha: 0 } }
 
 /** A coin's change over a period, percent, as the list has it: it has none for a year. */
@@ -97,6 +100,27 @@ export async function SortChips({ period, found, sort }: { period: Promise<Perio
     ['loss', 'Losers'],
   ]
   return <SortNav ways={ways.map(([way, word]) => ({ href: home(p, coin, way), word }))} at={Math.max(0, ways.findIndex(([way]) => way === by))} />
+}
+
+/**
+ * One line above the list. At its left the coins this visitor has hidden, to be put back: a
+ * count, and nothing unless there are any. At its right the list's order. A fixed height,
+ * so nothing under it moves as either arrives. On a phone the hidden coins, once the count
+ * is pressed, need the whole line: the order steps aside until it is pressed again
+ * (`group/bar`, in SortChips).
+ *
+ * It is above the list it orders: at the top of the page (page.tsx), or, with coins pinned,
+ * under those (CoinList), since they are not put in order by it.
+ */
+export function ListBar({ period, found, sort, className = '' }: { period: Promise<Period>; found: Promise<number | null>; sort: Promise<Sort>; className?: string }) {
+  return (
+    <div className={`group/bar flex h-[23px] items-center justify-end gap-3 ${className}`}>
+      <HiddenShelf />
+      <Suspense>
+        <SortChips period={period} found={found} sort={sort} />
+      </Suspense>
+    </div>
+  )
 }
 
 /**
@@ -166,6 +190,28 @@ const GHOSTS = [
 export function CoinListLoading() {
   return (
     <ol role="status" aria-label="Loading coins" className="ghosts flex flex-col gap-[13px]">
+      {/* For a visitor with coins pinned: as many slim cards as that, then the room the line
+          of words takes under them. None is shown unless the boot script says how many
+          (KEPT_BOOT in lib/kept.ts; the cookie cannot be read for this part of the page), so
+          the pinned cards and the list arrive where these already are. One panel, as those
+          are (globals.css, `.ghost-pin`). */}
+      {Array.from({ length: KEPT_MAX }, (_, i) => (
+        <li key={`pin-${i}`} aria-hidden style={{ '--i': i } as CSSProperties} className="ghost-pin relative hidden h-14">
+          <div className="lip absolute inset-x-0 top-0 -bottom-[3px]" />
+          <div className="glow absolute inset-0" />
+          <div className="ghost absolute inset-0 flex items-center gap-2.5 px-4 sm:gap-4 sm:px-5" style={{ animationDelay: `${i * 110}ms` }}>
+            <span className="size-[30px] shrink-0 rounded-full border border-white/8 bg-white/4" />
+            <span className="h-3 rounded-full bg-white/12" style={{ width: GHOSTS[i % GHOSTS.length][0] * 0.6 }} />
+            <span className="flex-1" />
+            <span className="h-2.5 w-12 rounded-full bg-white/6" />
+            <span className="h-3 w-20 rounded-full bg-white/12" />
+          </div>
+          <span className="pointer-events-none absolute inset-0">
+            <span className="rim absolute inset-0" />
+          </span>
+        </li>
+      ))}
+      <li aria-hidden className="ghost-bar kept-bar hidden" />
       {GHOSTS.map(([name, cap], i) => (
         <li key={i} aria-hidden className="relative h-[73px]">
           <div className="lip absolute inset-x-0 top-0 -bottom-[3px] rounded-[20px]" />
@@ -196,13 +242,13 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
   // other (it opens, and it can be dragged onto the rest). One from the list is not repeated.
   // Under it are Keep and Clear. The coins this visitor has kept (lib/kept.ts; any coin can
   // be, from its open card) go above the list too, after it, in the order they are kept in,
-  // with a faint line between them and the list. One of them that is in the list is taken
-  // out of it there, and keeps its own rank on its card.
+  // as slim cards (globals.css, `li[data-kept]`), with the list's line of words between them
+  // and the list. One of them that is in the list is taken out of it there, and keeps its
+  // own rank on its card.
   const kept = parseKept(jar.get(KEPT_COOKIE)?.value)
   const over = coin || kept.length ? above(top, await getAllCoins(), kept, coin) : { found: undefined, kept: [], rest: top }
   const extra = over.found
   const lastKept = over.kept.at(-1)
-  const before = (extra ? 1 : 0) + over.kept.length
   // The list itself, under those: by market cap, or by the change shown (SortChips). Each
   // card keeps its market cap rank.
   // For a year the list has no figure to order by: every coin's year is fetched for it (each
@@ -260,12 +306,15 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
           // there, so only what is in them comes in, each row 30ms after the one above (.arrive
           // in globals.css), the way the light ran down the empty ones. The first screenful
           // only: the rest are in place before anyone scrolls to them.
-          // (Counted from the top of the list proper, so the coins above it do not shift
-          // which rows these are.)
-          const n = i - before
-          const arrive = n < 10 ? { animationDelay: `${Math.max(n, 0) * 30}ms` } : { animation: 'none' }
+          // (Counted from the top of the page, pinned coins first: they came in all at once
+          // while the list under them ran down, and are the rows that are looked at first.)
+          const arrive = i < FIRST ? { animationDelay: `${i * 30}ms` } : { animation: 'none' }
+          const pinned = over.kept.includes(c)
+          // Two or more pinned coins are one panel (globals.css, `li[data-kept]`): each is told
+          // which row of how many it is, for the lit line that runs round all of them.
+          const row = pinned && over.kept.length > 1 ? ({ '--at': over.kept.indexOf(c), '--of': over.kept.length } as CSSProperties) : undefined
           const card = (
-            <li key={c.id} data-i={i} data-id={c.id} data-price={q.price} data-pct={change ?? undefined} data-name={displayName(c.name)} data-symbol={c.symbol} data-kept={over.kept.includes(c) ? (inTop.has(c.id) ? 'top' : '') : undefined} className={`group relative ${c === extra ? 'mb-8' : ''}`}>
+            <li key={c.id} style={row} data-i={i} data-id={c.id} data-price={q.price} data-pct={change ?? undefined} data-name={displayName(c.name)} data-symbol={c.symbol} data-kept={pinned ? (inTop.has(c.id) ? 'top' : '') : undefined} className={`group relative ${c === extra ? 'mb-8' : ''}`}>
               {/* Under a found coin: what it is doing here, and the way back to the plain list.
                   In the gap before the list, in the footer's quiet serif. */}
               {c === extra && (
@@ -350,16 +399,19 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                         capitals and level with them: its top at their top (5px down the line), its
                         bottom on the baseline. */}
                     <span className="flex items-start gap-2 leading-snug">
-                      <span className="truncate text-[17px] font-bold tracking-[-0.01em]">{displayName(c.name)}</span>
+                      <span className="coin-name truncate text-[17px] font-bold tracking-[-0.01em]">{displayName(c.name)}</span>
+                      {/* A pinned coin's slim card has room on a phone for the ticker only,
+                          which then stands as its name (globals.css, `li[data-kept]`). */}
+                      {pinned && <span className="coin-ticker hidden truncate text-[17px] font-bold tracking-[-0.01em]">{c.symbol}</span>}
                       {c.symbol.toUpperCase() !== displayName(c.name).toUpperCase() && (
-                        <span className="mt-[5px] shrink-0 rounded-[3px] bg-[#5c74d6]/[0.17] shadow-[inset_0_0_0_1px_rgb(134_156_236/0.09)] px-[5px] max-[359px]:hidden font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#b7c3f0]">
+                        <span className="coin-tag mt-[5px] shrink-0 rounded-[3px] bg-[#5c74d6]/[0.17] shadow-[inset_0_0_0_1px_rgb(134_156_236/0.09)] px-[5px] max-[359px]:hidden font-mono text-[10px] leading-[13px] font-medium tracking-[0.07em] text-[#b7c3f0]">
                           {c.symbol}
                         </span>
                       )}
                     </span>
                     {/* Second line: the cap alone, so it starts at the same place on every row.
                         Fixed height, so every row is as tall as when this line held a boxed label. */}
-                    <span className="mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
+                    <span className="coin-cap mt-1 flex h-5 items-center gap-1.5 overflow-hidden font-mono text-[13px] leading-none whitespace-nowrap text-[#7f828d]">
                       {/* The figure and the word "cap" sit on a shared baseline, like one phrase. */}
                       <span className="flex items-baseline gap-1.5">
                         {/* On a phone, where there is no gutter, the rank is here: it is the rank by
@@ -381,7 +433,7 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                   </span>
                   {/* As tall as the column on the left, line for line (the change is 20px high like
                       the cap), so the price sits level with the name and the change with the cap. */}
-                  <span className="text-right">
+                  <span className="coin-figures text-right">
                     <span data-flip-price className="block text-[18px] leading-[23.375px] font-semibold tracking-[-0.01em] text-white tabular-nums">{price(q.price)}</span>
                     <span data-flip-note className={`mt-1 block font-mono text-[13px] leading-5 opacity-[0.94] ${change === null ? 'text-white/45' : up ? 'text-[#14c94d]' : 'text-[#ff4a4d]'}`}>
                       {/* What the change is over: the header's period, or, while the row is open,
@@ -400,8 +452,8 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                           either for a coin with no change to go beside. For 1Y the chart
                           brings the change with it (see PERIODS). */}
                       {p !== '1h' && (change !== null || p === '1y') && (
-                        <span className="inline-block size-0 align-middle max-sm:relative">
-                          <MiniSpark id={c.id} file={p === '7d' ? '7d' : p === '1y' ? '1y' : '1d'} up={p === '1y' ? null : up} slight={change !== null && slight(change)} calm={pegged(c.tags)} delay={n < 10 ? Math.max(n, 0) * 30 + 150 : 0} />
+                        <span className="coin-chart inline-block size-0 align-middle max-sm:relative">
+                          <MiniSpark id={c.id} file={p === '7d' ? '7d' : p === '1y' ? '1y' : '1d'} up={p === '1y' ? null : up} slight={change !== null && slight(change)} calm={pegged(c.tags)} delay={i < FIRST ? i * 30 + 150 : 0} />
                         </span>
                       )}
                       <span data-arrow className={change === null ? 'hidden' : undefined}>
@@ -520,13 +572,19 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
               </button>
             </li>
           )
-          // After the last kept coin: a faint line, halfway to the first card of the list, so
-          // a #337 above #1 reads as kept and not as a list out of order. A row of its own
-          // (not part of that card), so it stays put while the kept cards are dragged into
-          // another order (flip-list.tsx). The margins make it 1px of the gap, not 1px more.
-          // flip-list.tsx takes it away while either side of it has no card in view (the
-          // coins hidden in this browser are not known here).
-          return c === lastKept && over.rest.length ? [card, <li key="kept-line" data-kept-line aria-hidden className="mx-5 mt-px -mb-[2px] h-px bg-white/9" />] : [card]
+          // Under the last pinned coin, the line of words that is above the list when none
+          // is (ListBar): the pinned coins are over it and the list it orders is under it, so
+          // a #337 above #1 reads as pinned and not as a list out of order. A row of its own
+          // (not part of that card), so it stays put while the pinned cards are dragged into
+          // another order (flip-list.tsx).
+          return c === lastKept && over.rest.length
+            ? [
+                card,
+                <li key="kept-bar" data-kept-bar className="kept-bar">
+                  <ListBar period={period} found={found} sort={sort} />
+                </li>,
+              ]
+            : [card]
         })}
       </FlipList>
       <CapyCoin id={extra?.id ?? null} />

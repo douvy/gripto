@@ -40,6 +40,27 @@ export function keptCookie(ids: number[], secure: boolean): string {
   return `${KEPT_COOKIE}=${ids.join('.')}; Path=/; Max-Age=${age}; SameSite=Lax${secure ? '; Secure' : ''}`
 }
 
+/** The id of the style element the boot script adds (below). */
+export const KEPT_STYLE = 'kept-boot'
+
+/**
+ * What the empty cards shown while the list loads (CoinListLoading) need to be told when `n`
+ * coins are pinned: the first `n` slim ones are shown (the last of them is the foot of the
+ * panel they make: globals.css, `.ghost-pin`), as is the room for the line of words under
+ * them, and the line at the top of the page is not. Only the loading state: once the
+ * list is there the page goes by the list itself (globals.css).
+ */
+export function keptCss(n: number): string {
+  return n ? `.ghost-pin:nth-child(-n+${n}),.ghost-bar{display:block}.ghost-pin{--n:${n}}.ghost-pin:nth-child(${n}){--foot:16px;--rim-foot:0px;--lip:block}main:has(.ghosts)>.bar-top{display:none}` : ''
+}
+
+/**
+ * The same, as a script for the top of <body> (layout.tsx), like HIDDEN_BOOT (hidden.ts): the
+ * server cannot read the cookie for the part of the page it sends before the list. Plain old
+ * JavaScript, written out. It must agree with parseKept and keptCss (kept.test.ts runs it).
+ */
+export const KEPT_BOOT = `(function(){try{var m=document.cookie.match(/(?:^|; )${KEPT_COOKIE}=([^;]*)/);if(!m)return;var p=m[1].split('.'),seen={},n=0;for(var i=0;i<p.length;i++){var s=p[i];if(/^\\d+$/.test(s)&&+s>0&&+s<=9007199254740991&&!seen[+s]){seen[+s]=1;n++}}if(n>${KEPT_MAX})n=${KEPT_MAX};if(!n)return;var e=document.createElement('style');e.id=${JSON.stringify(KEPT_STYLE)};e.textContent='.ghost-pin:nth-child(-n+'+n+'),.ghost-bar{display:block}.ghost-pin{--n:'+n+'}.ghost-pin:nth-child('+n+'){--foot:16px;--rim-foot:0px;--lip:block}main:has(.ghosts)>.bar-top{display:none}';document.head.appendChild(e)}catch(e){}})()`
+
 type Ranked = { id: number }
 
 /**

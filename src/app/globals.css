@@ -790,6 +790,403 @@ html[data-flipping] {
     radial-gradient(80% 60% at 62% 104%, rgb(0 0 0 / 0.28) 0%, transparent 65%);
 }
 
+/* A pinned coin's card (`li[data-kept]`, coin-list.tsx) is slim while it is shut: one line,
+   56px against a card's 73. Its coin is one the visitor chose, so what is wanted of it is its
+   price and its change: the market cap, the rank and the larger logo come back when it is
+   opened. The same markup: only what is shown and how it is laid out. */
+li[data-kept]:not([data-open]) .coin,
+li[data-kept]:not([data-open]) .coin img {
+  width: 30px;
+  height: 30px;
+}
+li[data-kept]:not([data-open]) .coin-cap,
+li[data-kept]:not([data-open]) > [data-rank] {
+  display: none;
+}
+/* Opened, it has a card's top line: flip-list.tsx (`placed`) slides the logo, the name and
+   the price to their places there, and back. What was not shown comes in after them, and
+   the small chart, which is elsewhere on a card, is gone at once and not seen to cross. */
+@media (prefers-reduced-motion: no-preference) {
+  li[data-kept][data-open] .coin-cap {
+    animation: kept-more 200ms ease-out 80ms backwards;
+  }
+}
+li[data-kept][data-open] .mini {
+  transition: none;
+}
+@keyframes kept-more {
+  from {
+    opacity: 0;
+  }
+}
+/* The x that hides a coin is level with the middle of its card (coin-list.tsx, `.hide-x`). */
+li[data-kept]:not([data-open]) > .hide-x {
+  top: 28px;
+}
+
+/* Two or more pinned coins are one panel: their cards with nothing between them, one edge
+   round the lot, one lip under the last and a faint line between each. Six of them apart
+   were six edges and six lips for six lines of figures, and looked like the list, squashed.
+   Each is still its own card (it opens where it is, is dragged, is hidden): only its edges
+   are told whether there is another against them. `.ghost-pin` is the same while the list
+   loads (CoinListLoading; lib/kept.ts says which is last).
+   An edge is free (a corner, the lit line, the glass to its end) or joined (square, no lit
+   line across the panel, the glass cut off short of it). Corners 16px for a card's 20: the
+   rows are short, and on one alone 20 was most of the way to a pill.
+   The glass is drawn 10px past its card all round (the kit's canvas), so at a joined edge
+   it lay over the next row, and its bevel was a pale band along every join: cut 13px in
+   there (`--cut-*`, 3px inside the card) and back to full by 18px (`--full-*`).
+   `--i` of `--n`: which row of how many (coin-list.tsx gives `--at` and `--of`), for the
+   lit line. `:where`, so that a card lifted out of the panel (below) is told otherwise by
+   an ordinary rule. */
+li:where([data-kept]) {
+  --i: var(--at, 0);
+  --n: var(--of, 1);
+  --top: 16px;
+  --rim-top: 0px;
+  --cut-top: 0px;
+  --full-top: 0px;
+  --foot: 16px;
+  --rim-foot: 0px;
+  --cut-foot: 0px;
+  --full-foot: 0px;
+  --lip: block;
+}
+li:where([data-kept] + [data-kept]),
+.ghost-pin {
+  --top: 0px;
+  --rim-top: 1px;
+  --cut-top: 13px;
+  --full-top: 18px;
+}
+li:where([data-kept]:has(+ [data-kept])),
+.ghost-pin {
+  --foot: 0px;
+  --rim-foot: 1px;
+  --cut-foot: 13px;
+  --full-foot: 18px;
+  --lip: none;
+}
+.ghost-pin:first-child {
+  --top: 16px;
+  --rim-top: 0px;
+}
+/* Dragged, it is lifted out of the panel and is a card of its own while it is held. */
+li[data-kept][data-flip-drag] {
+  --i: 0;
+  --n: 1;
+  --top: 16px;
+  --rim-top: 0px;
+  --cut-top: 0px;
+  --full-top: 0px;
+  --foot: 16px;
+  --rim-foot: 0px;
+  --cut-foot: 0px;
+  --full-foot: 0px;
+  --lip: block;
+}
+/* An open row is a card like any other, out of the panel with the list's gap over and under
+   it, and the panel parts round it: the row over it is a foot, with the lip, and the row
+   under it a top. (Opened where it lay, flush in the panel, it was a dark slab with the
+   panel's sides, its larger logo and its name out of line with the rows', and three kinds of
+   line about it.) Only its own margins change, and flip-list.tsx (`placed`) runs them in
+   and out with the card's height. */
+li[data-kept][data-open] {
+  --i: 0;
+  --n: 1;
+  --top: 20px;
+  --rim-top: 0px;
+  --cut-top: 0px;
+  --full-top: 0px;
+  --foot: 20px;
+  --rim-foot: 0px;
+  --cut-foot: 0px;
+  --full-foot: 0px;
+}
+li[data-kept] + li[data-kept][data-open] {
+  margin-top: 0; /* the gap it took back off itself as a row */
+}
+li[data-kept][data-open]:has(+ li[data-kept]) {
+  margin-bottom: 13px; /* the row under takes the list's gap back off itself: given again */
+}
+li[data-kept]:has(+ li[data-kept][data-open]) {
+  --foot: 16px;
+  --rim-foot: 0px;
+  --cut-foot: 0px;
+  --full-foot: 0px;
+  --lip: block;
+}
+li[data-kept][data-open] + li[data-kept] {
+  --top: 16px;
+  --rim-top: 0px;
+  --cut-top: 0px;
+  --full-top: 0px;
+}
+li[data-kept][data-open]::before,
+li[data-kept][data-open] + li[data-kept]::before {
+  display: none;
+}
+:is(li[data-kept], .ghost-pin) :is(.lip, .glow, .rim, [data-glass-host], [data-row]) {
+  border-radius: var(--top) var(--top) var(--foot) var(--foot);
+}
+:is(li[data-kept], .ghost-pin) .lip {
+  display: var(--lip);
+}
+/* The lit line runs on down the sides from row to row: at a joined edge it is 1px taller
+   than its row and cut off there, which takes its line across the panel and leaves its
+   sides whole (cut within the row, each side had a 2px nick at every join).
+   And it is one gradient over the whole panel, of which each row shows its own part (as
+   tall as all the rows, moved up by the rows above): begun again on every row, the left
+   side went from bright to faint six times. */
+:is(li[data-kept], .ghost-pin) .rim {
+  top: calc(-1 * var(--rim-top));
+  bottom: calc(-1 * var(--rim-foot));
+  clip-path: inset(var(--rim-top) 0 var(--rim-foot));
+  background-size: 100% calc(var(--n, 1) * 100%);
+  background-position: 0 calc(var(--i, 0) * 100% / max(var(--n, 1) - 1, 1));
+}
+/* (An open card's glass is already shown only in its middle: see `li[data-open]` above.) */
+li[data-kept]:not([data-open]) [data-glass-host] > canvas {
+  mask-image: linear-gradient(to bottom, transparent var(--cut-top), #000 var(--full-top), #000 calc(100% - var(--full-foot)), transparent calc(100% - var(--cut-foot)));
+}
+li[data-kept] + li[data-kept],
+.ghost-pin + .ghost-pin {
+  margin-top: -13px; /* the list's gap */
+}
+/* The line between two: from the name's edge to the price's, under what is read. The logos
+   are left a column of their own with nothing across it (from the logo's edge the lines
+   ruled the panel into cells). Not on a card being dragged out. */
+li[data-kept] + li[data-kept]:not([data-flip-drag])::before,
+.ghost-pin + .ghost-pin::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 16px auto 56px; /* the row's padding, the logo, the gap after it */
+  height: 1px;
+  background: rgb(255 255 255 / 0.07);
+  pointer-events: none;
+}
+@media (max-width: 339.98px) {
+  li[data-kept] + li[data-kept]:not([data-flip-drag])::before {
+    left: 48px;
+  }
+}
+@media (min-width: 640px) {
+  li[data-kept] + li[data-kept]:not([data-flip-drag])::before,
+  .ghost-pin + .ghost-pin::before {
+    inset-inline: 66px 20px;
+  }
+}
+/* The row under the pointer is set a little into the panel: a shade darker, to about the
+   ground of an open card and of the place a row is lifted from, which is where a press
+   takes it. In a panel there is no edge of its own to say which row that will be. The shade
+   stands 6px in from the panel's edge and from the lines, with corners of 10px: the panel's
+   16 less that 6, so in the first row and the last it turns with the panel's corner. Behind
+   what is in the row, and up over 200ms, so a card that has just been shut under the
+   pointer is not marked at a stroke. A little deeper while pressed. Not while a card is held.
+   (Tried and dropped: the same shape in white at 4%, the one grey thing on the page; in the
+   tags' indigo, a selection more than a place to press; a card's blue light at the row's
+   foot, which had no shape to say which row.) */
+@media (hover: hover) {
+  li[data-kept] [data-row] {
+    isolation: isolate;
+  }
+  li[data-kept] [data-row]::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 6px;
+    border-radius: 10px;
+    background: #000;
+    opacity: 0;
+    transition: opacity 200ms ease;
+    pointer-events: none;
+  }
+  html:not([data-flipping]) li[data-kept]:not([data-open]) [data-row]:hover::after {
+    opacity: 0.28;
+  }
+  html:not([data-flipping]) li[data-kept]:not([data-open]) [data-row]:active::after {
+    opacity: 0.4;
+    transition-duration: 60ms;
+  }
+}
+/* Where a row was lifted from, the panel keeps its shape: a well a little darker than the
+   rows, with the panel's sides running on past it. Left as a hole it cut the panel in two,
+   each half with a pair of square corners. Drawn by the row over the place, or, for the
+   first row's, by the row under it; the last row's has the panel's own corners. */
+li[data-kept]:not([data-open]):has(+ li[data-kept][data-flip-drag])::after,
+li[data-kept]:not([data-open]):has(+ li[data-kept][data-away]:not([data-away='gone']) + li[data-kept]:not([data-open]))::after,
+li[data-kept][data-flip-drag]:not(li[data-kept] + li) + li[data-kept]:not([data-open])::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 56px;
+  background: #0c0d13;
+  box-shadow:
+    inset 1px 0 0 rgb(255 255 255 / 0.1),
+    inset -1px 0 0 rgb(255 255 255 / 0.07);
+  pointer-events: none;
+}
+li[data-kept][data-flip-drag]:not(li[data-kept] + li) + li[data-kept]::after {
+  inset: auto 0 100%;
+  border-radius: 16px 16px 0 0;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  clip-path: inset(0 0 1px);
+}
+li[data-kept]:has(+ li[data-flip-drag] + li[data-kept-bar])::after {
+  border-radius: 0 0 16px 16px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  clip-path: inset(1px 0 0);
+}
+/* A row put away with its x (flip-list.tsx, `data-away`) fades where it is, and the rows
+   under it close over the place. A middle row's place is that well until they have (it was
+   a hole through the panel). The first row's or the last's is the panel's no longer: the
+   panel ends at the row beside it at once, with its corners there and, at the foot, its lip.
+   And from when the first row begins to close (`closing`, then `gone`) the row under it is
+   the first, with no gap to take back: flip-list.tsx sees that nothing moves as it changes. */
+li[data-kept][data-away]:not([data-away=''], li[data-kept] + li) + li[data-kept] {
+  margin-top: 0;
+}
+li[data-kept][data-away]:not(li[data-kept] + li) + li[data-kept] {
+  --top: 16px;
+  --rim-top: 0px;
+  --cut-top: 0px;
+  --full-top: 0px;
+}
+li[data-kept][data-away]:not(li[data-kept] + li) + li[data-kept]::before {
+  display: none;
+}
+/* (`:has()` may not hold another: the last row is the one before the words that order the
+   list, or before nothing.) */
+li[data-kept]:has(+ li[data-away] + li[data-kept-bar]),
+li[data-kept]:has(+ li[data-away]:last-child) {
+  --foot: 16px;
+  --rim-foot: 0px;
+  --cut-foot: 0px;
+  --full-foot: 0px;
+  --lip: block;
+}
+/* One light for the panel, at its foot like a card's, not one under every row. */
+li[data-kept]:has(+ li[data-kept]:not([data-open])):not([data-open], [data-flip-drag]) .glow,
+.ghost-pin .glow {
+  background: #111219;
+  box-shadow: none;
+}
+
+/* Under them, the line of words that is otherwise at the top of the page (ListBar in
+   coin-list.tsx), which is then not shown: the words order the list, not the pinned coins.
+   More room over it than under: it goes with the list. `.ghost-bar` is its room while the
+   list loads (lib/kept.ts says when). */
+.kept-bar {
+  height: 23px;
+  margin-top: 9px;
+  margin-bottom: 1px;
+}
+main:has(li[data-kept-bar]) > .bar-top {
+  display: none;
+}
+
+/* The change and the price on one line, the price last: it ends at the card's edge, where
+   the price of every card under it ends, so the prices are one column down the page. Each
+   keeps a column of its own (the change's holds 11.93%, the price's $99,999.99: at
+   $9,999.99 Bitcoin's change stood 13px left of the rest), so the changes and the small
+   charts stand in columns down the cards too, each read down the panel on its own; a longer
+   figure widens its own card's and nothing is ever under anything. (The price is first in
+   the markup, as it is first on a card.) The change under the price, as on a card, was
+   tried from 640px: it lined the chart up with the cards' and lost the column of changes. */
+li[data-kept]:not([data-open]) .coin-figures {
+  position: relative;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+}
+li[data-kept]:not([data-open]) [data-flip-price] {
+  min-width: 102px;
+}
+li[data-kept]:not([data-open]) [data-flip-note] {
+  margin-top: 0;
+  min-width: 62px;
+  text-align: right;
+}
+/* The small chart is placed from the figures, at their left, not from the change (a phone)
+   or the row (wider), which is where a card's is. It still gives way to a long name
+   (mini-spark.tsx, `fits`). */
+li[data-kept]:not([data-open]) .coin-chart {
+  position: static;
+}
+li[data-kept]:not([data-open]) .mini {
+  right: calc(100% + 8px);
+  width: 36px;
+}
+/* While the card is dragged over another its change line is a reading (flip-list.tsx), too
+   long to go before the price: under it then, as on a card, drawn in so the card is no taller. */
+li[data-kept]:not([data-open]) .coin-figures:has([data-reading]) {
+  display: block;
+  margin-block: -7px;
+}
+@media (max-width: 639.98px) {
+  /* A phone has room for the ticker only, which stands as the name. */
+  li[data-kept]:not([data-open]) .coin-name,
+  li[data-kept]:not([data-open]) .coin-tag {
+    display: none;
+  }
+  li[data-kept]:not([data-open]) .coin-ticker {
+    display: block;
+  }
+  li[data-kept]:not([data-open]) [data-row] {
+    gap: 10px;
+  }
+}
+/* Smaller phones: a narrower chart; then none (at 360px Bitcoin's had no room and
+   Ethereum's did, and a column with holes in it is worse than no column); then, on the
+   smallest, the change takes only its width and the price's column is $9,999.99 (and see
+   the row's gap, below). */
+@media (max-width: 389.98px) {
+  li[data-kept]:not([data-open]) .mini {
+    width: 32px;
+  }
+}
+@media (max-width: 374.98px) {
+  li[data-kept]:not([data-open]) .mini {
+    display: none;
+  }
+}
+@media (max-width: 339.98px) {
+  /* 6px and a 26px logo: at 8px and 30, STONK with a change of 10.77% was cut to STO…. */
+  li[data-kept]:not([data-open]) [data-row] {
+    gap: 6px;
+    min-height: 54px; /* the logo no longer holds the row to its 56px */
+  }
+  li[data-kept]:not([data-open]) .coin,
+  li[data-kept]:not([data-open]) .coin img {
+    width: 26px;
+    height: 26px;
+  }
+  li[data-kept]:not([data-open]) [data-flip-note] {
+    min-width: 0;
+  }
+  li[data-kept]:not([data-open]) [data-flip-price] {
+    min-width: 88px;
+  }
+}
+/* Wider: a chart as tall as the line of figures beside it (20px), not a card's 88 by 28:
+   in a row of 56px that one ran from near the line over it to near the line under, and the
+   six of them read as one jagged band down the panel, louder than the figures. */
+@media (min-width: 640px) {
+  /* And room between the three: at 14px and 12 the chart, the change and the price stood
+     in a knot at the right of the row with all its spare width to their left. At 56px the
+     chart ran into Hyperliquid's ticker. */
+  li[data-kept]:not([data-open]) .coin-figures {
+    gap: 20px;
+  }
+  li[data-kept]:not([data-open]) .mini {
+    right: calc(100% + 40px);
+    width: 64px;
+    height: 20px;
+  }
+}
+
 /* The small chart on a shut row (mini-spark.tsx). A touch under the figure beside it, so the
    figure is read first. Gone from an open row, whose own chart is right under it. */
 .mini {

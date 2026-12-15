@@ -5,8 +5,7 @@ import { SORTS, type Sort } from '@/lib/kept'
 import { Capy } from './capy'
 import { CapyPeek } from './capy-peek'
 import { CapyToss } from './capy-motion'
-import { CoinList, CoinListLoading, DEFAULT, Fresh, MarketTotal, PeriodChips, PERIODS, SortChips, type Period } from './coin-list'
-import { HiddenShelf } from './hidden'
+import { CoinList, CoinListLoading, DEFAULT, Fresh, ListBar, MarketTotal, PeriodChips, PERIODS, type Period } from './coin-list'
 import { Search } from './search'
 import { TabTitle } from './tab-title'
 
@@ -67,19 +66,11 @@ export default function Page({ searchParams }: PageProps<'/'>) {
         </Suspense>
       </div>
       <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-5 pb-8 sm:pt-6 sm:pb-12">
-        {/* One line above the list. At its left the coins this visitor has hidden, to be put
-            back: a count, and nothing unless there are any. At its right the list's order.
-            A fixed height, so nothing under it moves as either arrives. Pulled up (-mt) so
-            the words' line is 14px under the header's line and 17px over the first card
-            (12px from the chosen word's underline, about the 13px between cards). On a phone the
-            hidden coins, once the count is pressed, need the whole line: the order steps
-            aside until it is pressed again (`group/bar`, in SortChips). */}
-        <div className="group/bar -mt-2.5 -mb-2 flex h-[23px] items-center justify-end gap-3 sm:-mt-3.5">
-          <HiddenShelf />
-          <Suspense>
-            <SortChips period={period} found={found} sort={sort} />
-          </Suspense>
-        </div>
+        {/* The line above the list (ListBar). Pulled up (-mt) so the words' line is 14px
+            under the header's line and 17px over the first card (12px from the chosen word's
+            underline, about the 13px between cards). With coins pinned it is not here but
+            under them, in the list (CoinList), and this one is not shown (`bar-top`). */}
+        <ListBar period={period} found={found} sort={sort} className="bar-top -mt-2.5 -mb-2 sm:-mt-3.5" />
         <Suspense fallback={<CoinListLoading />}>
           <CoinList period={period} found={found} sort={sort} />
         </Suspense>

@@ -38,6 +38,58 @@ LIGHT.strengthDark = 0.035
 
 // The gap left between the header and a row that has just been opened.
 const UNDER = 16
+
+// A pinned coin's card is slim while it is shut and a card like any other once it is opened
+// (globals.css, `li[data-kept]`), so the parts of its top line are in other places then.
+// These are the parts, and `placed` is how each gets to its new place: slid, not swapped.
+const PARTS = '[data-coin], [data-lines], [data-flip-price]'
+const SETTLE = { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+
+/**
+ * Notes where the parts of a card's top line are, and gives back what to call once the card
+ * has been opened or shut: each part then goes to its new place from where it was. Places
+ * are within the card, which may itself be on the move (a card over it shutting). The logo
+ * and the name are held by their left edge and the price by its right, the edges they are
+ * set against; the logo, a different size shut, grows or shrinks as it goes. The change is
+ * before the price shut and under it open, and would have to go round it: it comes in where
+ * it now is instead, a little after the rest have set off.
+ */
+function placed(li: HTMLElement): () => void {
+  const read = () => {
+    const card = li.getBoundingClientRect()
+    return Array.from(li.querySelectorAll<HTMLElement>(PARTS), (el) => {
+      const box = el.getBoundingClientRect()
+      return { el, x: (el.matches('[data-flip-price]') ? box.right : box.left) - card.left, y: box.top + box.height / 2 - card.top, size: el.matches('[data-coin]') ? box.width : 1 }
+    })
+  }
+  const was = read()
+  // Open, the card stands out of its panel with the list's gap over and under it
+  // (globals.css): margins, which come and go with the card's height, at its pace.
+  const { marginTop, marginBottom } = getComputedStyle(li)
+  return () => {
+    li.animate([{ marginTop, marginBottom }, {}], { duration: li.hasAttribute('data-open') ? 280 : 200, easing: SETTLE.easing })
+    read().forEach(({ el, x, y, size }, i) => {
+      const from = `translate(${was[i].x - x}px, ${was[i].y - y}px) scale(${was[i].size / size})`
+      el.animate([{ transform: from }, { transform: 'none' }], SETTLE)
+    })
+    li.querySelector('[data-flip-note]')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, {}], SETTLE)
+  }
+}
+
+/**
+ * A card that is given a new place in the page (a pinned coin dragged into a new order) is
+ * taken out of the document and put back, and CSS animations on a moved element start over:
+ * the card came in again (`.arrive`) and its small chart drew itself again, as the page
+ * does when it arrives. Both are long over by the time a card can be dragged, and are ended
+ * here for good: the chart's is in its picture, which is drawn afresh when the period changes.
+ */
+function arrived(li: HTMLElement) {
+  for (const el of li.querySelectorAll<HTMLElement>('.arrive')) el.style.animation = 'none'
+  const chart = li.querySelector('[data-mini] svg')
+  chart?.classList.remove('mini-in', 'mini-two')
+  // What only the drawing-in shows and then puts out: the white of a return visit, its mark.
+  for (const el of chart?.querySelectorAll('.mini-new, .mini-then') ?? []) el.remove()
+}
 const THRESHOLD = 6 // px of travel before a press becomes a drag
 // On touch a vertical drag is the page scroll, so a card is picked up by holding it: a finger
 // that rests this long (ms) without moving more than SLOP px lifts it. One that moves is a scroll.
@@ -229,29 +281,25 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
   // a new order, they are in that order in the page now: the offsets that held them there
   // until then (`data-sorted`, below) go, before the paint, so nothing is seen to move.
   useLayoutEffect(() => {
-    for (const li of ref.current?.querySelectorAll<HTMLLIElement>('li[data-sorted]') ?? []) {
-      li.style.transition = li.style.transform = ''
+    const held = ref.current?.querySelectorAll<HTMLLIElement>('li[data-sorted]') ?? []
+    // Let go with no transition: a card's own (globals.css, `li[data-i]`) ran each from its
+    // new place plus its old offset back to its new place, so the cards jumped a row and
+    // slid home. Each has its transition back once the browser has taken the change.
+    for (const li of held) {
+      li.style.transition = 'none'
+      li.style.transform = ''
       li.removeAttribute('data-sorted')
     }
-  }, [coins])
-
-  // The line between the kept coins and the list (`data-kept-line`, coin-list.tsx) is there
-  // only while there is a card in view on both sides of it: the coins hidden in this browser
-  // (hidden.tsx) are known only here. Looked at when the list comes back from the server,
-  // before the paint, and whenever a coin is hidden or shown again.
-  useLayoutEffect(() => {
-    const ol = ref.current
-    if (!ol) return
-    const rule = () => {
-      const line = ol.querySelector<HTMLElement>('li[data-kept-line]')
-      if (!line) return
-      const cards = Array.from(ol.querySelectorAll<HTMLElement>('li[data-i]')).filter((li) => li.offsetParent)
-      const both = cards.some((li) => li.hasAttribute('data-kept')) && cards.some((li) => !li.hasAttribute('data-kept'))
-      line.style.display = both ? '' : 'none'
-    }
-    rule()
-    window.addEventListener(HIDDEN_EVENT, rule)
-    return () => window.removeEventListener(HIDDEN_EVENT, rule)
+    void ref.current?.offsetHeight
+    for (const li of held) li.style.transition = ''
+    // Between the cards being put in their new order and this, each was in its new place
+    // and still moved by its offset, so over another: a glass that took its picture of the
+    // page then has that card's name in it. Taken again (a scroll of the list is the kit's
+    // signal: see `retake` below).
+    if (held.length) ref.current?.dispatchEvent(new Event('scroll'))
+    // A pinned row that was put away (`closeOver`, below) is out of the list now, or in it
+    // as a card: either way no longer a place in the panel.
+    for (const li of ref.current?.querySelectorAll('li[data-away]') ?? []) li.removeAttribute('data-away')
   }, [coins])
 
   useEffect(() => {
@@ -367,6 +415,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         const bar = document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0
         top = window.scrollY + li.getBoundingClientRect().top - lost - bar - UNDER
       }
+      // A pinned card's top line is laid out again as it opens or shuts: see `placed`.
+      const pinned = still ? [] : [was, li === was ? null : li].flatMap((card) => (card?.hasAttribute('data-kept') ? placed(card) : []))
       if (was) {
         was.removeAttribute('data-open')
         homeChange(was)
@@ -378,6 +428,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         spark(li)
       }
       if (!was && !li) return
+      for (const settle of pinned) settle()
       // The coin on the logo's head becomes the open row's coin, and goes back when it shuts.
       const now = ol.querySelector<HTMLLIElement>('li[data-open]')
       capyHolds(now ? Number(now.dataset.id) : null)
@@ -399,7 +450,10 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         // list comes back in it, the cards stay where they are, held by their offsets.
         sorted = true
         d.li.style.transform = `translate3d(0, ${d.home}px, 0)`
-        for (const g of d.group) all[g]?.setAttribute('data-sorted', '')
+        for (const g of d.group) {
+          all[g]?.setAttribute('data-sorted', '')
+          if (all[g]) arrived(all[g])
+        }
         moveKept(Number(d.li.dataset.id), Number(to.dataset.id))
         router.refresh()
       } else {
@@ -451,6 +505,10 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     const closeOver = (li: HTMLLIElement, done: () => void) => {
       const put = () => {
         for (const p of CLOSED) li.style[p] = ''
+        // A pinned row stays in the page, not shown, until the list comes back without it:
+        // its panel goes by this mark till then (globals.css), and the effect on `coins`
+        // takes it off.
+        if (li.hasAttribute('data-kept')) li.setAttribute('data-away', 'gone')
         putAway(li)
         done()
       }
@@ -460,12 +518,23 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       li.style.overflow = 'hidden'
       li.style.minHeight = '0'
       li.style.height = `${li.offsetHeight}px`
+      // The gap that was under it goes too (taken off whatever margin the row has). The
+      // pinned rows are one panel with no gap between them (globals.css takes it back off
+      // each after the first, as a margin on it), and counting one there drew the rows
+      // under 13px too far up, to jump back when the list came in again: a row's own
+      // margin is counted with its gap.
+      const px = (side: 'marginTop' | 'marginBottom') => parseFloat(getComputedStyle(li)[side]) || 0
+      const shut = `${px('marginBottom') - (parseFloat(getComputedStyle(ol).rowGap) || 0) - px('marginTop')}px`
+      // When the first row of a panel goes, the row under it is the first from here on and
+      // has no such margin (globals.css, `data-away="closing"`): this row's takes that up
+      // now, before there is a transition, so the two changes come to nothing moving.
+      const first = li.matches('li[data-kept]:not(li[data-kept] + li)') && li.nextElementSibling?.matches('li[data-kept]')
+      li.setAttribute('data-away', 'closing')
+      if (first) li.style.marginBottom = shut
       void li.offsetHeight // the height to close from is in place before the transition is
       li.style.transition = `height ${CLOSE}ms ${CLOSE_EASE}, margin-bottom ${CLOSE}ms ${CLOSE_EASE}`
       li.style.height = '0px'
-      // The gap that was under it goes too (taken off whatever margin the row has).
-      const gap = parseFloat(getComputedStyle(ol).rowGap) || 0
-      li.style.marginBottom = `${parseFloat(getComputedStyle(li).marginBottom) - gap}px`
+      li.style.marginBottom = shut
       followGlass(ol)
       closing = window.setTimeout(put, CLOSE + 20)
     }
@@ -478,8 +547,11 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       capyCatches(Number(li.dataset.id))
       // By the x beside a shut card, whatever card is open stays open.
       if (li.hasAttribute('data-open')) open(null)
+      // On its way out (globals.css gives a pinned row's place in its panel a look meanwhile).
+      li.setAttribute('data-away', '')
       const done = () => {
         li.style.transition = li.style.opacity = li.style.transform = ''
+        if (li.getAttribute('data-away') !== 'gone') li.removeAttribute('data-away')
         leaving = null
         retake()
       }
@@ -585,8 +657,10 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         height: p.li.offsetHeight,
         group: p.li.hasAttribute('data-kept') ? all.flatMap((li, i) => (li.hasAttribute('data-kept') && li.offsetParent ? [i] : [])) : [],
         // Measured to the fraction (a card's height is not a whole number of px on every
-        // screen), so the cards are held exactly where the new order will put them.
-        pitch: p.li.getBoundingClientRect().height + (parseFloat(getComputedStyle(ol).rowGap) || 0),
+        // screen), so the cards are held exactly where the new order will put them. The
+        // kept cards are one panel, with none of the list's gap between them: the
+        // stylesheet takes it back off each one after the first, as a margin.
+        pitch: p.li.getBoundingClientRect().height + (parseFloat(getComputedStyle(ol).rowGap) || 0) + (parseFloat(getComputedStyle(ol.querySelector('li[data-kept] + li[data-kept]') ?? ol).marginTop) || 0),
         home: 0,
         target: p.i,
         priceEl,

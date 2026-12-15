@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { KEPT_COOKIE, KEPT_MAX, above, keptCookie, movers, parseKept, withKept, withMoved, withoutKept } from './kept.ts'
+import { KEPT_BOOT, KEPT_COOKIE, KEPT_MAX, KEPT_STYLE, above, keptCookie, keptCss, movers, parseKept, withKept, withMoved, withoutKept } from './kept.ts'
 
 test('parseKept reads the ids from the cookie', () => {
   assert.deepEqual(parseKept('24478.5994'), [24478, 5994])
@@ -103,4 +103,36 @@ test('movers puts the biggest gain first, or the biggest loss, and a coin with n
   assert.deepEqual(ids('loss'), [2, 1, 5, 4, 3])
   // The list given is left as it was.
   assert.deepEqual(coins.map((c) => c.id), [1, 2, 3, 4, 5])
+})
+
+test('keptCss shows that many slim loading cards and the line under them, and is empty for none', () => {
+  assert.equal(keptCss(3), '.ghost-pin:nth-child(-n+3),.ghost-bar{display:block}.ghost-pin{--n:3}.ghost-pin:nth-child(3){--foot:16px;--rim-foot:0px;--lip:block}main:has(.ghosts)>.bar-top{display:none}')
+  assert.equal(keptCss(0), '')
+})
+
+// The boot script is the same logic written by hand: run it against a stand-in page.
+function boot(cookie: string): { id: string; textContent: string } | null {
+  let added: { id: string; textContent: string } | null = null
+  const document = {
+    cookie,
+    createElement: () => ({ id: '', textContent: '' }),
+    head: { appendChild: (el: { id: string; textContent: string }) => void (added = el) },
+  }
+  new Function('document', KEPT_BOOT)(document)
+  return added
+}
+
+test('the boot script writes the same rule as keptCss(parseKept().length)', () => {
+  const many = Array.from({ length: KEPT_MAX + 5 }, (_, i) => i + 1).join('.')
+  for (const value of ['1', '1.1027.5426', '5.5.x.0.-2.1e3.8', many]) {
+    for (const cookie of [`${KEPT_COOKIE}=${value}`, `theme=dark; ${KEPT_COOKIE}=${value}; other=1`]) {
+      const style = boot(cookie)
+      assert.equal(style?.id, KEPT_STYLE)
+      assert.equal(style?.textContent, keptCss(parseKept(value).length))
+    }
+  }
+})
+
+test('the boot script adds nothing when no coin is pinned or the cookie is another one', () => {
+  for (const cookie of ['', 'theme=dark', `${KEPT_COOKIE}=`, `${KEPT_COOKIE}=x.0`, `not-${KEPT_COOKIE}=1.2`]) assert.equal(boot(cookie), null)
 })
