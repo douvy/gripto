@@ -834,8 +834,14 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     const onClick = (e: MouseEvent) => {
       if (dragged) return
       const target = e.target as Element
-      const row = target.closest('[data-row]')
-      if (row) return open(row.closest<HTMLLIElement>('li[data-i]'))
+      const row = target.closest<HTMLElement>('[data-row]')
+      if (row) {
+        // A press leaves the row focused, and the next key of any kind (a screenshot's
+        // will do) has the browser draw its focus ring round the row last pressed. The
+        // ring is for someone moving by keyboard, whose Enter and Space come by `onKey`.
+        row.blur()
+        return open(row.closest<HTMLLIElement>('li[data-i]'))
+      }
       const gone = target.closest('[data-hide]')?.closest<HTMLLIElement>('li[data-i]')
       if (gone) return dismiss(gone)
       // A chip in the panel: another span for the chart.
