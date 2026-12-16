@@ -119,3 +119,18 @@ export function start(tops: (number | null)[], edge: number): number | null {
   }
   return last
 }
+
+/**
+ * How far the page scrolls (px, down the page) for a card to be in view, by the least scroll
+ * that does it. `top` and `bottom`: the card's edges in the window as it is about to be.
+ * `was`: where its top is now. It stays there if it can: a row opened by a press is still
+ * under the pointer, though a card over it shuts and gives its height back. A row the
+ * keyboard moves to is where it will be (`was` is `top`). `room`: how far down the window a
+ * card's foot may be: further, and the page goes down by the difference. `up`: the scroll
+ * that puts the card at rest under the header, and the furthest down the page goes, so a
+ * card under the header comes out to there and one taller than the window is shown from its
+ * top.
+ */
+export function least(top: number, was: number, bottom: number, up: number, room: number): number {
+  return Math.min(up, Math.max(top - was, bottom - room))
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { cap, command, shuts, start, step } from './keys.ts'
+import { cap, command, least, shuts, start, step } from './keys.ts'
 
 test('J and K move between rows from anywhere', () => {
   assert.deepEqual(command({ key: 'j' }, false), { do: 'move', by: 1 })
@@ -162,3 +162,28 @@ test('Esc puts one thing away, the nearest first: the open card, then the row, t
   assert.equal(shuts(false, true), 'row')
   assert.equal(shuts(false, false), 'legend')
 })
+
+test('a card in view is opened where it is: the page does not move', () => {
+  // top at 300, foot at 700, in a window with room to 884; at rest it would be 220 higher
+  assert.equal(least(300, 300, 700, 220, 884), 0)
+})
+
+test('a card whose foot is under the window goes up by what is cut off, and no more', () => {
+  assert.equal(least(600, 600, 1000, 520, 884), 116)
+})
+
+test('a card taller than the window is shown from its top', () => {
+  assert.equal(least(300, 300, 1400, 220, 884), 220)
+})
+
+test('a row under the header comes out to where a card rests', () => {
+  assert.equal(least(40, 40, 120, -40, 884), -40)
+})
+
+test('a pressed row stays under the pointer when a card over it shuts', () => {
+  // the card over it gives 320px back: the row would be at 180, and was pressed at 500
+  assert.equal(least(180, 500, 560, 100, 884), -320)
+  // and still goes up by what of its own foot would be cut off, from there
+  assert.equal(least(380, 700, 1100, 300, 884), 216)
+})
+

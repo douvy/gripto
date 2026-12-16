@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { LIGHT } from '@/components/liquid-glass/engine'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
+import { least } from '@/lib/keys'
 import { prices } from '@/lib/chart'
 import { cap, percent, price, rising } from '@/lib/format'
 import { BACK, DEG_PER_PX, at, plan, speed } from '@/lib/spin'
@@ -121,6 +122,13 @@ function arrived(li: HTMLElement) {
   for (const el of chart?.querySelectorAll('.mini-new, .mini-then') ?? []) el.remove()
 }
 const THRESHOLD = 6 // px of travel before a press becomes a drag
+// What a lifted card says in its change line until it is over another coin, in the grey of
+// a label: what a drag is for, said when one begins and nowhere before. (The only word of it
+// was the last line of the page, under a hundred rows, and a card that could be picked up
+// was taken for a list that could be put in order.) Not on a pinned card: over its
+// neighbours it is being put in order, and its one line would have to make room.
+const HINT = 'drag onto a coin'
+const LABEL = 'rgb(255 255 255 / 0.45)'
 // On touch a vertical drag is the page scroll, so a card is picked up by holding it: a finger
 // that rests this long (ms) without moving more than SLOP px lifts it. One that moves is a scroll.
 const HOLD = 350
@@ -307,26 +315,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
   const ref = useRef<HTMLOListElement>(null)
   const router = useRouter()
 
-  // The list has come back from the server. If that was for kept cards that were dragged into
-  // a new order, they are in that order in the page now: the offsets that held them there
-  // until then (`data-sorted`, below) go, before the paint, so nothing is seen to move.
+  // The list has come back from the server.
   useLayoutEffect(() => {
-    const held = ref.current?.querySelectorAll<HTMLLIElement>('li[data-sorted]') ?? []
-    // Let go with no transition: a card's own (globals.css, `li[data-i]`) ran each from its
-    // new place plus its old offset back to its new place, so the cards jumped a row and
-    // slid home. Each has its transition back once the browser has taken the change.
-    for (const li of held) {
-      li.style.transition = 'none'
-      li.style.transform = ''
-      li.removeAttribute('data-sorted')
-    }
-    void ref.current?.offsetHeight
-    for (const li of held) li.style.transition = ''
-    // Between the cards being put in their new order and this, each was in its new place
-    // and still moved by its offset, so over another: a glass that took its picture of the
-    // page then has that card's name in it. Taken again (a scroll of the list is the kit's
-    // signal: see `retake` below).
-    if (held.length) ref.current?.dispatchEvent(new Event('scroll'))
     // A pinned row that was put away (`closeOver`, below) is out of the list now, or in it
     // as a card: either way no longer a place in the panel.
     for (const li of ref.current?.querySelectorAll('li[data-away]') ?? []) li.removeAttribute('data-away')
@@ -433,10 +423,36 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       )
     }
 
-    const open = (li: HTMLLIElement | null) => {
+    // Keeps an opening row where it is in the window, frame by frame, while the cards over
+    // it change height (one shutting, a pinned one giving its margins back), and takes it
+    // from `from` to `to` (px down the window) where its own foot needs the room. By the
+    // row's place as measured, not by a scroll set going beside the panels: the two keep
+    // different time, and the row went up with the panel and came back with the scroll.
+    let keeping = 0
+    const keep = (li: HTMLLIElement, from: number, to: number) => {
+      const began = performance.now()
+      const step = () => {
+        const t = Math.min(1, (performance.now() - began) / 280) // the panel's 280ms
+        const want = from + (to - from) * (1 - (1 - t) ** 3)
+        const off = li.getBoundingClientRect().top - want
+        if (Math.abs(off) >= 0.5) window.scrollBy({ top: off, behavior: 'instant' })
+        if (t < 1) keeping = requestAnimationFrame(step)
+      }
+      keeping = requestAnimationFrame(step)
+    }
+    // A wheel or a finger moving the page takes it over.
+    const letGo = () => cancelAnimationFrame(keeping)
+
+    // `jump`: the row was sent for from somewhere else (search), and is shown from its top.
+    const open = (li: HTMLLIElement | null, jump = false) => {
+      cancelAnimationFrame(keeping)
       const was = ol.querySelector<HTMLLIElement>('li[data-open]')
-      // Where the page goes so that the row being opened sits just under the header, with
-      // its whole panel in view. Measured on the list as it is about to be: this row open,
+      // Where the page goes as the row opens. A row that was pressed opens where it is: it
+      // stays under the pointer, and the page moves only as far as shows the card's foot
+      // (lib/keys.ts, `least`). Every row used to go up to just under the header, and one
+      // pressed low in the window left the pointer over some other coin. A row that search
+      // sent for still does: nobody is pointing at it, and from its top it is read whole.
+      // Measured on the list as it is about to be: this row open,
       // and the one that was open shut. One above this takes its panel out from over it, and
       // a pinned coin's card is a slim row again and gives its margins back; a pinned coin
       // that opens takes margins of its own. None of that is worked out here (the panel's
@@ -445,11 +461,16 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       // of the measurement, with the panels' transitions off (`data-snap`), and put back:
       // nothing is painted in between, and what follows opens and shuts them as ever.
       let top: number | null = null
+      let end = 0 // where the row's top is in the window once it is there
+      const from = li?.getBoundingClientRect().top ?? 0
       if (li && li !== was) {
         ol.setAttribute('data-snap', '')
         was?.removeAttribute('data-open')
         li.setAttribute('data-open', '')
-        top = window.scrollY + rest(li)
+        const box = li.getBoundingClientRect()
+        const by = jump ? rest(li) : least(box.top, from, box.bottom, rest(li), window.innerHeight - UNDER)
+        top = window.scrollY + by
+        end = box.top - by
         li.removeAttribute('data-open')
         was?.setAttribute('data-open', '')
         void ol.offsetHeight // back as it was, before the transitions are
@@ -474,7 +495,9 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       capyHolds(now ? Number(now.dataset.id) : null)
       followGlass(ol)
       setTimeout(retake, 320)
-      if (top !== null) window.scrollTo({ top, behavior: still ? 'instant' : 'smooth' })
+      if (top === null || !li) return
+      if (jump || still) return window.scrollTo({ top, behavior: still ? 'instant' : 'smooth' })
+      keep(li, from, end)
     }
 
     // `landed`: the card came to rest where it was let go (and was not cut short on its way).
@@ -484,16 +507,38 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       d.li.removeAttribute('data-flip-drag')
       if (d.priceEl) d.priceEl.innerHTML = d.priceHtml
       const all = rows()
+      placeAll(d, all, null)
       const to = all[d.target]
       if (landed && d.home && to) {
-        // A kept card, dropped on another: the new order is stored and asked for. Until the
-        // list comes back in it, the cards stay where they are, held by their offsets.
+        // A kept card, dropped on another: the new order is stored and asked for, and the card
+        // is put in its new place in the page here, with the offsets that had the cards there
+        // let go in the same frame, so nothing is seen to move.
+        // Not left to the list coming back: the panel's joins are drawn by which card follows
+        // which (globals.css, `[data-kept] + [data-kept]`), and held by their offsets until
+        // then (a third of a second) the cards were in their new places with the corners,
+        // the lip and the lines of their old ones.
+        // React still has the old order, and puts the cards in the new one itself when the
+        // list arrives: each card it moves goes in before the next one that stays, so it
+        // comes to this same order from here as it would from the old.
         sorted = true
-        d.li.style.transform = `translate3d(0, ${d.home}px, 0)`
-        for (const g of d.group) {
-          all[g]?.setAttribute('data-sorted', '')
-          if (all[g]) arrived(all[g])
+        const cards = d.group.flatMap((g) => all[g] ?? [])
+        // Which row of the panel each is, for the lit line (`--at`, coin-list.tsx): the same
+        // numbers, given out again in the new order.
+        const ats = cards.map((li) => li.style.getPropertyValue('--at'))
+        if (d.target > d.i) to.after(d.li)
+        else to.before(d.li)
+        rows()
+          .filter((li) => cards.includes(li))
+          .forEach((li, k) => li.style.setProperty('--at', ats[k]))
+        for (const li of cards) {
+          arrived(li)
+          // With no transition: a card's own (globals.css, `li[data-i]`) ran each from its new
+          // place plus its old offset back to its new place, a jump of a row and a slide home.
+          li.style.transition = 'none'
+          li.style.transform = ''
         }
+        void ol.offsetHeight
+        for (const li of cards) li.style.transition = ''
         moveKept(Number(d.li.dataset.id), Number(to.dataset.id))
         router.refresh()
       } else {
@@ -503,10 +548,39 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       retake()
     }
 
+    // Tells each of the other kept cards what it is in the panel while the held one is over
+    // slot `t` and they have made room: the stylesheet draws the panel's corners, lines and
+    // the well by it (globals.css, `data-sort`). Over its own slot (and once it is let go
+    // there, or put in the page in its new place): nothing, the page's order says it.
+    const placeAll = (d: Drag, all: HTMLLIElement[], t: number | null) => {
+      const [from, to] = [d.group.indexOf(d.i), t === null ? -1 : d.group.indexOf(t)]
+      const last = d.group.length - 1
+      // Which row of the panel each is, for the lit line (`--i`): the cards' own numbers.
+      const ats = d.group.map((g) => all[g]?.style.getPropertyValue('--at') ?? '')
+      d.group.forEach((g, k) => {
+        const li = all[g]
+        if (!li || g === d.i) return
+        if (to < 0 || to === from) {
+          li.removeAttribute('data-sort')
+          li.style.removeProperty('--i')
+          return
+        }
+        // Its row now: one up if the held card came from over it and is now under, one down
+        // the other way.
+        const row = k - (from < k && k <= to ? 1 : 0) + (to <= k && k < from ? 1 : 0)
+        // The well is the held card's row, drawn by the row over it, or, when it is the
+        // first, by the row under.
+        const well = to === 0 ? row === 1 && 'over' : row === to - 1 && (to === last ? 'end' : 'under')
+        li.setAttribute('data-sort', [row === 0 && 'top', row === last && 'foot', well].filter(Boolean).join(' '))
+        li.style.setProperty('--i', ats[row])
+      })
+    }
+
     // The kept cards between a held kept card's slot and the one it is over (`t`) move one
     // place toward its slot, to make room; the rest are where they belong.
     const makeRoom = (d: Drag, t: number) => {
       const all = rows()
+      placeAll(d, all, t)
       let moved = false
       for (const g of d.group) {
         const li = all[g]
@@ -660,11 +734,14 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       makeRoom(d, sorting ? t : d.i)
       // A pegged coin at another's cap costs the same: its cap is what changes.
       d.goal = own || self.pegged ? self.price : flipPrice(self.price, self.cap, other.cap)
-      if (self.pegged && d.capEl) d.capEl.textContent = own ? d.capText : cap(other.cap)
+      // The cap under the name is the one the price is at: the other coin's. (Only a pegged
+      // coin's was changed, and XRP read $0.52 beside its own $47B, which it is not at.)
+      if (d.capEl) d.capEl.textContent = own ? d.capText : cap(other.cap)
       if (!d.noteEl) return
       if (own) {
-        readout(d.noteEl, null)
-        d.noteEl.style.color = d.noteColor
+        const hint = !d.group.length
+        readout(d.noteEl, hint ? HINT : null)
+        d.noteEl.style.color = hint ? LABEL : d.noteColor
       } else {
         all[t]?.setAttribute('data-flip-target', '')
         readout(d.noteEl, `${multiple(self.cap, other.cap)} · at ${other.symbol} cap`)
@@ -726,6 +803,10 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       p.li.style.transition = 'none'
       p.li.setAttribute('data-flip-drag', '')
       document.documentElement.setAttribute('data-flipping', '')
+      if (noteEl && !drag.group.length) {
+        readout(noteEl, HINT)
+        noteEl.style.color = LABEL
+      }
       drag.raf = requestAnimationFrame(frame)
     }
 
@@ -880,7 +961,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         // will do) has the browser draw its focus ring round the row last pressed. The
         // ring is for someone moving by keyboard, whose Enter and Space come by `onKey`.
         row.blur()
-        return open(row.closest<HTMLLIElement>('li[data-i]'))
+        // A click no pointer made (`detail` 0) is search's (search.tsx, `reveal`).
+        return open(row.closest<HTMLLIElement>('li[data-i]'), !e.detail)
       }
       const gone = target.closest('[data-hide]')?.closest<HTMLLIElement>('li[data-i]')
       if (gone) return dismiss(gone)
@@ -928,6 +1010,8 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
 
     ol.addEventListener('pointerdown', onDown)
     ol.addEventListener('click', onClick)
+    window.addEventListener('wheel', letGo, { passive: true })
+    window.addEventListener('touchmove', letGo, { passive: true })
     window.addEventListener(HIDDEN_EVENT, onHidden)
     ol.addEventListener('keydown', onKey)
     ol.addEventListener('dragstart', onDragStart)
@@ -950,6 +1034,9 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       window.removeEventListener(HIDDEN_EVENT, onHidden)
       ol.removeEventListener('pointerdown', onDown)
       ol.removeEventListener('click', onClick)
+      window.removeEventListener('wheel', letGo)
+      window.removeEventListener('touchmove', letGo)
+      cancelAnimationFrame(keeping)
       ol.removeEventListener('keydown', onKey)
       ol.removeEventListener('dragstart', onDragStart)
       ol.removeEventListener('touchmove', onTouchMove)

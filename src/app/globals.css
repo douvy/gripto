@@ -1116,6 +1116,7 @@ li[data-kept] + li[data-kept],
    are left a column of their own with nothing across it (from the logo's edge the lines
    ruled the panel into cells). Not on a card being dragged out. */
 li[data-kept] + li[data-kept]:not([data-flip-drag])::before,
+li[data-kept][data-sort]:not([data-sort~='top'])::before,
 .ghost-pin + .ghost-pin::before {
   content: '';
   position: absolute;
@@ -1126,12 +1127,14 @@ li[data-kept] + li[data-kept]:not([data-flip-drag])::before,
   pointer-events: none;
 }
 @media (max-width: 339.98px) {
-  li[data-kept] + li[data-kept]:not([data-flip-drag])::before {
+  li[data-kept] + li[data-kept]:not([data-flip-drag])::before,
+  li[data-kept][data-sort]:not([data-sort~='top'])::before {
     left: 48px;
   }
 }
 @media (min-width: 640px) {
   li[data-kept] + li[data-kept]:not([data-flip-drag])::before,
+  li[data-kept][data-sort]:not([data-sort~='top'])::before,
   .ghost-pin + .ghost-pin::before {
     inset-inline: 66px 20px;
   }
@@ -1178,9 +1181,10 @@ li[data-kept] + li[data-kept]:not([data-flip-drag])::before,
    rows, with the panel's sides running on past it. Left as a hole it cut the panel in two,
    each half with a pair of square corners. Drawn by the row over the place, or, for the
    first row's, by the row under it; the last row's has the panel's own corners. */
-li[data-kept]:not([data-open]):has(+ li[data-kept][data-flip-drag])::after,
+li[data-kept]:not([data-open], [data-sort]):has(+ li[data-kept][data-flip-drag])::after,
 li[data-kept]:not([data-open]):has(+ li[data-kept][data-away]:not([data-away='gone']) + li[data-kept]:not([data-open]))::after,
-li[data-kept][data-flip-drag]:not(li[data-kept] + li) + li[data-kept]:not([data-open])::after {
+li[data-kept][data-flip-drag]:not(li[data-kept] + li) + li[data-kept]:not([data-open], [data-sort])::after,
+li[data-kept]:is([data-sort~='under'], [data-sort~='over'], [data-sort~='end'])::after {
   content: '';
   position: absolute;
   inset: 100% 0 auto;
@@ -1191,16 +1195,54 @@ li[data-kept][data-flip-drag]:not(li[data-kept] + li) + li[data-kept]:not([data-
     inset -1px 0 0 rgb(255 255 255 / 0.07);
   pointer-events: none;
 }
-li[data-kept][data-flip-drag]:not(li[data-kept] + li) + li[data-kept]::after {
+li[data-kept][data-flip-drag]:not(li[data-kept] + li) + li[data-kept]:not([data-sort])::after,
+li[data-kept][data-sort~='over']::after {
   inset: auto 0 100%;
   border-radius: 16px 16px 0 0;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
   clip-path: inset(0 0 1px);
 }
-li[data-kept]:has(+ li[data-flip-drag] + li[data-kept-bar])::after {
+li[data-kept]:not([data-sort]):has(+ li[data-flip-drag] + li[data-kept-bar])::after,
+li[data-kept][data-sort~='end']::after {
   border-radius: 0 0 16px 16px;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
   clip-path: inset(1px 0 0);
+}
+/* A card held over another's place, to be put in order: the rest have moved up or down a
+   row to make room (flip-list.tsx, `makeRoom`), by their offsets, and are in the page in the
+   order they had. Everything above draws the panel by which card follows which there, so
+   it drew the panel that was: the row now at the top with a joined edge and a line over
+   it, square, and the well a row outside the panel, over its first row or under its last.
+   Each of the rest is told what it is in the panel as it stands (`data-sort`): its `top`
+   or its `foot` or neither, and which of them has the well beside it, `under` it, `over` it
+   (the well is the first row) or under it as the panel's `end`. */
+li[data-kept][data-sort] {
+  --top: 0px;
+  --rim-top: 1px;
+  --cut-top: 13px;
+  --full-top: 18px;
+  --foot: 0px;
+  --rim-foot: 1px;
+  --cut-foot: 13px;
+  --full-foot: 18px;
+  --lip: none;
+}
+li[data-kept][data-sort~='top'] {
+  --top: 16px;
+  --rim-top: 0px;
+  --cut-top: 0px;
+  --full-top: 0px;
+}
+li[data-kept][data-sort~='foot'] {
+  --foot: 16px;
+  --rim-foot: 0px;
+  --cut-foot: 0px;
+  --full-foot: 0px;
+  --lip: block;
+}
+/* (As particular as the rule that gives every row but the first its line.) */
+ol > li[data-kept][data-sort~='top']:not([data-flip-drag])::before {
+  display: none;
 }
 /* A row put away with its x (flip-list.tsx, `data-away`) fades where it is, and the rows
    under it close over the place. A middle row's place is that well until they have (it was
@@ -1231,7 +1273,8 @@ li[data-kept]:has(+ li[data-away]:last-child) {
   --lip: block;
 }
 /* One light for the panel, at its foot like a card's, not one under every row. */
-li[data-kept]:has(+ li[data-kept]:not([data-open])):not([data-open], [data-flip-drag]) .glow,
+li[data-kept]:has(+ li[data-kept]:not([data-open])):not([data-open], [data-flip-drag], [data-sort~='foot']) .glow,
+li[data-kept][data-sort]:not([data-sort~='foot']) .glow,
 .ghost-pin .glow {
   background: #111219;
   box-shadow: none;

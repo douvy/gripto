@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-import { cap, command, shuts, start, step } from '@/lib/keys'
+import { cap, command, least, shuts, start, step } from '@/lib/keys'
 
 import { UNDER, rest } from './flip-list'
 import { legendDismiss, legendPress, legendShow, legendToggle } from './legend'
@@ -55,10 +55,8 @@ export function Keys() {
     // window's. At once: a held key moves a row with every repeat, and a smooth scroll
     // would still be on its way to the last one.
     const reveal = (li: HTMLElement) => {
-      const up = rest(li)
-      const down = li.getBoundingClientRect().bottom + UNDER - window.innerHeight
-      // A card taller than the window is shown from its top: never down past where it rests.
-      const by = up < 0 ? up : down > 0 ? Math.min(down, up) : 0
+      const box = li.getBoundingClientRect()
+      const by = least(box.top, box.top, box.bottom, rest(li), window.innerHeight - UNDER)
       if (by) window.scrollBy({ top: by, behavior: 'instant' })
     }
 
