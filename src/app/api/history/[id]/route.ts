@@ -15,7 +15,9 @@ export async function GET(_req: Request, ctx: RouteContext<'/api/history/[id]'>)
     if (!coin) return new Response(null, { status: 404 })
     // The year is kept for days; the last point is the list's own price, as of when it was read.
     return Response.json([...(await getYear(id)), [Date.parse(coin.quote.USD.last_updated), coin.quote.USD.price]])
-  } catch {
+  } catch (e) {
+    // Said in the log, as in /api/coins: the 502 alone does not say why.
+    console.error(`/api/history/${id}`, e)
     return new Response(null, { status: 502 })
   }
 }

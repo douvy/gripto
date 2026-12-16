@@ -22,7 +22,10 @@ export async function GET() {
     }))
     // `X-Fetched-At`: a tab that shows a price (tab-title.tsx) will not show an old one.
     return Response.json(coins, { headers: { 'Cache-Control': 'public, max-age=60', 'X-Fetched-At': fetchedAt } })
-  } catch {
+  } catch (e) {
+    // Said in the log: a 502 on its own does not say what CoinMarketCap answered (cmc.ts
+    // puts its status and words in the error), and that is the first thing asked of one.
+    console.error('/api/coins', e)
     return new Response(null, { status: 502 })
   }
 }
