@@ -404,15 +404,32 @@ function look() {
   )
 }
 
+// Scrolled less than this (px), the page is at its top: the list's line of words is still
+// clear of the header.
+const TOP = 24
+
 /** Listens for a press on the capy. The button is server-rendered (page.tsx). */
 export function CapyPeek() {
   useEffect(() => {
+    const button = document.querySelector('[data-capy-peek]')
+    const peek = button?.getAttribute('aria-label') ?? ''
+    // Down the list, the logo is the way back to the top, as a site's logo is anywhere. It
+    // goes looking only from the top (it used to from anywhere: someone at rank 70 pressed
+    // it to get back up, and watched the capy walk off).
+    const down = () => window.scrollY > TOP
     const onClick = (e: MouseEvent) => {
-      if ((e.target as Element).closest?.('[data-capy-peek]')) look()
+      if (!(e.target as Element).closest?.('[data-capy-peek]')) return
+      if (!down()) return look()
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
     }
+    // The button's name says which of the two a press does.
+    const name = () => button?.setAttribute('aria-label', down() ? 'Back to top' : peek)
+    name()
     document.addEventListener('click', onClick)
+    window.addEventListener('scroll', name, { passive: true })
     return () => {
       document.removeEventListener('click', onClick)
+      window.removeEventListener('scroll', name)
       end?.()
     }
   }, [])
