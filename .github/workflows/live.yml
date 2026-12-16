@@ -1,0 +1,28 @@
+# Asks the live site twice an hour whether it is up and has prices. When a run fails, GitHub
+# emails whoever last changed the schedule below. GitHub can start a run late, and stops a
+# schedule in a repository that has had no activity for 60 days.
+name: live
+
+on:
+  schedule:
+    # Not on the hour, when GitHub's queue is longest.
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+# Nothing here reads or writes the repository.
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # One failed answer is tried again, twice, 20s apart: a run fails when the site stays down.
+      - name: The page has the list in it
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 2 --retry-delay 20 -o page.html https://gripto.io/
+          grep -q 'data-i="0"' page.html || { echo "The page came back without its cards."; exit 1; }
+      - name: The prices answer
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 2 --retry-delay 20 -o coins.json https://gripto.io/api/coins
+          jq -e 'type == "array" and length >= 10 and .[0].price > 0' coins.json > /dev/null || { echo "The prices came back empty."; exit 1; }
