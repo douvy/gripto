@@ -149,8 +149,12 @@ export async function MarketTotal() {
   const change = `${Math.abs(g.change24h).toFixed(2)}%`
   return (
     <p aria-label={`Total crypto market cap ${cap(g.totalCap)}, ${up ? 'up' : 'down'} ${change} in 24 hours`} className="flex flex-col font-serif leading-none font-medium tabular-nums">
-      <span aria-hidden className="text-[14px] text-white/90">
+      <span aria-hidden className="flex items-baseline gap-[5px] text-[14px] text-white/90">
         {cap(g.totalCap)}
+        {/* What the figure is, in the word and the type each row has beside its own
+            ("$879.78B cap"): bare, a first visitor had nothing to say what $1.67T was of.
+            Left out on the narrowest phones, as the rows' is. */}
+        <span className="font-mono text-[11px] tracking-wide text-white/45 max-[359px]:hidden">cap</span>
       </span>
       <span aria-hidden className="mt-[5px] flex items-center gap-1 text-[11px] whitespace-nowrap text-white/40">
         24H
