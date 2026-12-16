@@ -1,6 +1,8 @@
 import { fit, linePath, marks, nearest, smoothPath } from '@/lib/chart'
 import { price, when } from '@/lib/format'
 
+import { pageScale } from './scale'
+
 // The chart in an open card: drawn into its slot from a coin's points (spark.ts), and read
 // at a point by a mouse or a finger. flip-list.tsx decides when and with what.
 
@@ -247,7 +249,7 @@ ${ends
         for (const el of flags) el.style.opacity = '1'
         return say(ey, now)
       }
-      const i = nearest(xs, clientX - box.getBoundingClientRect().left)
+      const i = nearest(xs, (clientX - box.getBoundingClientRect().left) / pageScale()) // the points are in the page's px
       if (i === on) return
       const t = performance.now()
       if (on >= 0 && !still && t - ticked >= TICK_EVERY && 'vibrate' in navigator) {

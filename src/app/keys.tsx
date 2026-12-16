@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { cap, command, least, shuts, start, step } from '@/lib/keys'
 
 import { UNDER, rest } from './flip-list'
+import { pageScale } from './scale'
 import { legendDismiss, legendPress, legendShow, legendToggle } from './legend'
 
 /**
@@ -56,7 +57,7 @@ export function Keys() {
     // would still be on its way to the last one.
     const reveal = (li: HTMLElement) => {
       const box = li.getBoundingClientRect()
-      const by = least(box.top, box.top, box.bottom, rest(li), window.innerHeight - UNDER)
+      const by = least(box.top, box.top, box.bottom, rest(li), window.innerHeight - UNDER * pageScale())
       if (by) window.scrollBy({ top: by, behavior: 'instant' })
     }
 

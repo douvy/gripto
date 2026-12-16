@@ -13,6 +13,29 @@ html {
   color-scheme: dark;
   background: #07080c;
 }
+/* A large screen: the page is drawn larger, whole. It is one column 576px wide, made for
+   a laptop, and on a monitor 2560 wide it was a fifth of the screen in 13px type. The
+   same page a size up, not another layout: more columns, or a wider one, is a second
+   design to keep (and a wider column tried out as long cards with small type in them).
+   By the window's width, and its height too: a wide window that is short keeps its size,
+   and the search box (search.tsx), which is set by the window's height, always fits.
+   Only where the browser scales a page the standard way (`data-scales`: scale.ts), and
+   what measures the page goes by scale.ts for it. */
+@media (min-width: 1920px) and (min-height: 900px) {
+  html[data-scales] {
+    zoom: 1.2;
+  }
+}
+@media (min-width: 2400px) and (min-height: 1200px) {
+  html[data-scales] {
+    zoom: 1.5;
+  }
+}
+@media (min-width: 3200px) and (min-height: 1700px) {
+  html[data-scales] {
+    zoom: 2;
+  }
+}
 
 body {
   color: #f5f5f7;

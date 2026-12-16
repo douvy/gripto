@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation'
 
 import { KEPT_COOKIE, keptCookie, parseKept, withKept, withMoved, withoutKept } from '@/lib/kept'
 
+import { pageScale } from './scale'
+
 // The kept coins as the browser has them now (see lib/kept.ts for why it is a cookie).
 function read(): number[] {
   const pair = document.cookie.split('; ').find((c) => c.startsWith(`${KEPT_COOKIE}=`))
@@ -79,11 +81,13 @@ export function KeepToggle({ id, kept, href, className }: { id: number; kept: bo
         const follow = (tries: number) => {
           if (!li?.isConnected || tries > 180) return
           if (!li.hasAttribute('data-kept')) return void requestAnimationFrame(() => follow(tries + 1))
-          const bar = document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0
+          // In screen px, as the card's box and the scroll are (scale.ts).
+          const z = pageScale()
+          const bar = (document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0) * z
           const box = li.getBoundingClientRect()
           if (box.top >= bar && box.bottom <= window.innerHeight) return
           const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-          window.scrollTo({ top: window.scrollY + box.top - bar - 16, behavior: still ? 'auto' : 'smooth' })
+          window.scrollTo({ top: window.scrollY + box.top - bar - 16 * z, behavior: still ? 'auto' : 'smooth' })
         }
         follow(0)
       }}

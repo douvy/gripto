@@ -15,6 +15,7 @@ import { capyCatches, capyHolds, playCapy } from './capy-motion'
 import { type Reading, drawSpark } from './card-spark'
 import { HIDDEN_EVENT, hide } from './hidden'
 import { moveKept, unkeep } from './kept'
+import { pageBox, pageScale } from './scale'
 import { sparkPoints, yearChange } from './spark'
 
 export type FlipCoin = {
@@ -65,9 +66,11 @@ function lineOver(li: HTMLElement): HTMLElement | null {
  * the words and left the line under the chosen one showing, a 2px dash on its own.
  */
 export function rest(li: HTMLElement): number {
-  const bar = document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0
+  // In screen px, as the scroll is: the header's height and the gap are the page's (scale.ts).
+  const z = pageScale()
+  const bar = (document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0) * z
   const line = lineOver(li)
-  return (line ?? li).getBoundingClientRect().top - bar - (line ? LINE : UNDER)
+  return (line ?? li).getBoundingClientRect().top - bar - (line ? LINE : UNDER) * z
 }
 
 // A pinned coin's card is slim while it is shut and a card like any other once it is opened
@@ -87,9 +90,9 @@ const SETTLE = { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
  */
 function placed(li: HTMLElement): () => void {
   const read = () => {
-    const card = li.getBoundingClientRect()
+    const card = pageBox(li)
     return Array.from(li.querySelectorAll<HTMLElement>(PARTS), (el) => {
-      const box = el.getBoundingClientRect()
+      const box = pageBox(el)
       return { el, x: (el.matches('[data-flip-price]') ? box.right : box.left) - card.left, y: box.top + box.height / 2 - card.top, size: el.matches('[data-coin]') ? box.width : 1 }
     })
   }
@@ -468,7 +471,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         was?.removeAttribute('data-open')
         li.setAttribute('data-open', '')
         const box = li.getBoundingClientRect()
-        const by = jump ? rest(li) : least(box.top, from, box.bottom, rest(li), window.innerHeight - UNDER)
+        const by = jump ? rest(li) : least(box.top, from, box.bottom, rest(li), window.innerHeight - UNDER * pageScale())
         top = window.scrollY + by
         end = box.top - by
         li.removeAttribute('data-open')
@@ -777,7 +780,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         // screen), so the cards are held exactly where the new order will put them. The
         // kept cards are one panel, with none of the list's gap between them: the
         // stylesheet takes it back off each one after the first, as a margin.
-        pitch: p.li.getBoundingClientRect().height + (parseFloat(getComputedStyle(ol).rowGap) || 0) + (parseFloat(getComputedStyle(ol.querySelector('li[data-kept] + li[data-kept]') ?? ol).marginTop) || 0),
+        pitch: pageBox(p.li).height + (parseFloat(getComputedStyle(ol).rowGap) || 0) + (parseFloat(getComputedStyle(ol.querySelector('li[data-kept] + li[data-kept]') ?? ol).marginTop) || 0),
         home: 0,
         target: p.i,
         priceEl,
@@ -799,7 +802,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         raf: 0,
       }
       // Pivot on the point the card is held by, so the lean reads as a held object's.
-      p.li.style.transformOrigin = `${p.x - p.li.getBoundingClientRect().left}px 50%`
+      p.li.style.transformOrigin = `${p.x / pageScale() - pageBox(p.li).left}px 50%`
       p.li.style.transition = 'none'
       p.li.setAttribute('data-flip-drag', '')
       document.documentElement.setAttribute('data-flipping', '')
@@ -853,7 +856,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       const going = coin && spins.get(coin)
       if (coin && going) {
         cancelAnimationFrame(going.raf)
-        press.turn = { from: going.a, x: e.clientX, a: going.a, moves: [] }
+        press.turn = { from: going.a, x: e.clientX / pageScale(), a: going.a, moves: [] }
         return
       }
       if (!press.touch) return
@@ -869,7 +872,9 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
     // Where the card should be, and which row it is over, from where the pointer is. The
     // page may have scrolled under the pointer since the card was picked up.
     const aim = (d: Drag) => {
-      let dy = d.clientY - d.startY + (window.scrollY - d.startScroll)
+      // How far the pointer has come, in the page's px: the rows' places and the card's
+      // offset are in those (scale.ts).
+      let dy = (d.clientY - d.startY + (window.scrollY - d.startScroll)) / pageScale()
       // Rubber band past either end of the list.
       const min = d.tops[d.seen[0]] - d.tops[d.i]
       const max = d.tops[d.seen[d.seen.length - 1]] - d.tops[d.i]
@@ -893,9 +898,11 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       const p = press
       if (p?.coin && p.turn) {
         const turn = p.turn
-        turn.moves.push({ t: e.timeStamp, x: e.clientX })
+        // In the page's px (scale.ts): a coin drawn larger turns as far for the same roll.
+        const x = e.clientX / pageScale()
+        turn.moves.push({ t: e.timeStamp, x })
         if (turn.moves.length > 12) turn.moves.shift()
-        turn.a = turn.from + (e.clientX - turn.x) * DEG_PER_PX
+        turn.a = turn.from + (x - turn.x) * DEG_PER_PX
         return face(p.coin, turn.a)
       }
       // On the logo, a move that is more sideways than up or down turns the coin. One that
@@ -905,7 +912,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         if (dx > (p.touch ? SLOP : THRESHOLD) && dx >= Math.abs(e.clientY - p.y)) {
           clearTimeout(hold)
           // From where the pointer is now, so the coin does not jump the slop.
-          p.turn = { from: 0, x: e.clientX, a: 0, moves: [{ t: e.timeStamp, x: e.clientX }] }
+          p.turn = { from: 0, x: e.clientX / pageScale(), a: 0, moves: [{ t: e.timeStamp, x: e.clientX / pageScale() }] }
           p.coin.setAttribute('data-spin', '')
           return
         }

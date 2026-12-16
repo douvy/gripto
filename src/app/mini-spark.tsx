@@ -6,6 +6,7 @@ import { agrees, fit, smoothPath, thin } from '@/lib/chart'
 import { seamAt } from '@/lib/seen'
 
 import { setChange } from './flip-list'
+import { pageScale } from './scale'
 import { landed, since } from './seen'
 import { sparkPoints, yearChange } from './spark'
 
@@ -96,10 +97,11 @@ export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; f
       if (!w || !h) return
       // Is there room? Each line at the left that the slot is level with must end short of it.
       const box = el.getBoundingClientRect()
+      const room = ROOM * pageScale() // set against boxes, which are in screen px (scale.ts)
       const fits = [...(row.querySelector('[data-lines]')?.children ?? [])].every((line) => {
         const at = line.getBoundingClientRect()
         if (at.bottom <= box.top || at.top >= box.bottom) return true
-        return [...line.children].every((c) => c.getBoundingClientRect().right + ROOM <= box.left)
+        return [...line.children].every((c) => c.getBoundingClientRect().right + room <= box.left)
       })
       // The first time there is something to draw, or to go without: the price beside it
       // is coloured in step with this (seen.tsx). `looked`: when, if it is due that.

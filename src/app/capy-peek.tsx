@@ -7,6 +7,7 @@ import { best } from '@/lib/peek'
 import { BOX_H, BOX_W, IN, type Key, LEFT, OUT, SIZE, SOFT, type Track, UP, cut, deg, dismay, rig, run, to, tracker, xy } from './capy-act'
 import { capyBrings, capyCatches, playCapy } from './capy-motion'
 import { spin } from './flip-list'
+import { pageBox, pageScale } from './scale'
 import { yearChange } from './spark'
 
 // Press the capy in the header (page.tsx, `[data-capy-peek]`) and it goes to find the best
@@ -197,10 +198,10 @@ function cards(floor: number): Card[] {
   for (const li of document.querySelectorAll<HTMLLIElement>('li[data-i]')) {
     const row = li.querySelector<HTMLElement>('[data-row]')
     if (!row || !li.offsetParent) continue // hidden (hidden.tsx)
-    const r = row.getBoundingClientRect()
-    const figure = (li.querySelector('[data-flip-note]') ?? row).getBoundingClientRect()
+    const r = pageBox(row)
+    const figure = pageBox(li.querySelector('[data-flip-note]') ?? row)
     if (figure.top < floor) continue
-    if (figure.bottom > window.innerHeight) break
+    if (figure.bottom > window.innerHeight / pageScale()) break
     // Under a coin found by search there is a line of words, where the copy would come up.
     const roomy = r.top >= floor + CLEAR && !li.previousElementSibling?.querySelector(':scope > p')
     // The list has no figure for a year (`data-pct` is then missing): with the header on 1Y
@@ -258,7 +259,8 @@ function look() {
   const capy = button?.querySelector<SVGSVGElement>('[data-capy-root]')
   const bar = document.querySelector('.topbar')
   if (!button || !capy || !bar) return
-  const floor = bar.getBoundingClientRect().bottom
+  // Every measurement here is in the page's px (scale.ts): they place the copy and time its way.
+  const floor = pageBox(bar).bottom
   const seen = cards(floor)
   const pick = best(seen.map((c) => c.change))
   if (!pick) return
@@ -309,9 +311,9 @@ function look() {
   // one px under the card's top edge.
   let coinAt = COIN_AT
   const place = () => {
-    const r = row.getBoundingClientRect()
-    const c = (li.querySelector('[data-coin]') ?? row).getBoundingClientRect()
-    const name = (row.children[1] ?? row).getBoundingClientRect()
+    const r = pageBox(row)
+    const c = pageBox(li.querySelector('[data-coin]') ?? row)
+    const name = pageBox(row.children[1] ?? row)
     if (box) box.style.transform = `translate(${Math.round((c.right + name.left) / 2 - coinAt - LEFT)}px, ${r.top - BOX_H + 1}px)`
     return r.top
   }
@@ -322,20 +324,25 @@ function look() {
   // (and the copy is set again by that), and how far it is above the copy's foot.
   let room = Infinity
   let tall = SIZE
-  let coin = twin?.querySelector('.capy-coin')?.getBoundingClientRect()
+  const coinOf = (of: Element) => {
+    const el = of.querySelector('.capy-coin')
+    return el ? pageBox(el) : undefined
+  }
+  let coin = twin ? coinOf(twin) : undefined
   if (coin && twin) {
-    const t = twin.getBoundingClientRect()
+    const t = pageBox(twin)
     coinAt = coin.left + coin.width / 2 - t.left
     tall = t.bottom - coin.top
     place()
-    coin = twin.querySelector('.capy-coin')?.getBoundingClientRect()
+    coin = coinOf(twin)
   }
   // The room over it: up to the logo of the card above, a circle, where the coin is under
   // any of it. The head's tilt carries the coin a few px back toward that logo, so the coin
   // is taken as that much wider on that side. The coin will be UP px higher than it is now.
   let above = li.previousElementSibling
   while (above && !(above instanceof HTMLLIElement && above.hasAttribute('data-i') && above.offsetParent)) above = above.previousElementSibling
-  const over = above?.querySelector('[data-coin]')?.getBoundingClientRect()
+  const upper = above?.querySelector('[data-coin]')
+  const over = upper ? pageBox(upper) : undefined
   if (coin && over) {
     const radius = over.width / 2
     const centre = over.left + radius
@@ -344,8 +351,8 @@ function look() {
   }
 
   // The header's capy is cut off at the header's lower edge, and dives past it.
-  const under = floor - 1 - button.getBoundingClientRect().bottom
-  const sink = capy.getBoundingClientRect().height + under + 18
+  const under = floor - 1 - pageBox(button).bottom
+  const sink = pageBox(capy).height + under + 18
   button.style.clipPath = `inset(-80px -60px ${-under}px -60px)`
   button.setAttribute('data-busy', '')
   capy.style.transformOrigin = '50% 100%'
@@ -394,7 +401,7 @@ function look() {
     const gone = !li.isConnected || !li.offsetParent || document.documentElement.hasAttribute('data-flipping')
     if (gone) return stop(true)
     const top = place()
-    if (box && (top < bar.getBoundingClientRect().bottom + NEAR || top > window.innerHeight)) return stop(true)
+    if (box && (top < pageBox(bar).bottom + NEAR || top > window.innerHeight / pageScale())) return stop(true)
     raf = requestAnimationFrame(follow)
   }
   raf = requestAnimationFrame(follow)

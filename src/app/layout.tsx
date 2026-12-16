@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono, IBM_Plex_Serif, Inter } from "next/font/google";
 import { HIDDEN_BOOT } from "@/lib/hidden";
 import { KEPT_BOOT } from "@/lib/kept";
+
+import { SCALE_BOOT } from "./scale";
 import "./globals.css";
 
 // Inter for names and prices; Geist Mono for the small data; IBM Plex Serif for the ticker
@@ -59,11 +61,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      // `data-scales` is put on it before React arrives (scale.ts): its doing, not a mismatch.
+      suppressHydrationWarning
       className={`${inter.variable} ${plexSerif.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <body className="relative min-h-full font-sans">
         {/* Before anything else in the page: the coins this visitor has hidden are taken out
             before their cards arrive, so none is painted and then removed (lib/hidden.ts). */}
+        {/* And whether a large screen gets the page a size up (scale.ts), before it is drawn at
+            either size. */}
+        <script dangerouslySetInnerHTML={{ __html: SCALE_BOOT }} />
         <script dangerouslySetInnerHTML={{ __html: HIDDEN_BOOT }} />
         <script dangerouslySetInnerHTML={{ __html: KEPT_BOOT }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />

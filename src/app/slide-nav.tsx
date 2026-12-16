@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type CSSProperties, startTransition, useLayoutEffect, useOptimistic, useRef, useState } from 'react'
 
+import { pageBox } from './scale'
+
 /**
  * The two rows of links that choose what the list shows: the period chips in the header
  * (PeriodNav) and the list's order under them (SortNav). coin-list.tsx says what each is
@@ -70,8 +72,9 @@ export function PeriodNav({ ways, at }: { ways: Way[]; at: number }) {
     if (!el || !box || !chip) return
     const place = () => {
       // Not offsetLeft: that is a whole number, and the chips sit on parts of a pixel.
-      const row = el.getBoundingClientRect()
-      const r = chip.getBoundingClientRect()
+      // (In the page's px: they are written as the box's `left` and `right`.)
+      const row = pageBox(el)
+      const r = pageBox(chip)
       box.style.left = `${r.left - row.left}px`
       box.style.right = `${row.right - r.right}px`
     }
