@@ -68,6 +68,9 @@ export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; f
   const ref = useRef<HTMLSpanElement>(null)
   // Only the first drawing waits: read once, so a later value does not run the effect again.
   const wait = useRef(delay)
+  // What the slot last held, across this effect's runs: which chart (`key`), its points, and
+  // whether a line of them was drawn.
+  const last = useRef<{ key: string; pts: [number, number][]; shown: boolean } | null>(null)
 
   useEffect(() => {
     const el = ref.current
@@ -75,8 +78,15 @@ export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; f
     const li = row?.closest('li')
     if (!el || !row || !li) return
     let live = true
-    let pts: [number, number][] | null = null
-    let drawn = false
+    // The same chart as the slot held: this ran again only because the change beside it did
+    // (1H and 24H are read from one file, and fresh prices can turn a change round). The
+    // line is put back as it was, in the same frame. A line draws itself in when it is new:
+    // drawn in again here, a dozen rows in a hundred replayed theirs on a press of 1H, the
+    // ones whose change had turned, and the rest stood still.
+    const key = `${file}/${id}`
+    const same = last.current?.key === key ? last.current : null
+    let pts: [number, number][] | null = same?.pts ?? null
+    let drawn = same?.shown ?? false
     let said = false
 
     const draw = () => {
@@ -99,6 +109,7 @@ export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; f
       const told = up === null ? yearChange(li) !== null : calm || slight || agrees(pts.map((p) => p[1]), up)
       if (!fits || !told) {
         el.replaceChildren()
+        if (last.current) last.current.shown = false
         if (first) landed(li, wait.current)
         return
       }
@@ -148,7 +159,16 @@ export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; f
         }
         el.querySelector('svg')?.style.setProperty('--mini-at', (all ? lo / all : 0).toFixed(4))
       }
+      if (last.current) last.current.shown = true
       if (first) landed(li, wait.current + (then ? TWO : 0))
+    }
+    const got = (points: [number, number][]) => {
+      pts = points
+      if (last.current?.key !== key) last.current = { key, pts: points, shown: false }
+      // The year's change, beside the line it is read from. An open row's change is its
+      // card's; flip-list.tsx puts this one back when it shuts.
+      if (file === '1y' && !li.hasAttribute('data-open')) setChange(li, '1Y', yearChange(li))
+      draw()
     }
 
     // Fetched when the row is within a screen or so of view, once.
@@ -157,20 +177,16 @@ export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; f
         if (!e.isIntersecting) return
         near.disconnect()
         sparkPoints(file, String(id)).then(
-          (got) => {
-            if (!live) return
-            pts = got
-            // The year's change, beside the line it is read from. An open row's change is its
-            // card's; flip-list.tsx puts this one back when it shuts.
-            if (file === '1y' && !li.hasAttribute('data-open')) setChange(li, '1Y', yearChange(li))
-            draw()
+          (points) => {
+            if (live) got(points)
           },
           () => {}, // no chart for this coin: the row goes without
         )
       },
       { rootMargin: '600px 0px' },
     )
-    near.observe(row)
+    if (pts) got(pts)
+    else near.observe(row)
     // The slot's size and the room for it change with the row's width.
     const sized = new ResizeObserver(draw)
     sized.observe(row)
