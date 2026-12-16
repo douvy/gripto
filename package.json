@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "top": "node --experimental-strip-types --env-file=.env.local scripts/top.ts",
-    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts",
+    "smoke": "node --experimental-strip-types scripts/smoke.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

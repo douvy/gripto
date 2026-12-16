@@ -4,6 +4,7 @@
 
 - **Dev:** `pnpm dev`
 - **Test:** `pnpm test` (node's test runner, `src/lib/*.test.ts`)
+- **Browser check:** `pnpm smoke [url]` (the page pressed and dragged in headless Chrome, at laptop, large monitor and phone sizes: `scripts/smoke.ts`. Against a running server, `http://localhost:3000` unless given. Before a push that changes the page)
 - **Lint:** `pnpm lint`
 - **Typecheck:** `pnpm exec tsc --noEmit`
 - **The list in the terminal:** `pnpm top`
