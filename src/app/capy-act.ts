@@ -4,7 +4,7 @@
 // coin on screen is down (capy-peek.tsx), and behind the card of a page that is not there
 // (lost.tsx).
 
-// The copy is bigger than the header's capy (38px): it is further forward, and its eye has to
+// The copy is bigger than the header's capy (36px): it is further forward, and its eye has to
 // be read.
 export const SIZE = 52
 // The box it comes up in: `LEFT` px of room behind the copy and the rest in front, for the
