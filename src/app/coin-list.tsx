@@ -8,7 +8,7 @@ import { GlassCard } from '@/components/liquid-glass'
 import { slight, yearAgo } from '@/lib/chart'
 import { getAllCoins, getFetched, getGlobal, getTopCaps, getYear } from '@/lib/coins'
 import { pegged } from '@/lib/flip'
-import { cap, displayName, percent, price, rising, trim } from '@/lib/format'
+import { brief, cap, displayName, percent, price, rising, trim } from '@/lib/format'
 import { KEPT_COOKIE, KEPT_MAX, type Sort, above, movers, parseKept } from '@/lib/kept'
 
 import { Arrow } from './arrow'
@@ -64,6 +64,25 @@ const OPTICS = { light: 1, rim: 0.5, rimWidth: 0.4, bevel: 0.3, inner: 0, refrac
 /** A coin's change over a period, percent, as the list has it: it has none for a year. */
 function listed(q: { percent_change_1h: number | null; percent_change_24h: number | null; percent_change_7d: number | null }, p: Period): number | null {
   return p === '1h' ? q.percent_change_1h : p === '7d' ? q.percent_change_7d : p === '1y' ? null : q.percent_change_24h
+}
+
+/**
+ * One of the changes in an open card's line of them: the figure with its arrow, in the row's
+ * own green and red. No figure (null): a dash in the label's grey, with no arrow. The year's
+ * is not in the list: flip-list.tsx writes it (`data-year-change`), and goes by these marks.
+ * To three figures (lib/format.ts, `brief`). On a phone the figure is a size smaller and its
+ * arrow is drawn closer to it: at 13px, five of them across a 360px screen stood 3px apart.
+ */
+function Change({ pct, year }: { pct: number | null; year?: boolean }) {
+  const up = pct === null || rising(pct)
+  return (
+    <dd data-year-change={year ? '' : undefined} className={`font-mono text-[13px] leading-none whitespace-nowrap opacity-[0.94] max-sm:text-[12px] ${pct === null ? 'text-white/45' : up ? 'text-[#14c94d]' : 'text-[#ff4a4d]'}`}>
+      <span className={`max-sm:[&>svg]:mr-[0.2em] max-sm:[&>svg]:size-[0.7em]${pct === null ? ' hidden' : ''}`}>
+        <Arrow up={up} />
+      </span>
+      <span data-figure>{brief(pct)}</span>
+    </dd>
+  )
 }
 
 /** The page's address for a period, keeping the coin search found (if any) above the list, and the list's order. */
@@ -308,7 +327,27 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
               {c.max_supply ? <span className="text-white/45"> / {trim(c.max_supply)}</span> : null}
             </>
           )
+          // The year's high and low: the figure at the card's right edge like the rest, and
+          // before it, in the labels' grey, how far the price is from it in plain words
+          // ("59.8% below"). No red or green: a high is always above the price and a low
+          // below it, so the colour would say nothing. Both written by flip-list.tsx when the
+          // card opens (the list has neither): a dash until then.
+          const ofYear = (end: 'high' | 'low') => (
+            <>
+              <span data-year-off={end} className="mr-2.5 font-mono text-[11px] tracking-[0.02em] text-white/45" />
+              <span data-year={end}>—</span>
+            </>
+          )
+          // The change over five spans, shortest first, named as the chips over the chart are.
+          const spans: [string, number | null][] = [
+            ['1H', q.percent_change_1h],
+            ['24H', q.percent_change_24h],
+            ['7D', q.percent_change_7d],
+            ['1M', q.percent_change_30d],
+          ]
           const stats: [string, ReactNode][] = [
+            ['1Y High', ofYear('high')],
+            ['1Y Low', ofYear('low')],
             ['24H Volume', cap(q.volume_24h)],
             ['Fully Diluted Value', q.fully_diluted_market_cap ? cap(q.fully_diluted_market_cap) : '—'],
             ['Circulating Supply', supply],
@@ -524,6 +563,23 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                           One hairline, under the chart; the lines are told apart by their even
                           spacing (a line between each read as a settings menu). One column on
                           a wide card too. Figures only: the chart is the one drawing in a card. */}
+                      {/* The changes, side by side under the chart: the span over its change, the
+                          first at the card's left edge and the last at its right. A band of its
+                          own between two hairlines: with one, the last change ran into the
+                          first figure under it. Under 360px the hour's is left out: five do
+                          not fit there, and the hour is the one the header can still show. */}
+                      <dl className="rule-top mt-2 flex justify-between pt-3.5 pb-2 tabular-nums">
+                        {spans.map(([label, pct]) => (
+                          <div key={label} className={`flex flex-col gap-2${label === '1H' ? ' max-[359px]:hidden' : ''}`}>
+                            <dt className="font-mono text-[11px] leading-none tracking-[0.02em] text-white/50">{label}</dt>
+                            <Change pct={pct} />
+                          </div>
+                        ))}
+                        <div className="flex flex-col gap-2">
+                          <dt className="font-mono text-[11px] leading-none tracking-[0.02em] text-white/50">1Y</dt>
+                          <Change pct={null} year />
+                        </div>
+                      </dl>
                       <dl className="rule-top mt-2 pt-2 tabular-nums">
                         {stats.map(([label, value]) => (
                           <div key={label} className="flex h-[29px] items-center justify-between gap-4">

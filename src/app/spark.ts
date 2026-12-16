@@ -1,4 +1,4 @@
-import { yearAgo } from '@/lib/chart'
+import { standing, yearAgo, yearEnds } from '@/lib/chart'
 
 // A coin's chart as points, for both charts that draw it: the small one on a shut row
 // (mini-spark.tsx) and the open card's (card-spark.ts). Fetched once each and kept for the
@@ -16,6 +16,8 @@ const sparks = new Map<string, Promise<[number, number][]>>()
 // What each coin cost a year ago, by id, for the change over a year (the list has no such
 // figure). Only for a coin whose points do go back a year (lib/chart.ts, `yearAgo`).
 const yearsAgo = new Map<string, number>()
+// The lowest and the highest each coin has cost over its year, by id (lib/chart.ts, `yearEnds`).
+const yearsEnds = new Map<string, [number, number]>()
 
 /** A coin's price over the past year from this site's own route, as points like the files'. */
 const yearPoints = (id: string): Promise<[number, number][]> =>
@@ -25,6 +27,8 @@ const yearPoints = (id: string): Promise<[number, number][]> =>
       if (rows.length < 2) throw new Error('no points')
       const ago = yearAgo(rows)
       if (ago) yearsAgo.set(id, ago)
+      const ends = yearEnds(rows)
+      if (ends) yearsEnds.set(id, ends)
       return rows.map(([ms, usd]): [number, number] => [ms, -usd]) // y runs downward, as in the files
     })
 
@@ -37,6 +41,17 @@ export function yearChange(li: HTMLElement): number | null {
   const ago = yearsAgo.get(li.dataset.id ?? '')
   const now = Number(li.dataset.price)
   return ago && now > 0 ? (now / ago - 1) * 100 : null
+}
+
+/**
+ * Where a row's price now stands in its year: the year's low and high, and how far the price
+ * is above the one and below the other, in percent (lib/chart.ts, `standing`). Null until
+ * that coin's year has been fetched (`sparkPoints('1y', id)`).
+ */
+export function yearStanding(li: HTMLElement) {
+  const ends = yearsEnds.get(li.dataset.id ?? '')
+  const now = Number(li.dataset.price)
+  return ends && now > 0 ? standing(ends, now) : null
 }
 
 /**

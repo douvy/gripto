@@ -82,6 +82,34 @@ export function yearAgo(rows: [number, number][]): number | null {
 }
 
 /**
+ * The lowest and the highest a coin has cost over its year of prices (`[ms, dollars]`), or
+ * null if none of them is above zero. They are one reading a day: a high or a low that was
+ * reached and left inside a day is not among them.
+ */
+export function yearEnds(rows: [number, number][]): [low: number, high: number] | null {
+  let low = Infinity
+  let high = 0
+  for (const [, usd] of rows) {
+    if (!(usd > 0)) continue
+    if (usd < low) low = usd
+    if (usd > high) high = usd
+  }
+  return high > 0 ? [low, high] : null
+}
+
+/**
+ * Where a price stands in its year: the low and the high, and how far it is above the one
+ * and below the other, in percent. The price now is one of the year's prices too, and can be
+ * past either end (the day's reading was taken before it got there): that end is then the
+ * price itself, and it is 0% from it.
+ */
+export function standing([low, high]: [number, number], now: number): { low: number; high: number; above: number; below: number } {
+  const lo = Math.min(low, now)
+  const hi = Math.max(high, now)
+  return { low: lo, high: hi, above: (now / lo - 1) * 100, below: (1 - now / hi) * 100 }
+}
+
+/**
  * Whether a chart file's line (`ys`: its y in px, running downward) ends the way the change
  * beside it says: higher than it began for a gain (`up`), lower for a loss. The file and the
  * change are fetched apart and can be minutes out of step, so a few lines in a hundred end

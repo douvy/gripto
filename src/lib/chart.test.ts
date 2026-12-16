@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { agrees, controls, fit, linePath, marks, nearest, prices, slight, smoothPath, thin, yearAgo } from './chart.ts'
+import { agrees, controls, fit, linePath, marks, nearest, prices, slight, smoothPath, standing, thin, yearAgo, yearEnds } from './chart.ts'
 
 const ZIGZAG: [number, number][] = [
   [0, 10],
@@ -222,4 +222,32 @@ test('yearAgo is the first price of a full year, and nothing for a shorter run',
   assert.equal(yearAgo(year.slice(-120)), null)
   assert.equal(yearAgo([[0, 0], [364 * day, 5]]), null)
   assert.equal(yearAgo([]), null)
+})
+
+test('yearEnds: the lowest and highest of a year of prices', () => {
+  assert.deepEqual(yearEnds([[0, 40], [1, 95], [2, 12], [3, 60]]), [12, 95])
+  // A reading of nothing (a day CoinMarketCap had no price for) is not a low.
+  assert.deepEqual(yearEnds([[0, 0], [1, 5], [2, 9]]), [5, 9])
+  assert.equal(yearEnds([]), null)
+  assert.equal(yearEnds([[0, 0]]), null)
+})
+
+test('standing: how far a price is above its low and below its high', () => {
+  const s = standing([50, 200], 100)
+  assert.deepEqual([s.low, s.high], [50, 200])
+  assert.equal(s.above, 100)
+  assert.equal(s.below, 50)
+})
+
+test('standing: a price past either end is that end, and 0% from it', () => {
+  // Higher today than on any day of the year's readings.
+  const top = standing([50, 200], 250)
+  assert.equal(top.high, 250)
+  assert.equal(top.below, 0)
+  assert.equal(top.above, 400)
+  // And lower.
+  const foot = standing([50, 200], 40)
+  assert.equal(foot.low, 40)
+  assert.equal(foot.above, 0)
+  assert.equal(foot.below, 80)
 })

@@ -85,6 +85,25 @@ export function percent(pct: number | null): string {
   return `${Math.abs(pct).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
 }
 
+/**
+ * A change where several stand side by side (an open card's line of them): as `percent`
+ * writes it, to three figures, so that a large one is no wider than a small one: 3.69%,
+ * 13.7%, 134%. (Past a thousand percent it is whole: 1,235%.) With two decimals throughout,
+ * five of them did not fit a 360px phone on a day when each was in double figures.
+ */
+export function brief(pct: number | null): string {
+  if (pct === null || !Number.isFinite(pct)) return '—'
+  const v = Math.abs(pct)
+  // (Just under each step, so that nothing rounds up into a wider figure: 9.996 is 10.0%.)
+  const digits = v < 9.995 ? 2 : v < 99.95 ? 1 : 0
+  return `${v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`
+}
+
+/** How far a price is from a mark, in words, to one decimal: "59.8% below", "1.7% above". */
+export function away(pct: number, word: 'above' | 'below'): string {
+  return `${Math.abs(pct).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% ${word}`
+}
+
 /** A market cap, compact: $939.83B. */
 export function cap(v: number): string {
   // The minimum is spelled out: left to the default, the server's Node dropped a trailing zero

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { amount, cap, displayName, listedName, moved, percent, price, rising, rolled, stale, tabTitle, trim, when } from './format.ts'
+import { amount, away, brief, cap, displayName, listedName, moved, percent, price, rising, rolled, stale, tabTitle, trim, when } from './format.ts'
 
 test('prices of a dollar and up keep cents', () => {
   assert.equal(price(46711.17), '$46,711.17')
@@ -150,4 +150,24 @@ test('when labels a chart point by its span', () => {
   assert.equal(when(at, '30d', today, 'UTC'), 'Dec 4')
   assert.equal(when(at, '1y', today, 'UTC'), 'Dec 4')
   assert.equal(when(Date.UTC(2025, 11, 20), '1y', today, 'UTC'), 'Dec 20, 2025')
+})
+
+test('brief: a change to three figures, a large one no wider than a small one', () => {
+  assert.equal(brief(0.12), '0.12%')
+  assert.equal(brief(-3.69), '3.69%')
+  assert.equal(brief(-25.79), '25.8%')
+  assert.equal(brief(134.27), '134%')
+  assert.equal(brief(-1234.56), '1,235%')
+  // Nothing rounds up into a wider figure.
+  assert.equal(brief(9.996), '10.0%')
+  assert.equal(brief(99.96), '100%')
+  assert.equal(brief(null), '—')
+  assert.equal(brief(NaN), '—')
+})
+
+test('away: how far a price is from a mark, in words', () => {
+  assert.equal(away(59.84, 'below'), '59.8% below')
+  assert.equal(away(1.66, 'above'), '1.7% above')
+  assert.equal(away(0, 'below'), '0.0% below')
+  assert.equal(away(1541.5, 'above'), '1,541.5% above')
 })

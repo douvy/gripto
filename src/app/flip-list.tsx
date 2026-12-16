@@ -8,7 +8,7 @@ import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
 import { least } from '@/lib/keys'
 import { prices } from '@/lib/chart'
-import { cap, percent, price, rising } from '@/lib/format'
+import { away, brief, cap, percent, price, rising } from '@/lib/format'
 import { BACK, DEG_PER_PX, at, plan, speed } from '@/lib/spin'
 
 import { capyCatches, capyHolds, playCapy } from './capy-motion'
@@ -16,7 +16,7 @@ import { type Reading, drawSpark } from './card-spark'
 import { HIDDEN_EVENT, hide } from './hidden'
 import { moveKept, unkeep } from './kept'
 import { pageBox, pageScale } from './scale'
-import { sparkPoints, yearChange } from './spark'
+import { sparkPoints, yearChange, yearStanding } from './spark'
 
 export type FlipCoin = {
   symbol: string
@@ -234,6 +234,21 @@ export function setChange(li: HTMLElement, over: string, pct: number | null) {
 }
 
 /**
+ * Write one of an open card's changes (coin-list.tsx, `Change`): the figure, the arrow's turn
+ * and the colour, as `setChange` writes the row's.
+ */
+function setFigure(el: HTMLElement, pct: number | null) {
+  const figure = el.querySelector('[data-figure]')
+  if (!figure) return
+  figure.textContent = brief(pct)
+  const up = pct === null || rising(pct)
+  const arrow = el.querySelector('svg')
+  arrow?.classList.toggle('rotate-90', !up)
+  arrow?.parentElement?.classList.toggle('hidden', pct === null)
+  el.style.color = pct === null ? 'rgb(255 255 255 / 0.45)' : up ? '#14c94d' : '#ff4a4d'
+}
+
+/**
  * Show `text` in a row's change line in place of the change, or (null) the change again. The
  * line's own children are hidden (globals.css, `[data-reading]`), never replaced: they are
  * React's, and it could no longer update ones that had been swapped out.
@@ -426,6 +441,33 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       )
     }
 
+    // The year's figures in an open card: its change, in the line of changes under the chart,
+    // and its high and low, each with how far the price is from it. The list has none of
+    // them: they are worked out from the coin's year of prices (spark.ts), asked for when the
+    // card opens. Until those arrive, and if they do not, each stays the dash the server wrote.
+    const year = (li: HTMLLIElement) => {
+      const id = li.dataset.id
+      if (!id) return
+      sparkPoints('1y', id).then(
+        () => {
+          if (!li.isConnected) return
+          const change = li.querySelector<HTMLElement>('[data-year-change]')
+          if (change) setFigure(change, yearChange(li))
+          const s = yearStanding(li)
+          if (!s) return
+          const write = (mark: string, text: string) => {
+            const el = li.querySelector(mark)
+            if (el) el.textContent = text
+          }
+          write('[data-year="high"]', price(s.high))
+          write('[data-year-off="high"]', away(s.below, 'below'))
+          write('[data-year="low"]', price(s.low))
+          write('[data-year-off="low"]', away(s.above, 'above'))
+        },
+        () => {},
+      )
+    }
+
     // Keeps an opening row where it is in the window, frame by frame, while the cards over
     // it change height (one shutting, a pinned one giving its margins back), and takes it
     // from `from` to `to` (px down the window) where its own foot needs the room. By the
@@ -490,6 +532,7 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
         li.setAttribute('data-open', '')
         li.querySelector('[data-row]')?.setAttribute('aria-expanded', 'true')
         spark(li)
+        year(li)
       }
       if (!was && !li) return
       for (const settle of pinned) settle()
@@ -1003,7 +1046,10 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       range = OPENS[period] ?? '1d'
     }
     const stillOpen = ol.querySelector<HTMLLIElement>('li[data-open]')
-    if (stillOpen) spark(stillOpen)
+    if (stillOpen) {
+      spark(stillOpen)
+      year(stillOpen) // the price it is measured against has changed
+    }
     // And the shut rows: a change written here (a year's, or one left from an open card) is
     // not React's to correct when the period or the prices change, so each is set again.
     for (const li of rows()) if (li !== stillOpen) homeChange(li)
