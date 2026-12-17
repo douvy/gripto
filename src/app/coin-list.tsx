@@ -537,8 +537,10 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                           line with the figure at the left (the row is set on its baseline).
                           Each takes a press well outside what is drawn (`after:`): on a phone
                           12px above and below and 3px either side, 45px by 40px, a finger's
-                          width; with a mouse 6px above and below. */}
-                      <div className="flex items-baseline gap-1.5 sm:gap-1">
+                          width; with a mouse 6px above and below. Under 360px they are set
+                          closer, as the header's are: at 320 they pushed "24H ago" onto
+                          two lines. */}
+                      <div className="flex items-baseline gap-1.5 max-[359px]:gap-1 sm:gap-1">
                         {/* The price at the start of the chart's span (where the chart's dotted
                             line is): when that was ("24H ago", "7D ago": `data-from-when`), then the figure, both written by flip-list.tsx with
                             the change it goes with. In the panel's two voices, like the figures
@@ -550,7 +552,7 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                           <span data-from className="font-sans text-[15px] font-medium text-white/95 tabular-nums" />
                         </span>
                         {RANGES.map(([file, label]) => (
-                          <button key={file} type="button" data-range={file} className="relative cursor-pointer rounded-[5px] px-2 py-[5px] font-mono text-[11px] leading-none tracking-[0.04em] text-white/45 transition-colors duration-150 after:absolute after:-inset-x-[3px] after:-inset-y-3 hover:text-white/75 aria-pressed:bg-white/9 aria-pressed:text-white/95 sm:px-1.5 sm:after:inset-x-0 sm:after:-inset-y-1.5">
+                          <button key={file} type="button" data-range={file} className="relative cursor-pointer rounded-[5px] px-2 py-[5px] font-mono text-[11px] leading-none tracking-[0.04em] text-white/45 transition-colors duration-150 max-[359px]:px-1 after:absolute after:-inset-x-[3px] after:-inset-y-3 hover:text-white/75 aria-pressed:bg-white/9 aria-pressed:text-white/95 sm:px-1.5 sm:after:inset-x-0 sm:after:-inset-y-1.5">
                             {label}
                           </button>
                         ))}
