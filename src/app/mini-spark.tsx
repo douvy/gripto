@@ -8,7 +8,7 @@ import { seamAt } from '@/lib/seen'
 import { setChange } from './flip-list'
 import { pageScale } from './scale'
 import { landed, since } from './seen'
-import { sparkPoints, yearChange } from './spark'
+import { lineNow, priced, sparkPoints, yearChange } from './spark'
 
 // Kept clear between the small chart and the name or the cap at its left: with less, the row
 // goes without one.
@@ -31,11 +31,10 @@ const TWO = 240
  * fetched), in the green or red of the change beside it, which it takes from that line
  * (`currentColor`).
  *
- * It is a shape only. The file has no prices on it, so the line fills the slot's height
- * whatever the coin did: how tall it is says nothing of how far the price moved. (A scale
- * can be worked out from the change, as the card does, but for a day it is not sure enough
- * to draw by: worked out two ways, from the day's file and from the last day of the week's,
- * the day's range came out more than twice as large one way as the other for 18 coins in 74.)
+ * It is a shape only: the line fills the slot's height whatever the coin did, so how tall it
+ * is says nothing of how far the price moved. Its points are real prices for a listed coin,
+ * cut to the period and ended at the price the row shows (spark.ts, `lineNow`), and a chart
+ * file's for a coin found by search.
  *
  * Only a slot in the markup; the line is drawn here, at the slot's own size in px (nothing
  * stretched), once the row is near the screen. On a phone the slot hangs off the left of the
@@ -45,12 +44,17 @@ const TWO = 240
  * Narrower on a narrow phone (32px at 360, where 40 left ten rows in a hundred without
  * one), and left out under 340px, where half the rows had no room.
  *
- * `up`: whether the change beside it is a gain. A line that ends the other way is not drawn
+ * `up`: whether the change beside it is a gain. A line of real prices is always drawn: it
+ * ends at the price the change is counted to. A file's that ends the other way is not
  * (lib/chart.ts, `agrees`), unless that change is `slight`: under 1%, where the hourly file
  * and the live figure often part and neither says much (lib/chart.ts, `slight`).
  * For a year (`file` 1y, `up` null) there is no change beside it until this has the year's
  * prices: the row's change is worked out from them and written with the line, so the two
  * cannot disagree. A coin not yet a year old gets neither.
+ * `ago`: the price the line's span began at (the row's price with its change undone), or
+ * null where the list has no change for it (a year). Put on the slot (`data-ago`) and read
+ * at each drawing, as the row's price is: both change with every fresh list, and neither
+ * is a reason to draw the line again.
  * `calm`, a coin pegged to a currency: kept to the middle, as on the card. Its file is only
  * a shape, and at full height a move of 0.03% was a spike. Which way so flat a line ends
  * cannot be seen, so it is not held to `up`.
@@ -65,7 +69,7 @@ const TWO = 240
  * has happened since is added to it: drawn straight through, the white was only a change
  * of colour, and nothing said what it stood for.
  */
-export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; file: '1d' | '7d' | '1y'; up: boolean | null; slight: boolean; calm: boolean; delay: number }) {
+export function MiniSpark({ id, file, up, ago, slight, calm, delay }: { id: number; file: '1d' | '7d' | '1y'; up: boolean | null; ago: number | null; slight: boolean; calm: boolean; delay: number }) {
   const ref = useRef<HTMLSpanElement>(null)
   // Only the first drawing waits: read once, so a later value does not run the effect again.
   const wait = useRef(delay)
@@ -108,7 +112,8 @@ export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; f
       const looked = said ? null : since(li)
       const first = !said
       said = true
-      const told = up === null ? yearChange(li) !== null : calm || slight || agrees(pts.map((p) => p[1]), up)
+      const line = lineNow(file, pts, Number(li.dataset.price), el.dataset.ago ? Number(el.dataset.ago) : null)
+      const told = up === null ? yearChange(li) !== null : calm || slight || priced(pts) || agrees(line.map((p) => p[1]), up)
       if (!fits || !told) {
         el.replaceChildren()
         if (last.current) last.current.shown = false
@@ -116,7 +121,7 @@ export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; f
         return
       }
       const pad = calm ? h * 0.36 : EDGE
-      const at = fit(thin(pts, Math.round(w / 2)), 1, w - EDGE, pad, h - pad)
+      const at = fit(thin(line, Math.round(w / 2)), 1, w - EDGE, pad, h - pad)
       const [ex, ey] = at[at.length - 1]
       const moving = !drawn && !matchMedia('(prefers-reduced-motion: reduce)').matches
       drawn = true
@@ -200,5 +205,5 @@ export function MiniSpark({ id, file, up, slight, calm, delay }: { id: number; f
     }
   }, [id, file, up, slight, calm])
 
-  return <span ref={ref} data-mini aria-hidden className="mini pointer-events-none absolute top-1/2 right-2.5 h-[18px] w-8 -translate-y-1/2 max-[339px]:hidden min-[375px]:w-10 min-[390px]:w-12 sm:right-[168px] sm:h-7 sm:w-[88px]" />
+  return <span ref={ref} data-mini data-ago={ago ?? undefined} aria-hidden className="mini pointer-events-none absolute top-1/2 right-2.5 h-[18px] w-8 -translate-y-1/2 max-[339px]:hidden min-[375px]:w-10 min-[390px]:w-12 sm:right-[168px] sm:h-7 sm:w-[88px]" />
 }

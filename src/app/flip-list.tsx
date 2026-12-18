@@ -7,7 +7,7 @@ import { LIGHT } from '@/components/liquid-glass/engine'
 import { followGlass } from '@/components/liquid-glass/glass-layer'
 import { flipPrice, multiple } from '@/lib/flip'
 import { least } from '@/lib/keys'
-import { prices } from '@/lib/chart'
+import { prices, undone } from '@/lib/chart'
 import { away, brief, cap, percent, price, rising } from '@/lib/format'
 import { BACK, DEG_PER_PX, at, plan, speed } from '@/lib/spin'
 
@@ -16,7 +16,7 @@ import { type Reading, drawSpark } from './card-spark'
 import { HIDDEN_EVENT, hide } from './hidden'
 import { moveKept, unkeep } from './kept'
 import { pageBox, pageScale } from './scale'
-import { sparkPoints, yearChange, yearStanding } from './spark'
+import { lineNow, priced, sparkPoints, yearChange, yearStanding } from './spark'
 
 export type FlipCoin = {
   symbol: string
@@ -409,18 +409,21 @@ export function FlipList({ coins, children }: { coins: FlipCoin[]; children: Rea
       if (pct !== undefined) show(pct)
       for (const chip of li.querySelectorAll('[data-range]')) chip.setAttribute('aria-pressed', String(chip.getAttribute('data-range') === file))
       sparkPoints(file, id).then(
-        (pts) => {
+        (got) => {
           if (!li.hasAttribute('data-open') || box.dataset.want !== file) return
+          // Real prices are cut to the span and ended at the price the card shows.
+          const pts = coin ? lineNow(file, got, coin.price, undone(coin.price, pct)) : got
           // (y is minus the price, so the ratio of the two is the ratio of the prices.)
           const change = pct ?? (pts[pts.length - 1][1] / pts[0][1] - 1) * 100
           if (pct === undefined) show(change)
-          // What the chart's points are, for reading it (drawSpark). A year's are prices and
-          // times as they stand; a file's are a shape, set against the span and its change.
+          // What the chart's points are, for reading it (drawSpark). Real prices and their
+          // times as they stand (a year's, and a listed coin's shorter spans); a file's are
+          // a shape, set against the span and its change.
           const xs = pts.map((p) => p[0])
           const [first, across] = [xs[0], xs[xs.length - 1] - xs[0] || 1]
           const today = Date.now()
           const read: Reading =
-            file === '1y'
+            priced(got)
               ? { span: file, times: xs, prices: pts.map((p) => -p[1]) }
               : {
                   span: file,

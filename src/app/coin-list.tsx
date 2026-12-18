@@ -5,7 +5,7 @@ import { connection } from 'next/server'
 import { Suspense, type CSSProperties, type ReactNode } from 'react'
 
 import { GlassCard } from '@/components/liquid-glass'
-import { slight, yearAgo } from '@/lib/chart'
+import { slight, undone, yearAgo } from '@/lib/chart'
 import { getAllCoins, getFetched, getGlobal, getTopCaps, getYear } from '@/lib/coins'
 import { pegged } from '@/lib/flip'
 import { brief, cap, displayName, percent, price, rising, trim } from '@/lib/format'
@@ -505,7 +505,7 @@ export async function CoinList({ period, found, sort }: { period: Promise<Period
                           brings the change with it (see PERIODS). */}
                       {p !== '1h' && (change !== null || p === '1y') && (
                         <span className="coin-chart inline-block size-0 align-middle max-sm:relative">
-                          <MiniSpark id={c.id} file={p === '7d' ? '7d' : p === '1y' ? '1y' : '1d'} up={p === '1y' ? null : up} slight={change !== null && slight(change)} calm={pegged(c.tags)} delay={i < FIRST ? i * 30 + 150 : 0} />
+                          <MiniSpark id={c.id} file={p === '7d' ? '7d' : p === '1y' ? '1y' : '1d'} up={p === '1y' ? null : up} ago={undone(q.price, change)} slight={change !== null && slight(change)} calm={pegged(c.tags)} delay={i < FIRST ? i * 30 + 150 : 0} />
                         </span>
                       )}
                       <span data-arrow className={change === null ? 'hidden' : undefined}>

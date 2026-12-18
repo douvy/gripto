@@ -98,6 +98,44 @@ export function yearEnds(rows: [number, number][]): [low: number, high: number] 
 }
 
 /**
+ * A price with a change (percent) undone: what the coin cost when the change began. Null
+ * where there is no change (a coin newer than the span), or none that can be undone.
+ */
+export function undone(now: number, pct: number | null | undefined): number | null {
+  if (pct === null || pct === undefined || !Number.isFinite(pct) || !(pct > -100) || !(now > 0)) return null
+  return now / (1 + pct / 100)
+}
+
+/**
+ * A span of a coin's prices as it stands now: `rows` (`[ms, y]`, oldest first, a reading
+ * every hour or so) cut to begin at `from` and made to end at `now` with `y`, the price now.
+ * The readings are fetched once and kept, and the newest of them is already minutes old, so
+ * as they come they neither begin where the span begins nor end at the price beside them.
+ * Readings from `now` on are dropped: the price now is the later word.
+ *
+ * `first`, the price the span began at where that is known (the price now with the span's
+ * change undone): the line begins with it. Without it, where `from` falls between two
+ * readings the first point is on the straight line between them, which is not sure enough
+ * to stand beside a change: on a day when prices fell fast a day before, a line begun that
+ * way was 3.8% from where the change said the coin had been.
+ */
+export function latest(rows: [number, number][], from: number, now: number, y: number, first?: number): [number, number][] {
+  const out: [number, number][] = first === undefined ? [] : [[from, first]]
+  for (let i = 0; i < rows.length; i++) {
+    const [ms, at] = rows[i]
+    if (ms >= now) break
+    if (ms < from || (first !== undefined && ms === from)) continue
+    if (!out.length && i > 0 && ms > from) {
+      const [ms0, at0] = rows[i - 1]
+      out.push([from, at0 + ((from - ms0) / (ms - ms0)) * (at - at0)])
+    }
+    out.push([ms, at])
+  }
+  out.push([now, y])
+  return out
+}
+
+/**
  * Where a price stands in its year: the low and the high, and how far it is above the one
  * and below the other, in percent. The price now is one of the year's prices too, and can be
  * past either end (the day's reading was taken before it got there): that end is then the

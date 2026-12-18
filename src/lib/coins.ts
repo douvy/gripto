@@ -1,6 +1,6 @@
 import { cacheLife } from 'next/cache'
 
-import { fetchGlobal, fetchListings, fetchYear, type Coin, type Global } from './cmc'
+import { fetchGlobal, fetchLines, fetchListings, fetchYear, type Coin, type Global } from './cmc'
 
 const MAX = 100
 
@@ -67,6 +67,39 @@ export async function getGlobal(): Promise<Global> {
   'use cache: remote'
   cacheLife({ stale: 900, revalidate: 900, expire: 3600 })
   return fetchGlobal()
+}
+
+/**
+ * The spans the charts draw from real prices (`getLines`), by the name the chart files had:
+ * how far apart the readings are, how many of them, and how long they are kept (seconds).
+ * A day in 25 hourly readings, a week in 85 two-hourly, a month in 61 half-daily: each one
+ * more than the span holds, so the span's beginning always falls between two of them.
+ */
+export const LINES = {
+  '1d': { interval: '1h', count: 25, keep: 3600 },
+  '7d': { interval: '2h', count: 85, keep: 7200 },
+  '30d': { interval: '12h', count: 61, keep: 43200 },
+} as const
+
+/**
+ * The listed hundred's prices over a span, each coin's readings oldest first, by coin id.
+ * For the small chart on every row and the open card's (app/spark.ts): the chart files they
+ * were drawn from ran an hour behind, and in a fast hour a line ended the other way from
+ * the change beside it.
+ *
+ * One call for all hundred, kept for as long as the readings are apart (half a day for a
+ * month's: half that would double its cost for a line that would not look different). At
+ * most, a day's is 25 credits 24 times a day, a week's 85 credits 12 times, a month's 61
+ * twice: about 52,000 credits a month if every span were asked for around the clock. The
+ * cost does not grow with visitors or with the coins they open, and the route takes
+ * nothing but the span, so it cannot be made to.
+ */
+export async function getLines(span: keyof typeof LINES): Promise<Record<number, [number, number][]>> {
+  'use cache: remote'
+  const { interval, count, keep } = LINES[span]
+  cacheLife({ stale: keep, revalidate: keep, expire: keep * 1.5 })
+  const { coins } = await getTopCaps()
+  return fetchLines(coins.map((c) => c.id), interval, count)
 }
 
 /**

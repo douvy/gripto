@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { agrees, controls, fit, linePath, marks, nearest, prices, slight, smoothPath, standing, thin, yearAgo, yearEnds } from './chart.ts'
+import { agrees, controls, fit, latest, linePath, marks, nearest, prices, slight, smoothPath, standing, thin, undone, yearAgo, yearEnds } from './chart.ts'
 
 const ZIGZAG: [number, number][] = [
   [0, 10],
@@ -221,6 +221,46 @@ test('agrees: a line whose ends are nearly level goes with either', () => {
   assert.equal(agrees(level, true), true)
   assert.equal(agrees(level, false), true)
   assert.equal(agrees([7, 7], false), true)
+})
+
+test('undone: the price a change began at', () => {
+  assert.equal(undone(125, 25), 100)
+  assert.equal(undone(50, -50), 100)
+  assert.equal(undone(100, 0), 100)
+  assert.equal(undone(100, null), null)
+  assert.equal(undone(100, undefined), null)
+  assert.equal(undone(100, -100), null)
+  assert.equal(undone(0, 5), null)
+})
+
+test('latest: readings cut to the span, ending at the price now', () => {
+  const rows: [number, number][] = [[0, 10], [10, 20], [20, 40], [30, 30]]
+  // Begins between two readings: the first point is on the line between them.
+  assert.deepEqual(latest(rows, 5, 35, 50), [[5, 15], [10, 20], [20, 40], [30, 30], [35, 50]])
+  // Begins on a reading, or before the first: nothing is made up.
+  assert.deepEqual(latest(rows, 10, 35, 50), [[10, 20], [20, 40], [30, 30], [35, 50]])
+  assert.deepEqual(latest(rows, -5, 35, 50), [[0, 10], [10, 20], [20, 40], [30, 30], [35, 50]])
+  // A reading at or after now gives way to the price now.
+  assert.deepEqual(latest(rows, 10, 30, 50), [[10, 20], [20, 40], [30, 50]])
+  // Readings that are all too old, or none: only the price now.
+  assert.deepEqual(latest(rows, 40, 50, 7), [[50, 7]])
+  assert.deepEqual(latest([], 0, 50, 7), [[50, 7]])
+})
+
+test('latest: begins at the price the span began at, where that is known', () => {
+  const rows: [number, number][] = [[0, 10], [10, 20], [20, 40], [30, 30]]
+  // In place of the point between two readings, and of a reading at that very moment.
+  assert.deepEqual(latest(rows, 5, 35, 50, 12), [[5, 12], [10, 20], [20, 40], [30, 30], [35, 50]])
+  assert.deepEqual(latest(rows, 10, 35, 50, 12), [[10, 12], [20, 40], [30, 30], [35, 50]])
+  // With no readings in the span the line is its two ends.
+  assert.deepEqual(latest(rows, 40, 50, 7, 9), [[40, 9], [50, 7]])
+})
+
+test('latest: a line that ends the way the change says, whatever the readings ended on', () => {
+  // The readings stop an hour back, below where the day began; the price now is above it.
+  const rows: [number, number][] = [[0, 100], [12, 96], [23, 97]]
+  const line = latest(rows, 0, 24, 102)
+  assert.ok(line[line.length - 1][1] > line[0][1])
 })
 
 test('yearAgo is the first price of a full year, and nothing for a shorter run', () => {

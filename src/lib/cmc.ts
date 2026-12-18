@@ -70,6 +70,36 @@ export async function fetchGlobal(init?: RequestInit): Promise<Global> {
 }
 
 /**
+ * Several coins' prices at an even `interval` ("1h", "2h", "12h"), `count` readings each,
+ * oldest first: `[ms, dollars]` by coin id. 1 credit per 100 readings, over all the coins.
+ * A coin with no readings (too new) is left out.
+ *
+ * The readings are counted back from `time_end`, which is put ten minutes back and on a
+ * five-minute mark: CoinMarketCap keeps a price every five minutes and the newest is not
+ * to be had at once. Asked without an end, the last reading was a whole interval old.
+ * Dollars to eight figures: the charts need no more, and the route's answer is half the size.
+ */
+export async function fetchLines(ids: number[], interval: string, count: number, init?: RequestInit): Promise<Record<number, [number, number][]>> {
+  const FIVE = 5 * 60_000
+  const end = new Date(Math.floor((Date.now() - 2 * FIVE) / FIVE) * FIVE).toISOString()
+  type Quotes = { quotes: { timestamp: string; quote: { USD: { price: number } } }[] }
+  const d = await get<Record<string, Quotes> | Quotes>(
+    `/v2/cryptocurrency/quotes/historical?id=${ids.join(',')}&time_end=${end}&interval=${interval}&count=${count}&convert=USD`,
+    init,
+  )
+  // (Asked for one coin, the answer is that coin's alone, not keyed by id.)
+  const byId: Record<string, Quotes> = ids.length === 1 && 'quotes' in d ? { [ids[0]]: d as Quotes } : (d as Record<string, Quotes>)
+  const out: Record<number, [number, number][]> = {}
+  for (const id of ids) {
+    const rows = (byId[id]?.quotes ?? [])
+      .map((q): [number, number] => [Date.parse(q.timestamp), Number(q.quote.USD.price.toPrecision(8))])
+      .filter(([ms, usd]) => Number.isFinite(ms) && usd > 0)
+    if (rows.length > 1) out[id] = rows
+  }
+  return out
+}
+
+/**
  * A coin's price every day over the past year, oldest first: `[ms, dollars]`, 365 points
  * from 364 days ago to today 00:00 UTC. 4 credits (one per 100 points). A year is as far
  * back as the plan goes.
