@@ -138,7 +138,9 @@ export function slight(pct: number): boolean {
  * the first is that with the span's change (`pct`, percent) undone. The file's scale is
  * taken to be even, so every other point lies on the straight line through those two. When
  * the two ends are nearly level a hair's difference in the file would swing the whole scale,
- * and there is no answer; nor is there if a price would come out at zero or less.
+ * and there is no answer; nor is there if a price would come out at zero or less, or if the
+ * line ends the other way from the change (the file is redrawn about hourly, and in a fast
+ * hour it lags the change): its scale would run backward, the peak priced under the trough.
  */
 export function prices(ys: number[], now: number, pct: number): number[] | null {
   if (ys.length < 2 || !(now > 0) || !(pct > -100) || !Number.isFinite(pct)) return null
@@ -146,6 +148,8 @@ export function prices(ys: number[], now: number, pct: number): number[] | null 
   const last = ys[ys.length - 1]
   const height = Math.max(...ys) - Math.min(...ys)
   if (!height || Math.abs(first - last) < LEVEL * height) return null
+  // (y runs downward: a line that ends higher than it began has first above last.)
+  if (!((first - last) * pct > 0)) return null
   const perPx = (now / (1 + pct / 100) - now) / (first - last)
   const out = ys.map((y) => now + perPx * (y - last))
   return out.every((p) => p > 0 && Number.isFinite(p)) ? out : null

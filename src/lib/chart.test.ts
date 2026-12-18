@@ -77,6 +77,15 @@ test('prices has no answer for a price at or below zero, or a change that cannot
   assert.equal(prices([10], 100, 5), null)
 })
 
+test('prices: none for a line that ends the other way from its change', () => {
+  // The file is redrawn about hourly, and in a fast hour it still ends below where it began
+  // while the change is a gain. Set against that change its scale ran backward: the peak
+  // was marked with a lower price than the trough.
+  assert.equal(prices([20, 10, 80, 60], 100, 2.39), null)
+  assert.equal(prices([60, 80, 10, 20], 100, -2.39), null)
+  assert.equal(prices([60, 80, 10, 20], 100, 0), null)
+})
+
 test('nearest finds the point a finger is on', () => {
   const xs = [0, 10, 20, 40]
   assert.equal(nearest(xs, -5), 0)
